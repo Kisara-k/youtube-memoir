@@ -1,7 +1,7 @@
----
+﻿---
 updated: 2026-11-26
 branch: main
-commit: 452288d
+commit: 0a349ae
 history: [2026-11-26-stack-and-hosting, 2026-11-26-event-identity-and-deduplication, 2026-11-26-html-conversion, 2026-11-26-versioned-catalog, 2026-11-26-image-archive, 2026-11-26-takeout-repeated-events]
 plan: docs/PLAN.md
 ---
@@ -13,8 +13,8 @@ previous conversation. Overwrite it at each handoff (git keeps earlier versions)
 go to `docs/history/`, not here.
 
 ## Goal
-Finish milestone M1 of [PLAN.md](PLAN.md) (AC11, AC15), then M2: live checks with a YouTube Data API
-key and the full data set.
+Milestone M1 of [PLAN.md](PLAN.md) is done. Next is M2: live checks with a YouTube Data API key and
+the full data set.
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -27,6 +27,9 @@ key and the full data set.
   reported as duplicate; re-reading imports kept totals and superseded old readings.
 - [verified] Real image archive for one video: 1280x720 WebP main and frame 1, 320x180 frames 2-3;
   second run confirmed all four with conditional requests.
+- [verified] AC11 on a fixture library (mocked API and images): latest title with change marker,
+  both title and thumbnail versions listed with dates. AC15: every page in both themes, no overflow
+  at 1024 px.
 - [verified] Full-scale synthetic timing: 25k-record import 0.92 s; slowest query (overview) 321 ms.
 - [unverified] Live YouTube Data API calls (no key used); oEmbed codes for private/deleted videos;
   banner URL field; image request rate limits at scale.
@@ -41,10 +44,9 @@ key and the full data set.
 - Branch `main`; `.library/` is a local test library (git-ignored).
 
 ## Next steps
-1. AC11: check a video page with two title and two thumbnail versions (fixture library or a live refresh).
-2. AC15: full pass of every page in both themes at 1280 and 1024 px.
-3. M2: add an API key in Settings, refresh the subset, confirm oEmbed codes and banner field.
-4. Import the remaining archives (ds1, novalancs, ray, kisara2011) into the real library.
+1. M2: add an API key in Settings, refresh the subset, confirm oEmbed codes for private and deleted
+   videos and whether the channel banner field still returns a URL.
+2. Import the remaining archives (ds1, novalancs, ray, kisara2011) into the real library and time it.
 
 ## Blockers and open questions
 - See SPEC open questions.

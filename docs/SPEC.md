@@ -100,11 +100,11 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 - [x] AC8 (R11): Given a mocked API omitting a video and oEmbed answering 401 or 400, then the video is marked private or unavailable and its earlier details remain. Check: `uv run pytest tests/test_catalog.py`.
 - [x] AC9 (R12): Given a mocked image server where 1280x720 WebP is missing but JPEG exists, then JPEG is stored; on revalidation a 304 only confirms, a new image adds a version, and a 404 marks the image gone while keeping it. Check: `uv run pytest tests/test_thumbnails.py`.
 - [x] AC10 (R13): Given rules "watched at least 2 times OR channel X, but NOT account Y", when previewed, then the match count equals the expected set; "everything" matches all videos. Check: `uv run pytest tests/test_rules.py`.
-- [ ] AC11 (R14): Given a video with two title versions and two thumbnail versions, when its page opens, then the latest title and image are shown with a "changed" marker, and the history lists both with dates. Check: browser check on fixture data.
+- [x] AC11 (R14): Given a video with two title versions and two thumbnail versions, when its page opens, then the latest title and image are shown with a "changed" marker, and the history lists both with dates. Check: browser check on fixture data.
 - [x] AC12 (R16, R17, R18): Given a library path, when the app imports, then the original archive is copied to `sources/`; a backup creates snapshot files; changing the display time zone changes hour-of-day grouping. Check: `uv run pytest tests/test_library.py`.
 - [x] AC13 (N1, N4): The server binds to 127.0.0.1; the settings response contains no key value. Check: `uv run pytest tests/test_api.py`.
 - [x] AC14 (N2): With the test subset, overview and video table responses are under 500 ms. Check: timing printed by `uv run pytest tests/test_insights.py -k timing`; the full data set is not measured yet.
-- [ ] AC15 (N6): Each page renders without layout defects in light and dark themes at 1280 px and 1024 px. Check: browser pane screenshots.
+- [x] AC15 (N6): Each page renders without layout defects in light and dark themes at 1280 px and 1024 px. Check: browser pane screenshots.
 
 ## Open questions
 - YouTube's oEmbed status codes for private and deleted videos are not confirmed; classification stays "unavailable" unless the codes prove the distinction.

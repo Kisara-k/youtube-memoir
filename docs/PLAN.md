@@ -13,7 +13,7 @@ go in [plans/](plans/README.md); finished ones move to `plans/archive/`. Complet
 ## Milestones
 | Id | Goal | Covers | Status | Detailed plan |
 |---|---|---|---|---|
-| M1 | Import, deduplicate and explore history with insights; catalog, image archive and rules working against mocked YouTube services | R1-R18, AC1-AC15 | active (AC11, AC15 open) | none (tasks below) |
+| M1 | Import, deduplicate and explore history with insights; catalog, image archive and rules working against mocked YouTube services | R1-R18, AC1-AC15 | done | none (tasks below) |
 | M2 | Live verification with an API key: oEmbed codes, banner field, avatar URL changes, image rate limits; full data set import and timing | R10-R12, N2 | planned | none |
 
 Status: `planned`, `active`, `done`. Each milestone leaves the repository working and demonstrable.
@@ -25,7 +25,7 @@ Status: `planned`, `active`, `done`. Each milestone leaves the repository workin
 - [x] T4 Catalog (versions, API client, availability, refresh) - needs: T2; done when: AC7, AC8 pass; verify: `uv run pytest tests/test_catalog.py`
 - [x] T5 Rules and image archive - needs: T2; done when: AC9, AC10 pass; verify: `uv run pytest tests/test_rules.py tests/test_thumbnails.py`
 - [x] T6 Jobs, web API, CLI, backup - needs: T3-T5; done when: AC12, AC13 pass; verify: `uv run pytest tests/test_api.py tests/test_library.py`
-- [ ] T7 Web interface - needs: T6; done when: AC11, AC15 pass and the subset is explorable; verify: browser checks in light and dark themes. Subset explorable (verified); AC11 needs a video with real title and image changes (or fixture data) and AC15 a full pass of every page in both themes at 1280 and 1024 px.
+- [x] T7 Web interface - needs: T6; done when: AC11, AC15 pass and the subset is explorable; verify: browser checks in light and dark themes. Verified: AC11 on a fixture library with changed title and images; AC15 every page in both themes, no overflow at 1024 px.
 - [x] T8 Subset verification against the real archives - needs: T7; done when: totals match independent counts; verify: `uv run youtube-memoir --library .library import` on the subset and browser checks
 
 ## Checkpoints
