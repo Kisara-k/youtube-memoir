@@ -104,14 +104,14 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 - [x] AC11 (R14): Given a video with two title versions and two thumbnail versions, when its page opens, then the latest title and image are shown with a "changed" marker, and the history lists both with dates. Check: browser check on fixture data.
 - [x] AC12 (R16, R17, R18): Given a library path, when the app imports, then the original archive is copied to `sources/`; a backup creates snapshot files; changing the display time zone changes hour-of-day grouping. Check: `uv run pytest tests/test_library.py`.
 - [x] AC13 (N1, N4): The server binds to 127.0.0.1; the settings response contains no key value. Check: `uv run pytest tests/test_api.py`.
-- [x] AC14 (N2): With the test subset, overview and video table responses are under 500 ms. Check: timing printed by `uv run pytest tests/test_insights.py -k timing`; the full data set is not measured yet.
+- [x] AC14 (N2): With the test subset, overview and video table responses are under 500 ms. Check: timing printed by `uv run pytest tests/test_insights.py -k timing`. Full data set (2026-11-26, all eight archives): overview 144 ms, video table 129 ms, video page 41 ms over HTTP; largest archive (37,645 records) imported in 11.2 s.
 - [x] AC15 (N6): Each page renders without layout defects in light and dark themes at 1280 px and 1024 px. Check: browser pane screenshots.
 - [x] AC16 (R19): Given a library with a key set, when the app starts and an archive is imported, then no details or images job exists; given a download stopped after one item, when started again, then only the remaining items run; a second download of the same kind is refused while one is queued or running. Check: `uv run pytest tests/test_api.py tests/test_downloads.py`.
 - [x] AC17 (R13, R19): Given the Downloads page, when filters change, then the estimate updates; when a download runs, then the page shows overall and per-step progress, counts, rate, time left and the current item, the navigation shows the percentage, and Stop ends it keeping what was downloaded. Check: browser check on the test library with a real image download.
 
 ## Open questions
 - Resolved 2026-11-26 (live check): oEmbed answers 403 for private videos and 404 for all other unavailable ones (deleted and terminated are not distinguishable); the deprecated banner field still returns a URL for most channels. See history record 2026-11-26-m2-live-checks.
-- Whether profile picture and banner URLs change when the image changes, or stay the same with new content, needs observation over time.
+- Whether profile picture and banner URLs change when the image changes, or stay the same with new content, is not known; investigation I1 in [PLAN.md](PLAN.md).
 
 ## Changing this specification
 Requirement changes need the user's agreement. Record the reason as a history record and, if an earlier

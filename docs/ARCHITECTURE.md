@@ -157,8 +157,12 @@ current item), written at most every 0.4 s and polled by the interface every sec
   startup are marked failed.
 
 ## Quality strategy
-- N2: indexes on event identity, account and local day; insights are GROUP BY queries over events
-  (no summary tables until a timing fails); timings measured in tests on the subset.
+- N2: covering indexes per grouping (kind with video, channel, local day or lower-cased search term,
+  then filter and value columns); insights are grouped scans along them (no `count(DISTINCT)` over
+  all events, no summary tables); no `ANALYZE` statistics (they made plans worse); text filters use
+  a sequential scan. The overview endpoint returns totals and per-account figures; pages load top
+  lists from the table endpoints in parallel. Measured on the full data set (history record
+  2026-11-26-full-dataset-performance).
 - N3: no delete statements for observations, versions or image versions; tests assert row counts never
   drop across refreshes.
 - Tests (pytest): synthetic Takeout fixtures built in code (no personal data in the repository);

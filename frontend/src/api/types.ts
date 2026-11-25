@@ -85,9 +85,6 @@ export interface Overview {
     rewatched_videos: number
   }
   per_account: { account_id: number; label: string; watches: number; searches: number; videos: number; first_day: string; last_day: string }[]
-  top_videos: VideoRow[]
-  top_channels: ChannelRow[]
-  top_searches: SearchRow[]
 }
 
 export interface SeriesPoint {

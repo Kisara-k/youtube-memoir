@@ -138,6 +138,21 @@ HISTORY = [
     ALTER TABLE jobs ADD COLUMN progress TEXT;
     DELETE FROM settings WHERE key IN ('auto_refresh', 'thumbnails_enabled');
     """,
+    # 3: covering indexes for insights, one per grouping (video, channel, day, search term), so totals
+    # and tables are ordered index scans without table reads. Measured on the full data set (75k
+    # events): overview 982 -> 51 ms, video table 336 -> 42 ms. No ANALYZE: with statistics the
+    # planner chose the unique (account, kind, ...) index and got slower.
+    """
+    CREATE INDEX events_kind_video ON events(kind, video_id, merged_into, is_ad, account_id, local_day,
+        platform, time_s, multiplicity);
+    CREATE INDEX events_kind_channel ON events(kind, channel_id, merged_into, is_ad, account_id, local_day,
+        platform, video_id, time_s, multiplicity);
+    DROP INDEX events_day;
+    CREATE INDEX events_kind_day ON events(kind, local_day, merged_into, is_ad, account_id, platform,
+        multiplicity);
+    CREATE INDEX events_kind_term ON events(kind, lower(item_key), merged_into, is_ad, account_id,
+        local_day, platform, time_s, multiplicity);
+    """,
 ]
 
 CATALOG = [

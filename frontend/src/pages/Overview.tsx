@@ -3,7 +3,7 @@ import { FileInput } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, qs } from '../api/client'
-import type { HeatCell, Overview as OverviewData, SeriesPoint } from '../api/types'
+import type { ChannelRow, HeatCell, Overview as OverviewData, Page, SearchRow, SeriesPoint, VideoRow } from '../api/types'
 import { ActivityChart, Heatmap, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
@@ -25,6 +25,13 @@ export function Overview() {
     queryFn: () => api.get<SeriesPoint[]>(`/api/timeline${qs(filters, { kind: metric, granularity })}`),
   })
   const heat = useQuery({ queryKey: ['heatmap', filters, metric], queryFn: () => api.get<HeatCell[]>(`/api/heatmap${qs(filters, { kind: metric })}`) })
+  // Top lists load in parallel with the totals (each request runs on its own connection).
+  const topVideos = useQuery({ queryKey: ['top-videos', filters], queryFn: () => api.get<Page<VideoRow>>(`/api/videos${qs(filters, { page_size: 10 })}`) })
+  const topChannels = useQuery({ queryKey: ['top-channels', filters], queryFn: () => api.get<Page<ChannelRow>>(`/api/channels${qs(filters, { page_size: 10 })}`) })
+  const topSearches = useQuery({ queryKey: ['top-searches', filters], queryFn: () => api.get<Page<SearchRow>>(`/api/searches${qs(filters, { page_size: 10 })}`) })
+  const tv = topVideos.data?.rows
+  const tc = topChannels.data?.rows
+  const ts = topSearches.data?.rows
   const { colorFor } = useAccounts()
 
   if (status.data && status.data.accounts === 0) {
@@ -86,45 +93,48 @@ export function Overview() {
           <div className="card-head"><h2>Most watched videos</h2><Link className="hint" to={`/videos${search}`}>All videos</Link></div>
           <div className="rank">
             <div className="rank-head"><span>Video</span><span>Watches</span></div>
-            {overview.data?.top_videos.map((v) => (
+            {!tv && <Skeleton height={200} />}
+            {tv?.map((v) => (
               <Link key={v.video_id} to={`/videos/${v.video_id}${search}`} className="rank-row">
-                <span className="fill" style={{ width: `${(v.watches / overview.data!.top_videos[0].watches) * 100}%` }} />
+                <span className="fill" style={{ width: `${(v.watches / tv[0].watches) * 100}%` }} />
                 <img className="thumb-xs" src={v.archived?.main ? blobUrl(v.archived.main) : ytThumb(v.video_id)} alt="" loading="lazy" />
                 <span className="label" title={v.title ?? v.video_id}>{v.title ?? v.video_id}</span>
                 <span className="value">{fmtNumber(v.watches)}</span>
               </Link>
             ))}
-            {overview.data && !overview.data.top_videos.length && <div className="muted">No watches in this selection.</div>}
+            {tv && !tv.length && <div className="muted">No watches in this selection.</div>}
           </div>
         </section>
         <section className="card" aria-label="Top channels">
           <div className="card-head"><h2>Most watched channels</h2><Link className="hint" to={`/channels${search}`}>All channels</Link></div>
           <div className="rank">
             <div className="rank-head"><span>Channel</span><span>Watches</span></div>
-            {overview.data?.top_channels.map((c) => (
+            {!tc && <Skeleton height={200} />}
+            {tc?.map((c) => (
               <Link key={c.channel_id} to={`/channels/${c.channel_id}${search}`} className="rank-row">
-                <span className="fill" style={{ width: `${(c.watches / overview.data!.top_channels[0].watches) * 100}%` }} />
+                <span className="fill" style={{ width: `${(c.watches / tc[0].watches) * 100}%` }} />
                 <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
                 <span className="label">{c.name ?? c.channel_id}</span>
                 <span className="muted num" style={{ fontSize: 12 }}>{fmtNumber(c.videos)} videos</span>
                 <span className="value">{fmtNumber(c.watches)}</span>
               </Link>
             ))}
-            {overview.data && !overview.data.top_channels.length && <div className="muted">No channel information in this selection.</div>}
+            {tc && !tc.length && <div className="muted">No channel information in this selection.</div>}
           </div>
         </section>
         <section className="card" aria-label="Top searches">
           <div className="card-head"><h2>Top searches</h2><Link className="hint" to={`/searches${search}`}>All searches</Link></div>
           <div className="rank">
             <div className="rank-head"><span>Search term</span><span>Times</span></div>
-            {overview.data?.top_searches.map((s) => (
+            {!ts && <Skeleton height={200} />}
+            {ts?.map((s) => (
               <Link key={s.term} to={`/searches?q=${encodeURIComponent(s.term)}`} className="rank-row">
-                <span className="fill" style={{ width: `${(s.count / overview.data!.top_searches[0].count) * 100}%` }} />
+                <span className="fill" style={{ width: `${(s.count / ts[0].count) * 100}%` }} />
                 <span className="label">{s.term}</span>
                 <span className="value">{fmtNumber(s.count)}</span>
               </Link>
             ))}
-            {overview.data && !overview.data.top_searches.length && <div className="muted">No searches in this selection.</div>}
+            {ts && !ts.length && <div className="muted">No searches in this selection.</div>}
           </div>
         </section>
         <section className="card" aria-label="Accounts">

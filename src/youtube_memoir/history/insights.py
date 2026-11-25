@@ -28,7 +28,9 @@ class Filters:
             clauses.append(f"{p}kind = ?")
             params.append(kind)
         if self.accounts:
-            clauses.append(f"{p}account_id IN ({','.join('?' * len(self.accounts))})")
+            # Unary + keeps the planner on the covering kind indexes; the unique (account, kind, ...)
+            # index looks selective but forces a table read per event.
+            clauses.append(f"+{p}account_id IN ({','.join('?' * len(self.accounts))})")
             params.extend(self.accounts)
         if self.start:
             clauses.append(f"{p}local_day >= ?")
@@ -72,38 +74,64 @@ def date_bounds(conn: sqlite3.Connection) -> dict:
 
 
 def overview(conn: sqlite3.Connection, f: Filters) -> dict:
+    # Each figure is a grouped scan along one covering index (by day, video, channel or term), which
+    # avoids the temporary sort trees that count(DISTINCT ...) needs over all watch events.
     w_watch, p_watch = f.where("watch")
     w_search, p_search = f.where("search")
-    totals = conn.execute(f"""
-        SELECT coalesce(sum(multiplicity), 0) AS watches,
-               count(DISTINCT video_id) AS videos,
-               count(DISTINCT coalesce(channel_id, channel_name)) AS channels,
-               count(DISTINCT local_day) AS active_days,
-               min(local_day) AS first_day, max(local_day) AS last_day,
-               coalesce(sum(CASE WHEN platform = 'music' THEN multiplicity END), 0) AS music_watches
-        FROM events e WHERE {w_watch}""", p_watch).fetchone()
+    days = conn.execute(f"""
+        SELECT coalesce(sum(n), 0) AS watches, count(*) AS active_days, min(d) AS first_day,
+               max(d) AS last_day, coalesce(sum(m), 0) AS music_watches
+        FROM (SELECT local_day AS d, sum(multiplicity) AS n,
+                     sum(CASE WHEN platform = 'music' THEN multiplicity ELSE 0 END) AS m
+              FROM events e WHERE {w_watch} GROUP BY local_day)""", p_watch).fetchone()
+    vids = conn.execute(f"""
+        SELECT count(*) AS videos, coalesce(sum(n > 1), 0) AS rewatched_videos
+        FROM (SELECT video_id, sum(multiplicity) AS n FROM events e
+              WHERE {w_watch} AND video_id IS NOT NULL GROUP BY video_id)""", p_watch).fetchone()
+    # Channels are counted by ID; entries without an ID (rare) by name.
+    chans = conn.execute(f"""
+        SELECT (SELECT count(*) FROM (SELECT channel_id FROM events e
+                                      WHERE {w_watch} AND channel_id IS NOT NULL GROUP BY channel_id))
+             + (SELECT count(DISTINCT channel_name) FROM events e
+                WHERE {w_watch} AND channel_id IS NULL AND channel_name IS NOT NULL)""",
+                         p_watch + p_watch).fetchone()[0]
     searches = conn.execute(f"""
-        SELECT coalesce(sum(multiplicity), 0) AS searches, count(DISTINCT lower(item_key)) AS terms
-        FROM events e WHERE {w_search}""", p_search).fetchone()
-    rewatched = conn.execute(f"""
-        SELECT count(*) FROM (SELECT video_id FROM events e WHERE {w_watch} AND video_id IS NOT NULL
-        GROUP BY video_id HAVING sum(multiplicity) > 1)""", p_watch).fetchone()[0]
-    per_account = _rows(conn, f"""
-        SELECT a.id AS account_id, a.label,
-               coalesce(sum(CASE WHEN e.kind = 'watch' THEN e.multiplicity END), 0) AS watches,
-               coalesce(sum(CASE WHEN e.kind = 'search' THEN e.multiplicity END), 0) AS searches,
-               count(DISTINCT CASE WHEN e.kind = 'watch' THEN e.video_id END) AS videos,
-               min(e.local_day) AS first_day, max(e.local_day) AS last_day
-        FROM events e JOIN accounts a ON a.id = e.account_id
-        WHERE {f.where(None)[0]} AND e.kind IN ('watch', 'search')
-        GROUP BY a.id ORDER BY watches DESC""", f.where(None)[1])
+        SELECT coalesce(sum(n), 0) AS searches, count(*) AS terms
+        FROM (SELECT sum(multiplicity) AS n FROM events e WHERE {w_search} GROUP BY lower(item_key))""",
+                            p_search).fetchone()
     return {
-        "totals": {**dict(totals), **dict(searches), "rewatched_videos": rewatched},
-        "per_account": per_account,
-        "top_videos": videos(conn, f, sort="watches", page_size=10)["rows"],
-        "top_channels": channels(conn, f, sort="watches", page_size=10)["rows"],
-        "top_searches": search_terms(conn, f, sort="count", page_size=10)["rows"],
+        "totals": {**dict(days), "videos": vids["videos"], "channels": chans, **dict(searches),
+                   "rewatched_videos": vids["rewatched_videos"]},
+        "per_account": _per_account(conn, f),
     }
+    # Top lists come from videos(), channels() and search_terms() through their own endpoints, so a
+    # page loads them in parallel (each request has its own connection).
+
+
+def _per_account(conn: sqlite3.Connection, f: Filters) -> list[dict]:
+    labels = {r["id"]: r["label"] for r in conn.execute("SELECT id, label FROM accounts")}
+    out: dict[int, dict] = {}
+
+    def row(account_id: int) -> dict:
+        return out.setdefault(account_id, {"account_id": account_id, "label": labels.get(account_id),
+                                           "watches": 0, "searches": 0, "videos": 0,
+                                           "first_day": None, "last_day": None})
+
+    for kind in ("watch", "search"):
+        where, params = f.where(kind)
+        for r in conn.execute(f"""SELECT account_id, sum(n) AS n, min(d) AS first, max(d) AS last
+                                  FROM (SELECT account_id, local_day AS d, sum(multiplicity) AS n FROM events e
+                                        WHERE {where} GROUP BY local_day, account_id)
+                                  GROUP BY account_id""", params):
+            acc = row(r["account_id"])
+            acc[f"{kind}es" if kind == "search" else "watches"] = r["n"]
+            acc["first_day"] = min(filter(None, (acc["first_day"], r["first"])), default=None)
+            acc["last_day"] = max(filter(None, (acc["last_day"], r["last"])), default=None)
+    where, params = f.where("watch")
+    for r in conn.execute(f"""SELECT account_id, count(*) AS n FROM (SELECT DISTINCT video_id, account_id
+                              FROM events e WHERE {where} AND video_id IS NOT NULL) GROUP BY account_id""", params):
+        row(r["account_id"])["videos"] = r["n"]
+    return sorted(out.values(), key=lambda a: (-a["watches"], a["account_id"]))
 
 
 def timeline(conn: sqlite3.Connection, f: Filters, kind: str, granularity: str) -> list[dict]:
@@ -134,6 +162,13 @@ def _video_text_filter(f: Filters) -> tuple[str, list]:
             [like, f.q.strip(), like, like])
 
 
+def _source(f: Filters, ids: list[str] | None = None) -> str:
+    """Text filters need title and channel name, which no index holds: one sequential table scan is
+    far faster than walking a covering index and reading each row from the table (801 -> 100 ms
+    on 75k events)."""
+    return "events e NOT INDEXED" if f.q and ids is None else "events e"
+
+
 def videos(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: bool = True,
            page: int = 1, page_size: int = 50, video_ids: list[str] | None = None) -> dict:
     where, params = f.where("watch")
@@ -145,12 +180,14 @@ def videos(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: bo
         params += video_ids
     order = _VIDEO_SORTS.get(sort, "watches")
     direction = "DESC" if desc else "ASC"
-    total = conn.execute(f"SELECT count(DISTINCT video_id) FROM events e WHERE {where}", params).fetchone()[0]
+    src = _source(f, video_ids)
+    total = conn.execute(f"SELECT count(*) FROM (SELECT video_id FROM {src} WHERE {where} GROUP BY video_id)",
+                         params).fetchone()[0]
     rows = _rows(conn, f"""
         SELECT e.video_id, sum(e.multiplicity) AS watches, min(e.time_s) AS first_s,
                max(e.time_s) AS last_s, count(DISTINCT e.account_id) AS accounts,
                max(e.platform = 'music') AS music
-        FROM events e WHERE {where}
+        FROM {src} WHERE {where}
         GROUP BY e.video_id ORDER BY {order} {direction}, e.video_id
         LIMIT ? OFFSET ?""", params + [page_size, (max(page, 1) - 1) * page_size])
     _decorate_videos(conn, rows, where, params)
@@ -204,13 +241,14 @@ def channels(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: 
                   "(SELECT channel_id FROM cat.channel_current WHERE title LIKE ? ESCAPE '\\'))")
         params = params + [_like(f.q), f.q.strip(), _like(f.q)]
     order = _CHANNEL_SORTS.get(sort, "watches")
-    total = conn.execute(f"SELECT count(DISTINCT channel_id) FROM events e WHERE {where}",
+    src = _source(f)
+    total = conn.execute(f"SELECT count(*) FROM (SELECT channel_id FROM {src} WHERE {where} GROUP BY channel_id)",
                          params).fetchone()[0]
     rows = _rows(conn, f"""
         SELECT e.channel_id, sum(e.multiplicity) AS watches, count(DISTINCT e.video_id) AS videos,
                min(e.time_s) AS first_s, max(e.time_s) AS last_s,
                count(DISTINCT e.account_id) AS accounts
-        FROM events e WHERE {where}
+        FROM {src} WHERE {where}
         GROUP BY e.channel_id ORDER BY {order} {'DESC' if desc else 'ASC'}, e.channel_id
         LIMIT ? OFFSET ?""", params + [page_size, (max(page, 1) - 1) * page_size])
     for row in rows:
@@ -234,7 +272,7 @@ def search_terms(conn: sqlite3.Connection, f: Filters, sort: str = "count", desc
         where += " AND e.item_key LIKE ? ESCAPE '\\'"
         params = params + [_like(f.q)]
     order = {"count": "count", "first": "first_s", "last": "last_s", "term": "term"}.get(sort, "count")
-    total = conn.execute(f"SELECT count(DISTINCT lower(item_key)) FROM events e WHERE {where}",
+    total = conn.execute(f"SELECT count(*) FROM (SELECT 1 FROM events e WHERE {where} GROUP BY lower(item_key))",
                          params).fetchone()[0]
     rows = _rows(conn, f"""
         SELECT lower(e.item_key) AS term, sum(e.multiplicity) AS count, min(e.time_s) AS first_s,

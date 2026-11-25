@@ -258,10 +258,7 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
     @app.get("/api/overview")
     def get_overview(accounts: str | None = F["accounts"], start: str | None = F["start"],
                      end: str | None = F["end"], platform: str = F["platform"], ads: bool = F["ads"]):
-        data = insights.overview(hconn(), _filters(accounts, start, end, platform, ads, None))
-        _thumbs(data["top_videos"])
-        _avatars(data["top_channels"])
-        return data
+        return insights.overview(hconn(), _filters(accounts, start, end, platform, ads, None))
 
     @app.get("/api/timeline")
     def get_timeline(kind: Literal["watch", "search"] = "watch",

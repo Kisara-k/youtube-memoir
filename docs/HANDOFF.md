@@ -1,8 +1,8 @@
 ﻿---
 updated: 2026-11-26
 branch: main
-commit: see git log (API key in .env and M2 live checks)
-history: [2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
+commit: see git log (full data set import and insight indexes)
+history: [2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
 plan: docs/PLAN.md
 ---
 
@@ -13,41 +13,41 @@ previous conversation. Overwrite it at each handoff (git keeps earlier versions)
 go to `docs/history/`, not here.
 
 ## Goal
-Milestone M2 of [PLAN.md](PLAN.md): only T13 is left (import the remaining archives and time the full
-data set), which waits for the owner's go-ahead.
+Milestones M1 and M2 of [PLAN.md](PLAN.md) are done. Open: investigation I1 (do channel picture URLs
+change when the picture changes) and whatever the owner asks next.
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md).
 - Personal archives in `input/` stay out of Git; tests use synthetic archives.
-- Do not import the remaining archives (ds1, novalancs, ray, kisara2011) until the owner asks.
+- Heavy downloads (details for all 36,053 videos, image archives) are the owner's to start.
 - The API key is `YOUTUBE_DATA_API_V3_KEY` in the project's git-ignored `.env`, read by the app.
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
 - [verified] `scripts/verify.ps1` passes (ruff, 49 tests, frontend lint, type check, build).
-- [verified] Key works (`api-key test`). Details for the subset: 3,401 videos and 1,445 channels, 99
-  units, 47 s. oEmbed 403 = private, 404 = unavailable (checked against watch pages).
-- [verified] Banner field still returned (1,272 of 1,445); banners now fetched at original size (`=s0`).
-- [verified] Downloads page: estimate, live progress, Stop and resume, navigation percentage (AC17).
-- [unverified] Whether picture URLs change when a picture changes (needs time); full data set timing.
+- [verified] Default library (`%LOCALAPPDATA%\YouTube Memoir`) holds all eight archives: 60,232
+  watches, 15,038 searches, 36,053 videos, 7 accounts with history, matching independent counts.
+- [verified] Full data set over HTTP: overview 144 ms, video table 129 ms, video page 41 ms.
+- [verified] Downloads on the full library: plans for everything (details 950 units, about 8 min;
+  images about 5.3 GB, about 9 h) and one-video details and image downloads work.
+- [unverified] I1: picture URL behaviour when a channel changes its picture.
 
 ## Done since last handoff
-- API key moved from the Credential Manager to `.env` (keyring removed).
-- M2 live checks; banner full size; planning figures calibrated.
+- Full import; covering indexes and grouped insight queries (schema migration 3); overview top lists
+  loaded separately by the page.
 
 ## In progress
 - Nothing.
 
 ## Working tree
-- Branch `main`. `.library/` is the git-ignored test library: subset with details, 178 videos' and 26
-  channels' images (25 channels also keep a 512x288 banner preview from before the `=s0` fix).
+- Branch `main`. `.library/` is the git-ignored test library (subset, with details and some images).
+  The default library has one video's details and images from the validation run.
 
 ## Next steps
-1. T13 when the owner asks: import the remaining archives into the default library, time imports and
-   page queries against N2.
+1. I1 when the owner asks (approach in PLAN.md).
 
 ## Blockers and open questions
-- None blocking. See SPEC open questions (picture URL changes).
+- None.
 
 ## Relevant files and records
 - Plan: [PLAN.md](PLAN.md). Specification: [SPEC.md](SPEC.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Design: [DESIGN.md](DESIGN.md). History: [history/INDEX.md](history/INDEX.md).
@@ -60,4 +60,5 @@ Last verification run: `powershell -NoProfile -File scripts/verify.ps1`, all che
 - The server loads code at start: restart it after backend changes.
 - Only one process may open a library (lock file); stop the server before CLI imports. `api-key test`
   opens the library (for the quota ledger), so run it with the server stopped.
+- Do not run `ANALYZE` on the history database: with statistics the planner picks slower plans.
 - Tests point the key file at a temporary path (`conftest.isolated_key`), so the real key is never used.
