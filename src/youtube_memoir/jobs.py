@@ -27,6 +27,29 @@ class JobCancelled(Exception):
     pass
 
 
+def _n(count: int, word: str) -> str:
+    return f"{count:,} {word}{'' if count == 1 else 's'}"
+
+
+def summarize(kind: str, result: dict | None) -> str | None:
+    """A one-line outcome for the jobs list."""
+    if not isinstance(result, dict):
+        return None
+    if kind == "archive_images":
+        return (f"{_n(result.get('videos', 0), 'video')} and {_n(result.get('channels', 0), 'channel')} checked: "
+                f"{_n(result.get('new', 0), 'new image')}, {result.get('same', 0):,} unchanged, "
+                f"{result.get('gone', 0):,} removed from YouTube")
+    if kind == "refresh":
+        return (f"{_n(result.get('videos', 0), 'video')} and {_n(result.get('channels', 0), 'channel')} fetched; "
+                f"{result.get('videos_missing', 0):,} videos no longer available")
+    if kind == "reparse":
+        return f"Re-read: {_n(result.get('events', 0), 'event')}, {result.get('auto_merged', 0):,} merged automatically"
+    if kind == "rebuild":
+        accounts = result.get("accounts", {})
+        return f"Rebuilt {_n(len(accounts), 'account')}"
+    return None
+
+
 class Jobs:
     def __init__(self, library: Library, *, start_scheduler: bool = True) -> None:
         self.library = library
@@ -120,6 +143,7 @@ class Jobs:
                 result = self._execute(row["kind"], json.loads(row["params"]), progress, cancelled)
                 state = "cancelled" if cancelled() else "done"
                 message = result.pop("message", None) if isinstance(result, dict) else None
+                message = message or summarize(row["kind"], result)
                 if isinstance(result, dict) and result.get("stopped") and result["stopped"] != "cancelled":
                     state, message = "stopped", result["stopped"]
                 self._update(job_id, state=state, finished_at=now(), result=json.dumps(result),

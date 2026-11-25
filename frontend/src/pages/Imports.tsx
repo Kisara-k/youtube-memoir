@@ -163,7 +163,7 @@ export function Imports() {
           )}
         </section>
         <section className="card" aria-label="Import jobs">
-          <div className="card-head"><h2>Recent imports</h2></div>
+          <div className="card-head"><h2>Import jobs</h2><span className="hint">Imports started here, and re-reads</span></div>
           <JobsPanel kinds={['import', 'reparse', 'rebuild']} limit={6} />
         </section>
       </div>

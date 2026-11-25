@@ -60,6 +60,18 @@ def test_folder_and_zip_of_same_history_are_one_import(library, tmp_path):
     assert totals(library) == 1
 
 
+def test_reparse_supersedes_without_deleting(library, tmp_path):
+    from youtube_memoir.history.importer import reparse_import
+    z = make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip",
+                     watch=[watch_cell(vid(1), BASE), watch_cell(vid(2), BASE + 9)])
+    r = import_archive(library, z)
+    reparse_import(library, r.import_id)
+    conn = library.history.read()
+    assert conn.execute("SELECT count(*) FROM parse_runs").fetchone()[0] == 2
+    assert conn.execute("SELECT count(*) FROM observations").fetchone()[0] == 4
+    assert totals(library) == 2
+
+
 def test_overlap_reported_without_channel_file(library, tmp_path):
     a = make_archive(tmp_path, "a takeout-20250401T100000Z-1-001.zip",
                      watch=[watch_cell(vid(i), BASE + i * 100) for i in range(10)])

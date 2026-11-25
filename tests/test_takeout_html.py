@@ -53,6 +53,11 @@ def test_every_activity_type_is_accepted():
     assert removed.title is None and removed.video_id == vid(3)
 
 
+def test_invisible_only_title_is_treated_as_missing():
+    rec = convert_html(document([watch_cell(vid(6), BASE, "‪")]))[0]
+    assert normalize(rec).title is None
+
+
 def test_music_platform():
     obs = normalize(convert_html(document([watch_cell(vid(4), BASE, music=True)]))[0])
     assert obs.platform == "music" and obs.video_id == vid(4)

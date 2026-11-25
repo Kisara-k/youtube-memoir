@@ -92,7 +92,7 @@ export function Videos() {
                         ) : null}
                       </td>
                       <td className="r num"><b>{fmtNumber(v.watches)}</b></td>
-                      <td><span className="row" style={{ gap: 8 }}><AccountSplit perAccount={v.per_account} /><span className="num muted">{v.accounts}</span></span></td>
+                      <td><span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><AccountSplit perAccount={v.per_account} /><span className="num muted">{v.accounts}</span></span></td>
                       <td className="num">{fmtDate(v.first_s)}</td>
                       <td className="num">{fmtDate(v.last_s)}</td>
                       <td><YearBars perYear={v.per_year} years={years} /></td>

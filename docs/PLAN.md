@@ -13,20 +13,20 @@ go in [plans/](plans/README.md); finished ones move to `plans/archive/`. Complet
 ## Milestones
 | Id | Goal | Covers | Status | Detailed plan |
 |---|---|---|---|---|
-| M1 | Import, deduplicate and explore history with insights; catalog, image archive and rules working against mocked YouTube services | R1-R18, AC1-AC15 | active | none (tasks below) |
-| M2 | Live verification with an API key: oEmbed codes, banner field, avatar URL changes, image rate limits; full data set timing | R10-R12, N2 | planned | none |
+| M1 | Import, deduplicate and explore history with insights; catalog, image archive and rules working against mocked YouTube services | R1-R18, AC1-AC15 | active (AC11, AC15 open) | none (tasks below) |
+| M2 | Live verification with an API key: oEmbed codes, banner field, avatar URL changes, image rate limits; full data set import and timing | R10-R12, N2 | planned | none |
 
 Status: `planned`, `active`, `done`. Each milestone leaves the repository working and demonstrable.
 
 ## Current milestone: M1
-- [ ] T1 Takeout reader (HTML conversion, JSON, normalization) - needs: -; done when: all archive formats read; verify: `uv run pytest tests/test_takeout_html.py`
-- [ ] T2 Library, schemas, import pipeline, events, near duplicates - needs: T1; done when: AC1, AC3-AC5 pass; verify: `uv run pytest tests/test_import.py tests/test_dedup.py tests/test_near_duplicates.py`
-- [ ] T3 Insights queries - needs: T2; done when: AC6, AC14 pass; verify: `uv run pytest tests/test_insights.py`
-- [ ] T4 Catalog (versions, API client, availability, refresh) - needs: T2; done when: AC7, AC8 pass; verify: `uv run pytest tests/test_catalog.py`
-- [ ] T5 Rules and image archive - needs: T2; done when: AC9, AC10 pass; verify: `uv run pytest tests/test_rules.py tests/test_thumbnails.py`
-- [ ] T6 Jobs, web API, CLI, backup - needs: T3-T5; done when: AC12, AC13 pass; verify: `uv run pytest tests/test_api.py tests/test_library.py`
-- [ ] T7 Web interface - needs: T6; done when: AC11, AC15 pass and the subset is explorable; verify: browser checks in light and dark themes
-- [ ] T8 Subset verification against the real archives - needs: T7; done when: totals match independent counts; verify: `uv run youtube-memoir import` on the subset and browser checks
+- [x] T1 Takeout reader (HTML conversion, JSON, normalization) - needs: -; done when: all archive formats read; verify: `uv run pytest tests/test_takeout_html.py`
+- [x] T2 Library, schemas, import pipeline, events, near duplicates - needs: T1; done when: AC1, AC3-AC5 pass; verify: `uv run pytest tests/test_import.py tests/test_dedup.py tests/test_near_duplicates.py`
+- [x] T3 Insights queries - needs: T2; done when: AC6, AC14 pass; verify: `uv run pytest tests/test_insights.py`
+- [x] T4 Catalog (versions, API client, availability, refresh) - needs: T2; done when: AC7, AC8 pass; verify: `uv run pytest tests/test_catalog.py`
+- [x] T5 Rules and image archive - needs: T2; done when: AC9, AC10 pass; verify: `uv run pytest tests/test_rules.py tests/test_thumbnails.py`
+- [x] T6 Jobs, web API, CLI, backup - needs: T3-T5; done when: AC12, AC13 pass; verify: `uv run pytest tests/test_api.py tests/test_library.py`
+- [ ] T7 Web interface - needs: T6; done when: AC11, AC15 pass and the subset is explorable; verify: browser checks in light and dark themes. Subset explorable (verified); AC11 needs a video with real title and image changes (or fixture data) and AC15 a full pass of every page in both themes at 1280 and 1024 px.
+- [x] T8 Subset verification against the real archives - needs: T7; done when: totals match independent counts; verify: `uv run youtube-memoir --library .library import` on the subset and browser checks
 
 ## Checkpoints
 - C1 after T2: imports and deduplication pass their tests. Commit.
@@ -34,7 +34,7 @@ Status: `planned`, `active`, `done`. Each milestone leaves the repository workin
 - C3 after T8: app usable on the subset. Commit and refresh [HANDOFF.md](HANDOFF.md).
 
 ## Parallel work and ownership
-Sequential: one agent; backend and frontend share the HTTP API contract, which settles during T6.
+Sequential: one agent; backend and frontend share the HTTP API contract.
 
 ## Open questions
 - See [SPEC.md](SPEC.md) open questions (oEmbed codes, banner field).

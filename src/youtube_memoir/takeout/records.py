@@ -12,6 +12,7 @@ KINDS = (WATCH, SEARCH, POST, VISIT, OTHER)
 
 _VIDEO_ID = re.compile(r"^[0-9A-Za-z_-]{11}$")
 _CHANNEL_ID = re.compile(r"/channel/(UC[0-9A-Za-z_-]{22})")
+_INVISIBLE = re.compile("[​-‏‪-‮⁠-⁩﻿]")
 _PREFIXES = {WATCH: "Watched ", SEARCH: "Searched for ", POST: "Viewed ", VISIT: "Visited "}
 
 
@@ -97,8 +98,10 @@ def normalize(record: dict) -> Observation:
         display = item_key
     elif kind == WATCH:
         item_key = video_id or (url or text)
-        # Titles that are only the URL (removed or private videos) carry no title.
-        display = None if (not text or text == url or text.startswith("http")) else text
+        # Titles that are only the URL (removed or private videos), or only invisible formatting
+        # marks, carry no title.
+        visible = _INVISIBLE.sub("", text or "").strip()
+        display = None if (not visible or text == url or text.startswith("http")) else text
     else:
         item_key = url or text
         display = text or None

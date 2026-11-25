@@ -11,27 +11,35 @@ import { useFilters, useFilterSearch } from '../state/filters'
 
 const SLOT_LABEL: Record<string, string> = { main: 'Thumbnail', frame1: 'Frame 1', frame2: 'Frame 2', frame3: 'Frame 3' }
 
+const STATUS_LABEL: Record<string, string> = {
+  available: 'Available', private: 'Private', unavailable: 'Unavailable', restricted: 'Restricted', unknown: 'Unknown',
+}
+
 export function ImageHistory({ images, labels = SLOT_LABEL }: { images: ImageVersion[]; labels?: Record<string, string> }) {
   if (!images.length) return <p className="muted">No archived images. Images are archived for videos and channels selected on the Archive page.</p>
   const bySlot = new Map<string, ImageVersion[]>()
   images.forEach((i) => bySlot.set(i.slot, [...(bySlot.get(i.slot) ?? []), i]))
+  const order = Object.keys(labels)
+  const slots = [...bySlot.entries()].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
   return (
-    <div className="stack">
-      {[...bySlot.entries()].map(([slot, versions]) => (
-        <div key={slot}>
-          <div className="row" style={{ marginBottom: 6 }}>
+    <div className="slots">
+      {slots.map(([slot, versions]) => (
+        <div key={slot} className="slot">
+          <div className="row" style={{ marginBottom: 6, gap: 8 }}>
             <b style={{ fontSize: 13 }}>{labels[slot] ?? slot}</b>
             {versions.length > 1 && <Changed label={`${versions.length} versions`} />}
             {versions[0].state === 'gone' && <span className="badge danger">Removed from YouTube</span>}
           </div>
-          <div className="versions">
-            {versions.map((v, i) => (
-              <figure key={v.sha256 + v.first_seen} className={i === versions.length - 1 ? 'current' : ''}>
-                <div className="thumb" style={slot === 'avatar' ? { aspectRatio: '1', width: 96, borderRadius: '50%' } : undefined}>
+          <div className="stack" style={{ gap: 10 }}>
+            {[...versions].reverse().map((v, i) => (
+              <figure key={v.sha256 + v.first_seen} className={i === 0 && versions.length > 1 ? 'current' : ''}>
+                <div className="thumb" style={slot === 'avatar' ? { aspectRatio: '1', width: 120, borderRadius: '50%' } : undefined}>
                   <img src={blobUrl(v.sha256)} alt={`${labels[slot] ?? slot}, seen from ${fmtDate(v.first_seen)}`} loading="lazy" />
                 </div>
                 <figcaption>
-                  {i === versions.length - 1 ? 'Current, ' : ''}{fmtDate(v.first_seen)} to {fmtDate(v.last_confirmed)}
+                  {i === 0 && versions.length > 1 ? 'Current. ' : ''}
+                  {v.first_seen === v.last_confirmed || fmtDate(v.first_seen) === fmtDate(v.last_confirmed)
+                    ? `Seen ${fmtDate(v.first_seen)}` : `Seen ${fmtDate(v.first_seen)} to ${fmtDate(v.last_confirmed)}`}
                   <br /><span className="muted">{v.width}x{v.height} {v.format.toUpperCase()}, {fmtBytes(v.size)}</span>
                 </figcaption>
               </figure>
@@ -146,7 +154,7 @@ export function VideoDetail() {
               <div className="timeline-list">
                 {availability.map((v, i) => (
                   <div className="item" key={`a${i}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
-                    <span>Availability: {String((v.payload as { status?: string }).status)}</span>
+                    <span>{STATUS_LABEL[String((v.payload as { status?: string }).status)] ?? String((v.payload as { status?: string }).status)}</span>
                     <span className="muted" style={{ fontSize: 12 }}>{fmtDate(v.first_seen)} to {fmtDate(v.last_confirmed)}</span>
                   </div>
                 ))}

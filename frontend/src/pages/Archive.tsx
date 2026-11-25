@@ -7,7 +7,7 @@ import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import { useAccounts, useDebounced } from '../state/queries'
-import { fmtBytes, fmtNumber } from '../lib/format'
+import { fmtBytes, fmtNumber, plural } from '../lib/format'
 
 type Target = 'videos' | 'channels'
 
@@ -169,7 +169,7 @@ export function ArchivePage() {
         <div className="card"><div className="kpi"><div className="label">Selected videos</div><div className="value num">{preview ? fmtNumber(preview.videos) : ''}</div></div></div>
         <div className="card"><div className="kpi"><div className="label">Selected channels</div><div className="value num">{preview ? fmtNumber(preview.channels) : ''}</div></div></div>
         <div className="card"><div className="kpi"><div className="label">Estimated size</div><div className="value">{preview ? fmtBytes(preview.estimated_bytes) : ''}</div>
-          <div className="note">Archived now: {media ? `${fmtNumber(media.videos ?? 0)} videos, ${fmtBytes(media.bytes)}` : ''}</div></div></div>
+          <div className="note">Archived now: {media ? `${plural(media.videos ?? 0, 'video')}, ${fmtBytes(media.bytes)}` : ''}</div></div></div>
       </div>
       {previewError && <ErrorBox error={previewError} />}
       {!draft ? <div className="card"><LoadingRows rows={4} /></div> : (
