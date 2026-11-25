@@ -14,10 +14,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from typing import Any
 
-from . import apikey, net, rules
+from . import apikey, net, parallel, rules
 from .catalog import refresh as catalog
 from .catalog.youtube import QuotaExceeded, YouTubeClient
 from .library import Library, now
@@ -27,17 +26,29 @@ from .progress import Progress
 KINDS = ("details", "images")
 SCOPES = {"details": ("new", "stale", "all", "unavailable"), "images": ("new", "stale", "all")}
 
-# Planning figures from real downloads (docs/history/records/2026-11-26-m2-live-checks.md):
-# 68 videos took 312 image requests, 10.1 MB and 154 s one at a time (2.3 s per video, mostly
-# round trips), so images run with a few requests in flight. Channels: an 800x800 profile picture
-# (about 84 KB) and, for most, the original banner (2048-2560 px wide, about 900 KB): 26 channels
-# took 30 s with four in flight. Details: 99 units in 47 s.
-IMAGE_WORKERS = 4
-VIDEO_BYTES = 148_000
-CHANNEL_BYTES = 950_000
-SECONDS_PER_UNIT = 0.5
-SECONDS_PER_VIDEO_IMAGES = 2.3 / IMAGE_WORKERS
-SECONDS_PER_CHANNEL_IMAGES = 4.6 / IMAGE_WORKERS
+# Parallel requests per download ("workers" in the selection). Defaults and planning figures come
+# from real downloads (docs/history/records/2026-11-26-download-concurrency.md).
+# Image downloads gained up to about 12-16 workers and then hit the connection's bandwidth (about
+# 0.5 MB/s in the check); API calls showed no throttling at 8. The figures are a rule of thumb: they
+# depend on the network, so the user can change them per download.
+MAX_WORKERS = 32
+DEFAULT_WORKERS = {"details": 8, "images": 12}
+VIDEO_BYTES = 148_000                  # four video images, measured average
+CHANNEL_BYTES = 950_000                # profile picture and original banner, measured average
+# Seconds per item one at a time, and observed speed-up by workers (interpolated between points;
+# no further gain assumed beyond the last point).
+SECONDS_ONE_AT_A_TIME = {"unit": 0.45, "video_images": 2.5, "channel_images": 4.6}
+SPEEDUP = {"details": {1: 1.0, 8: 6.0}, "images": {1: 1.0, 4: 3.4, 12: 7.0}}
+
+
+def speedup(kind: str, workers: int) -> float:
+    points = sorted(SPEEDUP[kind].items())
+    if workers <= points[0][0]:
+        return points[0][1]
+    for (w0, s0), (w1, s1) in zip(points, points[1:], strict=False):
+        if workers <= w1:
+            return s0 + (s1 - s0) * (workers - w0) / (w1 - w0)
+    return points[-1][1]                # beyond the last measurement, assume no further gain
 
 Cancelled = Callable[[], bool]
 
@@ -47,8 +58,8 @@ def defaults(library: Library) -> dict[str, dict]:
     return {
         "details": {"videos": {"op": "any", "items": [{"type": "everything"}]},
                     "channels": {"op": "any", "items": [{"type": "has_archived_videos"}]},
-                    "scope": "new", "days": days},
-        "images": {**rules.DEFAULT_RULES, "scope": "new", "days": days},
+                    "scope": "new", "days": days, "workers": DEFAULT_WORKERS["details"]},
+        "images": {**rules.DEFAULT_RULES, "scope": "new", "days": days, "workers": DEFAULT_WORKERS["images"]},
     }
 
 
@@ -63,7 +74,11 @@ def validate(kind: str, selection: Any) -> dict:
     days = selection.get("days", 30)
     if not isinstance(days, int) or isinstance(days, bool) or days < 0:
         raise rules.RuleError("'days' must be a non-negative whole number")
-    clean = {"videos": selection.get("videos"), "channels": selection.get("channels"), "scope": scope, "days": days}
+    workers = selection.get("workers", DEFAULT_WORKERS[kind])
+    if not isinstance(workers, int) or isinstance(workers, bool) or not 1 <= workers <= MAX_WORKERS:
+        raise rules.RuleError(f"'workers' must be a whole number from 1 to {MAX_WORKERS}")
+    clean = {"videos": selection.get("videos"), "channels": selection.get("channels"), "scope": scope,
+             "days": days, "workers": workers}
     rules.compile_channels(clean["channels"], clean["videos"])        # validates both rules
     return clean
 
@@ -127,7 +142,8 @@ def plan(library: Library, kind: str, selection: Any) -> dict:
         used, limit = catalog.quota_used(library), library.setting("daily_quota")
         out.update(due={"videos": len(due_v), "channels": len(due_c)}, units=units,
                    quota={"used": used, "limit": limit, "left": max(limit - used, 0)},
-                   estimated_seconds=round(units * SECONDS_PER_UNIT), api_key=apikey.key_source())
+                   estimated_seconds=round(units * SECONDS_ONE_AT_A_TIME["unit"] / speedup(kind, sel["workers"])),
+                   api_key=apikey.key_source())
     else:
         due_v = _due_images(library, "video", videos, sel)
         due_c = _due_images(library, "channel", channels, sel)
@@ -139,8 +155,9 @@ def plan(library: Library, kind: str, selection: Any) -> dict:
                    new={"videos": new_v, "channels": new_c},
                    channels_without_details=no_details,
                    estimated_bytes=new_v * VIDEO_BYTES + max(new_c - no_details, 0) * CHANNEL_BYTES,
-                   estimated_seconds=round(len(due_v) * SECONDS_PER_VIDEO_IMAGES
-                                           + len(due_c) * SECONDS_PER_CHANNEL_IMAGES))
+                   estimated_seconds=round((len(due_v) * SECONDS_ONE_AT_A_TIME["video_images"]
+                                            + len(due_c) * SECONDS_ONE_AT_A_TIME["channel_images"])
+                                           / speedup(kind, sel["workers"])))
     return out
 
 
@@ -166,16 +183,16 @@ def run_details(library: Library, selection: dict, progress: Progress, cancelled
         key = apikey.get_api_key()
         if not key:
             raise ValueError("Add a YouTube Data API key in Settings to download details")
-        client = YouTubeClient(key, net.client())
+        client = YouTubeClient(key, net.client(net.DOWNLOAD_TIMEOUT))
     result = catalog.new_result()
     try:
         conn = library.history.read()
         videos = _due_details(library, "video", rules.select_videos(conn, sel["videos"]), sel)
-        if catalog.fetch_videos(library, client, videos, result, progress, cancelled):
+        if catalog.fetch_videos(library, client, videos, result, progress, cancelled, sel["workers"]):
             # Channels are chosen after the videos, so channels learned from them are included.
             channels = rules.select_channels(conn, sel["channels"], sel["videos"])
             catalog.fetch_channels(library, client, _due_details(library, "channel", channels, sel),
-                                   result, progress, cancelled)
+                                   result, progress, cancelled, sel["workers"])
     except QuotaExceeded as exc:
         result["stopped"] = str(exc)
     finally:
@@ -191,61 +208,34 @@ def run_images(library: Library, selection: dict, progress: Progress, cancelled:
     due_v = _due_images(library, "video", videos, sel)
     due_c = _due_images(library, "channel", channels, sel)
     own = fetcher is None
-    fetcher = fetcher or images.Fetcher(net.client())
+    fetcher = fetcher or images.Fetcher(net.client(net.DOWNLOAD_TIMEOUT))
     result: dict[str, Any] = {"videos": 0, "channels": 0, "new": 0, "same": 0, "gone": 0, "missing": 0,
                               "stopped": None}
     try:
         for owner_type, due, label in (("video", due_v, "Video thumbnails"),
                                        ("channel", due_c, "Channel pictures and banners")):
             progress.phase(f"{owner_type}_images", label, len(due))
-            if not _archive_owners(library, fetcher, owner_type, due, result, progress, cancelled):
+            archive = images.archive_video if owner_type == "video" else images.archive_channel
+            names = _names(library, owner_type, due)
+
+            def done(owner: str, outcome: dict, _type=owner_type, _names=names) -> None:
+                result[f"{_type}s"] += 1
+                for k, v in outcome.items():
+                    result[k] += v
+                progress.count(**outcome)
+                progress.advance(1, current=_names.get(owner) or f"{_type.capitalize()} {owner}")
+
+            # Each owner's requests run on one worker; its writes are one short transaction.
+            stopped = parallel.run(due, lambda owner, _a=archive: _a(library, fetcher, owner), sel["workers"],
+                                   cancelled, done, stop_on=(images.RetryLater,))
+            if stopped:
+                result["stopped"] = stopped
                 break
     finally:
         result.update(fetcher.stats)
         if own:
             fetcher.client.close()
     return result
-
-
-def _archive_owners(library: Library, fetcher: images.Fetcher, owner_type: str, due: list[str],
-                    result: dict, progress: Progress, cancelled: Cancelled) -> bool:
-    """Archive owners with a few requests in flight (each owner's writes are one short transaction).
-    Returns False when the download stopped (cancelled or the image server refused)."""
-    archive = images.archive_video if owner_type == "video" else images.archive_channel
-    names = _names(library, owner_type, due)
-    queue = iter(due)
-    stop = False
-    with ThreadPoolExecutor(IMAGE_WORKERS, thread_name_prefix="memoir-images") as pool:
-        pending: dict[Future, str] = {}
-
-        def fill() -> None:
-            while not stop and len(pending) < IMAGE_WORKERS:
-                owner = next(queue, None)
-                if owner is None:
-                    return
-                if cancelled():
-                    result["stopped"] = "cancelled"
-                    return
-                pending[pool.submit(archive, library, fetcher, owner)] = owner
-
-        fill()
-        while pending:
-            finished, _ = wait(pending, return_when=FIRST_COMPLETED)
-            for fut in finished:
-                owner = pending.pop(fut)
-                try:
-                    outcome = fut.result()
-                except images.RetryLater as exc:
-                    result["stopped"], stop = str(exc), True
-                    continue
-                result[f"{owner_type}s"] += 1
-                for k, v in outcome.items():
-                    result[k] += v
-                progress.count(**outcome)
-                progress.advance(1, current=names.get(owner) or f"{owner_type.capitalize()} {owner}")
-            stop = stop or result["stopped"] == "cancelled"
-            fill()
-    return not result["stopped"]
 
 
 def _names(library: Library, owner_type: str, ids: list[str]) -> dict[str, str]:

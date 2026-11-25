@@ -250,6 +250,7 @@ export interface Selection {
   channels: RuleNode
   scope: Scope
   days: number
+  workers: number
 }
 
 export interface DownloadState {

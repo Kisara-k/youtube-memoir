@@ -260,6 +260,7 @@ table.data td.title-cell { max-width: 0; width: 46%; }
 .dl-scope-label { color: var(--text); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 22px; }
 .dl-scope-label .input { height: 24px; }
 .dl-scope-note { font-size: 12px; }
+.dl-workers { display: flex; flex-direction: column; gap: 4px; margin-top: var(--sp3); padding: 10px 10px 2px; border-top: 1px solid var(--hairline); }
 .download-progress .card-head { margin-bottom: var(--sp2); }
 .dl-overall .progress { height: 10px; border-radius: 5px; }
 .dl-overall .progress span { border-radius: 5px; }

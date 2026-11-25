@@ -35,6 +35,9 @@ change when the picture changes) and whatever the owner asks next.
 ## Done since last handoff
 - Full import; covering indexes and grouped insight queries (schema migration 3); overview top lists
   loaded separately by the page.
+- Parallel downloads: details 8 and images 12 requests at once by default, set per download on the
+  Downloads page (`workers` in the saved selection); API retries with back-off; 64-connection pool,
+  10 s download timeout. See history record 2026-11-26-download-concurrency.
 
 ## In progress
 - Nothing.

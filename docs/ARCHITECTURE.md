@@ -129,7 +129,10 @@ The `image_files` view exposes readable paths for browsing with any SQLite tool.
 
 **Downloads.** Details (API) and images are downloaded only when the user starts them. Each kind has
 one saved selection in `archive_rules` (target `details` or `images`):
-`{"videos": rule, "channels": rule, "scope": "new"|"stale"|"all"|"unavailable", "days": N}`. Rules are
+`{"videos": rule, "channels": rule, "scope": "new"|"stale"|"all"|"unavailable", "days": N, "workers": N}`.
+`workers` is how many API batches or image owners run at once (`parallel.py`; defaults 8 and 12);
+results are handled on the job thread, each item's writes are one short transaction, and the API
+client retries rate limits with back-off while charging the quota ledger per attempt. Rules are
 compiled to a parameterised `SELECT id` over history ("everything" and "nothing" are predicates;
 "channels of the selected videos" takes both the Takeout channel and the API channel). The scope picks
 due items: never downloaded, never or older than N days, all, or (details) unavailable ones; due items
@@ -184,6 +187,7 @@ Vite on port 5173 with `/api` proxied to the server on 8765. No packaging beyond
 | D5 | Rule-selected image archive in thumbnails.sqlite; YouTube hotlinks otherwise | accepted | 2026-11-26-image-archive |
 | D6 | Details and images download only when started by hand, on saved filters, with live progress; no scheduler | accepted | 2026-11-26-manual-downloads |
 | D7 | API key in the project's git-ignored `.env`, read by the app; not the Windows Credential Manager | accepted | 2026-11-26-api-key-in-dotenv |
+| D8 | Downloads run several requests at once (details 8, images 12 by default), set per download | accepted | 2026-11-26-download-concurrency |
 
 ## Risks and open questions
 - oEmbed status codes for private and deleted videos are unconfirmed (see SPEC open questions).

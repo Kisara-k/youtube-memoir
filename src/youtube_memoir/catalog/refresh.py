@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 
+from .. import parallel
 from ..library import Library, now
 from ..progress import Progress
 from . import versions
@@ -307,7 +308,7 @@ PROBE_VIDEO = "jNQXAC9IVRw"     # the first YouTube upload: public and long-live
 def check_key(library: Library, client: YouTubeClient) -> dict:
     """One videos.list call (1 unit) to show whether the key works."""
     try:
-        _spend(library)
+        client.charge = lambda: _spend(library)
         items = client.videos([PROBE_VIDEO])
     except ApiError as exc:
         return {"ok": False, "message": str(exc)}
@@ -323,65 +324,79 @@ def new_result() -> dict:
             "channels_changed": 0, "units": 0, "oembed": {}, "stopped": None}
 
 
-def fetch_videos(library: Library, client: YouTubeClient, ids: list[str], result: dict,
-                 progress: Progress, cancelled: Cancelled) -> bool:
-    """Fetch details for ``ids`` in batches of 50 (1 unit each). Videos the API omits are checked
-    with oEmbed for availability evidence. Returns False when cancelled. Network calls never run
-    inside a transaction."""
-    progress.phase("videos", "Video details", len(ids))
-    for start in range(0, len(ids), BATCH):
-        if cancelled():
-            result["stopped"] = "cancelled"
-            return False
-        batch = ids[start:start + BATCH]
-        _spend(library)
-        result["units"] += 1
-        items = client.videos(batch)
-        ts = now()
-        with library.catalog.write() as conn:
-            missing, changed = store_video_items(conn, items, batch, ts)
-        evidence = {}
-        for i, vid in enumerate(missing):
-            if cancelled():
-                break
-            progress.advance(0, current=f"Checking availability of {vid} ({i + 1} of {len(missing)})")
-            evidence[vid] = client.oembed_status(vid)
+def _video_batch(library: Library, client: YouTubeClient, batch: list[str], workers: int,
+                 cancelled: Cancelled) -> dict:
+    """One videos.list call (1 unit) for up to 50 IDs, stored in one short transaction; videos the API
+    omits are checked with oEmbed (several at a time) for availability evidence."""
+    items = client.videos(batch)
+    ts = now()
+    with library.catalog.write() as conn:
+        missing, changed = store_video_items(conn, items, batch, ts)
+    evidence: dict[str, int] = {}
+    if missing:
+        parallel.run(missing, client.oembed_status, min(workers, len(missing)), cancelled,
+                     lambda vid, status: evidence.__setitem__(vid, status))
         with library.catalog.write() as conn:
             for vid, status in evidence.items():
                 _ensure_entity(conn, "video", vid, ts)
                 _set_availability(conn, "video", vid, classify_oembed(status), ts, {"oembed": status})
                 update_video_current(conn, vid)
-        for status in evidence.values():
+    return {"items": len(items), "missing": len(missing), "changed": changed, "oembed": evidence,
+            "last": items[-1].get("snippet", {}).get("title") if items else None}
+
+
+def _channel_batch(library: Library, client: YouTubeClient, batch: list[str]) -> dict:
+    items = client.channels(batch)
+    with library.catalog.write() as conn:
+        missing, changed = store_channel_items(conn, items, batch, now())
+    return {"items": len(items), "missing": len(missing), "changed": changed, "oembed": {},
+            "last": items[-1].get("snippet", {}).get("title") if items else None}
+
+
+def _fetch(library: Library, client: YouTubeClient, entity: str, ids: list[str], result: dict,
+           progress: Progress, cancelled: Cancelled, workers: int) -> bool:
+    """Fetch ``ids`` in batches of 50 with up to ``workers`` API calls in flight. Returns False when
+    the download stopped (cancelled or the daily quota reached). Network calls never run inside a
+    transaction; the quota ledger is charged before every call."""
+    client.charge = lambda: _spend(library)
+    label = "Video details" if entity == "video" else "Channel details"
+    progress.phase(f"{entity}s", label, len(ids))
+    batches = [ids[i:i + BATCH] for i in range(0, len(ids), BATCH)]
+    calls_before = client.stats["calls"]
+
+    def work(batch: list[str]) -> dict:
+        if entity == "video":
+            return _video_batch(library, client, batch, workers, cancelled)
+        return _channel_batch(library, client, batch)
+
+    def done(batch: list[str], out: dict) -> None:
+        result[f"{entity}s"] += out["items"]
+        result[f"{entity}s_missing"] += out["missing"]
+        result[f"{entity}s_changed"] += out["changed"]
+        for status in out["oembed"].values():
             result["oembed"][str(status)] = result["oembed"].get(str(status), 0) + 1
-        result["videos"] += len(items)
-        result["videos_missing"] += len(missing)
-        result["videos_changed"] += changed
-        progress.count(fetched=len(items), unavailable=len(missing), changed=changed, units=1)
-        last = items[-1].get("snippet", {}).get("title") if items else None
-        progress.advance(len(batch), current=last)
-    return True
+        progress.count(fetched=out["items"], unavailable=out["missing"], changed=out["changed"], units=1)
+        progress.advance(len(batch), current=out["last"])
+
+    try:
+        stopped = parallel.run(batches, work, workers, cancelled, done, stop_on=(QuotaExceeded,))
+    finally:
+        result["units"] += client.stats["calls"] - calls_before
+        result["api_retried"] = client.stats["retried"]
+        result["api_throttled"] = client.stats["throttled"]
+    if stopped:
+        result["stopped"] = stopped
+    return stopped is None
+
+
+def fetch_videos(library: Library, client: YouTubeClient, ids: list[str], result: dict,
+                 progress: Progress, cancelled: Cancelled, workers: int = 1) -> bool:
+    return _fetch(library, client, "video", ids, result, progress, cancelled, workers)
 
 
 def fetch_channels(library: Library, client: YouTubeClient, ids: list[str], result: dict,
-                   progress: Progress, cancelled: Cancelled) -> bool:
-    progress.phase("channels", "Channel details", len(ids))
-    for start in range(0, len(ids), BATCH):
-        if cancelled():
-            result["stopped"] = "cancelled"
-            return False
-        batch = ids[start:start + BATCH]
-        _spend(library)
-        result["units"] += 1
-        items = client.channels(batch)
-        with library.catalog.write() as conn:
-            missing, changed = store_channel_items(conn, items, batch, now())
-        result["channels"] += len(items)
-        result["channels_missing"] += len(missing)
-        result["channels_changed"] += changed
-        progress.count(fetched=len(items), unavailable=len(missing), changed=changed, units=1)
-        last = items[-1].get("snippet", {}).get("title") if items else None
-        progress.advance(len(batch), current=last)
-    return True
+                   progress: Progress, cancelled: Cancelled, workers: int = 1) -> bool:
+    return _fetch(library, client, "channel", ids, result, progress, cancelled, workers)
 
 
 def refresh(library: Library, client: YouTubeClient, *, older_than_days: float | None = None,

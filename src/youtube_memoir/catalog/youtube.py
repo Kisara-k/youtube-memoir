@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import threading
+import time
+from collections.abc import Callable
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -29,6 +32,10 @@ class KeyRejected(ApiError):
     pass
 
 
+class RateLimited(ApiError):
+    """A short-term limit or server error: worth retrying after a pause."""
+
+
 def quota_day() -> str:
     """Quota resets at midnight Pacific Time."""
     return datetime.now(PACIFIC).strftime("%Y-%m-%d")
@@ -44,8 +51,11 @@ def _raise_for(response: httpx.Response) -> None:
         reason = (err.get("errors") or [{}])[0].get("reason", "")
     except ValueError:
         pass
-    if reason in ("quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded"):
+    if reason in ("quotaExceeded", "dailyLimitExceeded"):
         raise QuotaExceeded(f"YouTube API quota exhausted ({reason})")
+    if reason in ("rateLimitExceeded", "userRateLimitExceeded") or response.status_code == 429 \
+            or response.status_code >= 500:
+        raise RateLimited(f"YouTube API is limiting requests ({reason or response.status_code})")
     if reason in ("keyInvalid", "keyExpired", "accessNotConfigured", "forbidden") or (
             response.status_code in (400, 403) and "API key" in message):
         raise KeyRejected(f"The YouTube API rejected the key ({reason or response.status_code})")
@@ -53,9 +63,24 @@ def _raise_for(response: httpx.Response) -> None:
 
 
 class YouTubeClient:
-    def __init__(self, api_key: str, client: httpx.Client | None = None) -> None:
+    """Thread-safe: several download threads may share one client.
+
+    ``charge`` is called before every API request (retries included, as Google counts them), so the
+    caller can record quota and refuse at its daily limit by raising ``QuotaExceeded``."""
+
+    def __init__(self, api_key: str, client: httpx.Client | None = None, *, retries: int = 4,
+                 sleep: Callable[[float], None] = time.sleep) -> None:
         self._key = api_key
         self._http = client or net.client()
+        self.retries, self.sleep = retries, sleep
+        self.charge: Callable[[], None] = lambda: None
+        self.stats = {"calls": 0, "retried": 0, "throttled": 0}
+        self._lock = threading.Lock()
+
+    def _note(self, **deltas: int) -> None:
+        with self._lock:
+            for k, v in deltas.items():
+                self.stats[k] += v
 
     def close(self) -> None:
         self._http.close()
@@ -65,10 +90,25 @@ class YouTubeClient:
             return []
         if len(ids) > BATCH:
             raise ValueError(f"at most {BATCH} ids per call")
-        response = self._http.get(f"{API}/{resource}", params={"part": parts, "id": ",".join(ids)},
-                                  headers={"X-goog-api-key": self._key})
-        _raise_for(response)
-        return response.json().get("items", [])
+        wait = 1.0
+        for attempt in range(self.retries + 1):
+            self.charge()
+            self._note(calls=1, retried=int(attempt > 0))
+            try:
+                response = self._http.get(f"{API}/{resource}", params={"part": parts, "id": ",".join(ids)},
+                                          headers={"X-goog-api-key": self._key})
+                _raise_for(response)
+                return response.json().get("items", [])
+            except RateLimited:
+                self._note(throttled=1)
+                if attempt == self.retries:
+                    raise
+            except httpx.HTTPError as exc:
+                if attempt == self.retries:
+                    raise ApiError(f"Could not reach the YouTube API ({exc.__class__.__name__})") from exc
+            self.sleep(wait)
+            wait = min(wait * 2, 30)
+        raise ApiError("unreachable")
 
     def videos(self, ids: list[str]) -> list[dict]:
         return self._list("videos", VIDEO_PARTS, ids)

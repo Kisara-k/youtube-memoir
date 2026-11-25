@@ -113,6 +113,19 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
                 </label>
               ))}
             </div>
+            <div className="dl-workers">
+              <label className="row" style={{ gap: 8 }}>
+                <span>Parallel requests</span>
+                <input className="input num-5" type="number" min={1} max={32} aria-label="Parallel requests" value={draft.workers}
+                  onChange={(e) => setDraft({ ...draft, workers: Math.min(32, Math.max(1, Math.floor(Number(e.target.value) || 1))) })} />
+                {draft.workers !== state.defaults.workers && (
+                  <button className="btn small ghost" type="button" onClick={() => setDraft({ ...draft, workers: state.defaults.workers })}>Default ({state.defaults.workers})</button>
+                )}
+              </label>
+              <span className="muted dl-scope-note">{kind === 'details'
+                ? 'API calls in flight at once. Quota use is the same at any setting; lower it if YouTube starts limiting requests.'
+                : 'Images downloaded at once. Gains usually stop once your connection is busy; lower it if downloads stall or fail.'}</span>
+            </div>
           </section>
           {(['videos', 'channels'] as Target[]).map((t) => (
             <section className="card" key={t} aria-label={`${t} filter`}>

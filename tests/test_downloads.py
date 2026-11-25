@@ -44,7 +44,10 @@ def test_selection_saved_validated_and_legacy_rules_read(lib):
     saved = downloads.save_selection(lib, "images", {"videos": EVERY, "channels": {"type": "nothing"},
                                                      "scope": "stale", "days": 7})
     assert downloads.get_selection(lib, "images") == saved
-    for bad in ({**saved, "scope": "unavailable"}, {**saved, "days": -1}, {**saved, "videos": {"type": "x"}}):
+    assert saved["workers"] == downloads.DEFAULT_WORKERS["images"]
+    assert downloads.save_selection(lib, "images", {**saved, "workers": 3})["workers"] == 3
+    for bad in ({**saved, "scope": "unavailable"}, {**saved, "days": -1}, {**saved, "videos": {"type": "x"}},
+                {**saved, "workers": 0}, {**saved, "workers": 33}):
         with pytest.raises(rules.RuleError):
             downloads.save_selection(lib, "images", bad)
 
