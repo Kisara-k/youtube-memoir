@@ -22,7 +22,7 @@ Status: `planned`, `active`, `done`. Each milestone leaves the repository workin
 - [x] T9 Manual downloads: remove the scheduler and automatic jobs; saved selections (rules plus scope), plan, start, stop and resume; persisted progress - needs: -; done when: AC16 passes; verify: `uv run pytest tests/test_downloads.py tests/test_api.py`
 - [x] T10 Downloads page with live progress, navigation percentage, one-off downloads from a video page; `api-key` CLI and Test key button - needs: T9; done when: AC17 passes; verify: browser check with a real image download
 - [x] T11 Image rate check on the subset; four requests in flight - needs: T9; verify: job results (see history record 2026-11-26-m2-live-checks)
-- [ ] T12 Details download on the subset with the owner's key: oEmbed codes, banner field, quota use - needs: key stored by the owner; verify: job result and catalog queries, recorded in the M2 history record
+- [x] T12 Details download on the subset with the owner's key: oEmbed codes, banner field, quota use; channel images at full size - needs: key in `.env`; verify: job results and catalog queries, recorded in the M2 history record
 - [ ] T13 Import the remaining archives and time the full data set - needs: the owner's go-ahead (deferred by request)
 
 ## Milestone M1 (done)

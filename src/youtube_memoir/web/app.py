@@ -164,7 +164,10 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
 
     @app.put("/api/settings/api-key")
     def put_key(body: KeyBody):
-        apikey.set_api_key(body.key)
+        try:
+            apikey.set_api_key(body.key)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
         return {"api_key": apikey.key_source()}
 
     @app.delete("/api/settings/api-key")

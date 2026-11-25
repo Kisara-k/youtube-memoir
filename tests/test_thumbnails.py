@@ -81,3 +81,8 @@ def test_webp_preferred(library):
     archive_video(library, _fetcher(fake), v)
     main = [r for r in images.image_history(library, "video", v) if r["slot"] == "main"][0]
     assert main["format"] == "webp"
+
+
+def test_banner_requested_at_full_size():
+    assert images.full_size("https://yt3.googleusercontent.com/abc") == "https://yt3.googleusercontent.com/abc=s0"
+    assert images.full_size("https://yt3.ggpht.com/abc=s800-c-k") == "https://yt3.ggpht.com/abc=s800-c-k"

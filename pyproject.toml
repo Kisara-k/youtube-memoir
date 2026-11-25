@@ -9,7 +9,6 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.165.0",
     "httpx>=0.28.1",
-    "keyring>=25.7.0",
     "platformdirs>=4.14.8",
     "python-multipart>=0.0.34",
     "tzdata>=2026.6",

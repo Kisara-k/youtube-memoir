@@ -19,15 +19,15 @@ function ApiKeyCard({ settings }: { settings: Settings }) {
     <section className="card" aria-label="YouTube Data API key">
       <div className="card-head"><h2>YouTube Data API key</h2>{settings.api_key ? <span className="badge good">Set ({settings.api_key})</span> : <span className="badge">Not set</span>}</div>
       <p className="secondary" style={{ marginTop: 0 }}>
-        Needed only for video and channel details (titles, channels, lengths, availability) and channel pictures. The key is stored in the
-        Windows Credential Manager and is never shown again or sent anywhere except YouTube.
+        Needed only for video and channel details (titles, channels, lengths, availability) and channel pictures. The key is kept as
+        YOUTUBE_DATA_API_V3_KEY in the project's .env file (ignored by Git), is never shown again and is sent nowhere except YouTube.
       </p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (key.trim()) save.mutate() }}>
         <KeyRound size={16} className="muted" aria-hidden="true" />
         <input className="input" style={{ width: 340 }} type="password" autoComplete="off" placeholder={settings.api_key ? 'Replace the key' : 'Paste your API key'} value={key} onChange={(e) => setKey(e.target.value)} aria-label="API key" />
         <button className="btn primary" type="submit" disabled={key.trim().length < 10 || save.isPending}>Save key</button>
         {settings.api_key && <button className="btn" type="button" onClick={() => test.mutate()} disabled={test.isPending} title="One API call, 1 quota unit">{test.isPending ? 'Testing' : 'Test key'}</button>}
-        {settings.api_key === 'credential store' && <button className="btn ghost danger" type="button" onClick={() => clear.mutate()}>Remove key</button>}
+        {settings.api_key === '.env file' && <button className="btn ghost danger" type="button" onClick={() => clear.mutate()}>Remove key</button>}
       </form>
       {test.data && <div className={`notice${test.data.ok ? '' : ' warn'}`} style={{ marginTop: 8 }} role="status">{test.data.message}</div>}
       {(save.error || clear.error || test.error) && <div style={{ marginTop: 8 }}><ErrorBox error={save.error || clear.error || test.error} /></div>}

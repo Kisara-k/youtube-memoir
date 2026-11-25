@@ -86,8 +86,9 @@ class YouTubeClient:
 
 
 def classify_oembed(status: int) -> str:
-    """Map an oEmbed status to availability. 401/403 mean a non-public video (oEmbed spec: 401 is
-    a private resource); other failures only show the video is not publicly available."""
+    """Map an oEmbed status to availability. Live check (2026-11-26): YouTube answers 403 for private
+    videos (the watch page says "Private video") and 404 for every other unavailable video (deleted,
+    terminated: "Video unavailable"), so those cannot be told apart. 401 is kept from the oEmbed spec."""
     if status == 200:
         return "restricted"        # oEmbed works but the API omitted it (region or other limits)
     if status in (401, 403):

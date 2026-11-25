@@ -29,13 +29,15 @@ SCOPES = {"details": ("new", "stale", "all", "unavailable"), "images": ("new", "
 
 # Planning figures from real downloads (docs/history/records/2026-11-26-m2-live-checks.md):
 # 68 videos took 312 image requests, 10.1 MB and 154 s one at a time (2.3 s per video, mostly
-# round trips), so images run with a few requests in flight.
+# round trips), so images run with a few requests in flight. Channels: an 800x800 profile picture
+# (about 84 KB) and, for most, the original banner (2048-2560 px wide, about 900 KB): 26 channels
+# took 30 s with four in flight. Details: 99 units in 47 s.
 IMAGE_WORKERS = 4
 VIDEO_BYTES = 148_000
-CHANNEL_BYTES = 190_000
-SECONDS_PER_UNIT = 0.6
+CHANNEL_BYTES = 950_000
+SECONDS_PER_UNIT = 0.5
 SECONDS_PER_VIDEO_IMAGES = 2.3 / IMAGE_WORKERS
-SECONDS_PER_CHANNEL_IMAGES = 1.0 / IMAGE_WORKERS
+SECONDS_PER_CHANNEL_IMAGES = 4.6 / IMAGE_WORKERS
 
 Cancelled = Callable[[], bool]
 

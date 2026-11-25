@@ -74,7 +74,7 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 | N1 | Local only: the server listens on the loopback address and sends nothing anywhere except requests to YouTube services the user has enabled (details, availability, images). | Server bound to 127.0.0.1; outbound calls only in the catalog and media components. |
 | N2 | Responsive with the full data set (about 75,000 events, 36,000 videos). | Overview, video table and video page API responses under 500 ms; a 10,000-entry archive imports in under 30 s. |
 | N3 | Archival safety: no operation deletes imported records, detail versions or image versions. Re-reading an import with a newer parser supersedes its earlier observations without deleting them. | Code review and tests; there is no delete path for these tables. |
-| N4 | The API key is never stored in plain text, returned by the server or logged. | Stored in the OS credential store; settings endpoint returns only whether a key is set. |
+| N4 | The API key is kept only in the project's git-ignored `.env` file (or the environment), and is never returned by the server, logged or committed. | Settings endpoint returns only where the key comes from; `.env` is in `.gitignore`. |
 | N5 | Imports are atomic and errors are specific. | A failing archive leaves no partial import; errors name the file and record number. |
 | N6 | Accessible, legible interface in light and dark themes at desktop widths (1280 px and up) and usable at 1024 px. | Browser check of each page in both themes. |
 
@@ -110,8 +110,8 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 - [x] AC17 (R13, R19): Given the Downloads page, when filters change, then the estimate updates; when a download runs, then the page shows overall and per-step progress, counts, rate, time left and the current item, the navigation shows the percentage, and Stop ends it keeping what was downloaded. Check: browser check on the test library with a real image download.
 
 ## Open questions
-- YouTube's oEmbed status codes for private and deleted videos are not confirmed; classification stays "unavailable" unless the codes prove the distinction.
-- The channel banner field is deprecated in the API documentation; banner archiving depends on it still returning a URL.
+- Resolved 2026-11-26 (live check): oEmbed answers 403 for private videos and 404 for all other unavailable ones (deleted and terminated are not distinguishable); the deprecated banner field still returns a URL for most channels. See history record 2026-11-26-m2-live-checks.
+- Whether profile picture and banner URLs change when the image changes, or stay the same with new content, needs observation over time.
 
 ## Changing this specification
 Requirement changes need the user's agreement. Record the reason as a history record and, if an earlier

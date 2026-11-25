@@ -1,8 +1,8 @@
 ﻿---
 updated: 2026-11-26
 branch: main
-commit: see git log (manual downloads commit)
-history: [2026-11-26-manual-downloads, 2026-11-26-m2-live-checks, 2026-11-26-image-archive, 2026-11-26-versioned-catalog]
+commit: see git log (API key in .env and M2 live checks)
+history: [2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
 plan: docs/PLAN.md
 ---
 
@@ -13,47 +13,41 @@ previous conversation. Overwrite it at each handoff (git keeps earlier versions)
 go to `docs/history/`, not here.
 
 ## Goal
-Milestone M2 of [PLAN.md](PLAN.md): manual downloads with progress (done), then live API checks with
-the owner's key (T12) and, when the owner says so, the full data set (T13).
+Milestone M2 of [PLAN.md](PLAN.md): only T13 is left (import the remaining archives and time the full
+data set), which waits for the owner's go-ahead.
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md).
 - Personal archives in `input/` stay out of Git; tests use synthetic archives.
 - Do not import the remaining archives (ds1, novalancs, ray, kisara2011) until the owner asks.
-- Use the API key lightly: the subset needs about 100 units of the 10,000 daily.
-- The project `.env` holds the owner's key; the agent's secret guard blocks reading it. The owner
-  stores it with `uv run youtube-memoir api-key set --from-env-file .env`.
+- The API key is `YOUTUBE_DATA_API_V3_KEY` in the project's git-ignored `.env`, read by the app.
+  Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `scripts/verify.ps1` passes (ruff, pytest, frontend lint, type check, build).
-- [verified] No scheduler: starting the app or importing creates no download job (AC16 test).
-- [verified] Downloads page on `.library`: estimate updates with filters; real image downloads showed
-  overall and per-step progress, rate, time left, current title, navigation percentage; Stop kept 28
-  of 69 and starting again ran exactly the remaining 41 (AC17).
-- [verified] Image rates: 2.3 s per video one at a time, 0.6-0.7 s with four in flight, no 429s.
-- [unverified] Any YouTube Data API call with the real key; oEmbed codes for private and deleted
-  videos; banner field; avatar URL changes over time.
+- [verified] `scripts/verify.ps1` passes (ruff, 49 tests, frontend lint, type check, build).
+- [verified] Key works (`api-key test`). Details for the subset: 3,401 videos and 1,445 channels, 99
+  units, 47 s. oEmbed 403 = private, 404 = unavailable (checked against watch pages).
+- [verified] Banner field still returned (1,272 of 1,445); banners now fetched at original size (`=s0`).
+- [verified] Downloads page: estimate, live progress, Stop and resume, navigation percentage (AC17).
+- [unverified] Whether picture URLs change when a picture changes (needs time); full data set timing.
 
 ## Done since last handoff
-- Manual downloads (details and images) with saved filters, scope, plan, progress, stop and resume.
-- `api-key` CLI command and Test key button; concurrent image fetching.
+- API key moved from the Credential Manager to `.env` (keyring removed).
+- M2 live checks; banner full size; planning figures calibrated.
 
 ## In progress
 - Nothing.
 
 ## Working tree
-- Branch `main`; `.library/` is a local test library (git-ignored) with 178 archived videos' images.
+- Branch `main`. `.library/` is the git-ignored test library: subset with details, 178 videos' and 26
+  channels' images (25 channels also keep a 512x288 banner preview from before the `=s0` fix).
 
 ## Next steps
-1. After the owner stores the key: `uv run youtube-memoir --library .library api-key test`, then a
-   details download on `.library` from the Downloads page ("Not downloaded yet", every watched video,
-   channels of the selected videos). Record oEmbed codes (job result `oembed`), banner presence
-   (`SELECT count(*), count(banner_url) FROM channel_current` in `catalog.sqlite`) and units in the
-   M2 history record; tick T12 and AC-related open questions in SPEC.
-2. T13 only on the owner's go-ahead.
+1. T13 when the owner asks: import the remaining archives into the default library, time imports and
+   page queries against N2.
 
 ## Blockers and open questions
-- T12 needs the key stored by the owner (see Constraints).
+- None blocking. See SPEC open questions (picture URL changes).
 
 ## Relevant files and records
 - Plan: [PLAN.md](PLAN.md). Specification: [SPEC.md](SPEC.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Design: [DESIGN.md](DESIGN.md). History: [history/INDEX.md](history/INDEX.md).
@@ -66,5 +60,4 @@ Last verification run: `powershell -NoProfile -File scripts/verify.ps1`, all che
 - The server loads code at start: restart it after backend changes.
 - Only one process may open a library (lock file); stop the server before CLI imports. `api-key test`
   opens the library (for the quota ledger), so run it with the server stopped.
-- Tests replace the key store with an in-memory one (`conftest.isolated_key`), so a stored key is
-  never used by tests.
+- Tests point the key file at a temporary path (`conftest.isolated_key`), so the real key is never used.

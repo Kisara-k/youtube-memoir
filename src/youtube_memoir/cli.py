@@ -21,50 +21,23 @@ def _library(args: argparse.Namespace) -> Library:
         raise SystemExit(2) from exc
 
 
-def read_env_value(path: Path, name: str) -> str | None:
-    """The value of ``name`` in a dotenv file (``NAME=value``, optional quotes and ``export``)."""
-    for raw in path.read_text(encoding="utf-8-sig").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line.startswith("export "):
-            line = line[7:].lstrip()
-        key, sep, value = line.partition("=")
-        if not sep or key.strip() != name:
-            continue
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        else:
-            value = value.split(" #", 1)[0].strip()
-        return value or None
-    return None
-
-
 def _api_key(args: argparse.Namespace) -> int:
     from . import apikey
     if args.key_command == "status":
         source = apikey.key_source()
-        print(f"API key: {source}" if source else "API key: not set")
+        print(f"API key: {source}" if source else f"API key: not set ({apikey.DOTENV_VAR} in {apikey.ENV_FILE})")
         return 0
     if args.key_command == "clear":
         apikey.clear_api_key()
-        print("Stored key removed")
+        print(f"Removed {apikey.DOTENV_VAR} from {apikey.ENV_FILE}")
         return 0
-    if args.from_env_file:
-        value = read_env_value(Path(args.from_env_file), args.var)
-        if not value:
-            print(f"{args.var} was not found in {args.from_env_file}", file=sys.stderr)
-            return 1
-    else:
-        import getpass
-        value = getpass.getpass("YouTube Data API key (input hidden): ").strip()
-        if not value:
-            print("No key entered", file=sys.stderr)
-            return 1
+    import getpass
+    value = getpass.getpass("YouTube Data API key (input hidden): ").strip()
+    if not value:
+        print("No key entered", file=sys.stderr)
+        return 1
     apikey.set_api_key(value)
-    print(f"Key stored in Windows Credential Manager ({len(value)} characters). "
-          "Check it with: youtube-memoir api-key test")
+    print(f"Key written to {apikey.ENV_FILE} ({len(value)} characters). Check it with: youtube-memoir api-key test")
     return 0
 
 
@@ -74,14 +47,12 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     serve = sub.add_parser("serve", help="run the app on http://127.0.0.1")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
-    key = sub.add_parser("api-key", help="manage the YouTube Data API key (Windows Credential Manager)")
+    key = sub.add_parser("api-key", help="manage the YouTube Data API key (the project's .env file)")
     key_sub = key.add_subparsers(dest="key_command", required=True)
-    key_set = key_sub.add_parser("set", help="store a key: typed at a hidden prompt, or read from a .env file")
-    key_set.add_argument("--from-env-file", metavar="PATH", help="read the key from this dotenv file")
-    key_set.add_argument("--var", default="YOUTUBE_DATA_API_V3_KEY", help="variable name in the file")
+    key_sub.add_parser("set", help="write a key typed at a hidden prompt into .env")
     key_sub.add_parser("status", help="show where the key comes from (never the key itself)")
     key_sub.add_parser("test", help="make one API call (1 quota unit) to check the key")
-    key_sub.add_parser("clear", help="remove the stored key")
+    key_sub.add_parser("clear", help="remove the key's line from .env")
     imp = sub.add_parser("import", help="import Takeout archives (zip files or folders)")
     imp.add_argument("paths", nargs="+")
     imp.add_argument("--label", help="account name for these archives")

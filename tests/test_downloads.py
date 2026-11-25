@@ -6,10 +6,10 @@ from conftest import BASE, make_archive, vid, watch_cell
 from test_catalog import CHANNEL, FakeYouTube
 from test_thumbnails import FakeImages, jpeg
 
-from youtube_memoir import downloads, rules
+from youtube_memoir import apikey, downloads, rules
+from youtube_memoir.apikey import read_env_value
 from youtube_memoir.catalog import refresh as refresh_mod
 from youtube_memoir.catalog.youtube import YouTubeClient
-from youtube_memoir.cli import read_env_value
 from youtube_memoir.history.importer import import_archive
 from youtube_memoir.jobs import JobBusy, Jobs
 from youtube_memoir.media import images
@@ -112,9 +112,16 @@ def test_one_download_of_a_kind_at_a_time(lib):
     jobs.stop()
 
 
-def test_read_env_value(tmp_path):
-    f = tmp_path / "sample.env"
+def test_key_from_env_file(isolated_key):
+    f = isolated_key
     f.write_text('# comment\nOTHER=1\nexport YOUTUBE_DATA_API_V3_KEY = "abc def"\nPLAIN=xyz # note\n', encoding="utf-8")
-    assert read_env_value(f, "YOUTUBE_DATA_API_V3_KEY") == "abc def"
-    assert read_env_value(f, "PLAIN") == "xyz"
-    assert read_env_value(f, "MISSING") is None
+    assert read_env_value(f, "PLAIN") == "xyz" and read_env_value(f, "MISSING") is None
+    assert apikey.get_api_key() == "abc def" and apikey.key_source() == ".env file"
+    apikey.set_api_key("new-key-123456")                     # replaces only the key's line
+    text = f.read_text(encoding="utf-8")
+    assert "OTHER=1" in text and "PLAIN=xyz # note" in text and "abc def" not in text
+    assert apikey.get_api_key() == "new-key-123456"
+    apikey.clear_api_key()
+    assert apikey.get_api_key() is None and "OTHER=1" in f.read_text(encoding="utf-8")
+    with pytest.raises(ValueError):
+        apikey.set_api_key('bad"key')

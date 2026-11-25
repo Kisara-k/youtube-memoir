@@ -224,6 +224,13 @@ def known_variant(url: str) -> str:
 
 # Channel images ------------------------------------------------------------------------------
 
+def full_size(url: str) -> str:
+    """Channel banner addresses from the API carry no size and serve a 512x288 preview; ``=s0`` asks
+    for the original upload (2560x1440 in a live check). Addresses that already set a size are kept."""
+    tail = url.rsplit("/", 1)[-1]
+    return url if "=" in tail else url + "=s0"
+
+
 def archive_channel(library: Library, fetcher: Fetcher, channel_id: str) -> dict:
     cur = library.catalog.read().execute(
         "SELECT avatar_url, banner_url FROM channel_current WHERE channel_id = ?", (channel_id,)).fetchone()
@@ -232,7 +239,7 @@ def archive_channel(library: Library, fetcher: Fetcher, channel_id: str) -> dict
         return outcome
     db = library.thumbnails
     planned = []
-    for slot, url in (("avatar", cur["avatar_url"]), ("banner", cur["banner_url"])):
+    for slot, url in (("avatar", cur["avatar_url"]), ("banner", cur["banner_url"] and full_size(cur["banner_url"]))):
         if not url:
             continue
         known = db.read().execute("SELECT * FROM image_slots WHERE owner_type = 'channel' AND owner_id = ? "

@@ -32,7 +32,7 @@ one record format.
 | Rules | Parses and validates rule trees and compiles them to SQL over history. | `src/youtube_memoir/rules.py` |
 | Downloads | Saved selections (rules plus scope) for details and images; plans (due counts, quota, size, time) and runs them with progress. Nothing starts on its own. | `src/youtube_memoir/downloads.py` |
 | Jobs | Single background worker with a job queue, persisted progress (phases, counters, current item) and cancellation; no scheduler. | `src/youtube_memoir/jobs.py`, `src/youtube_memoir/progress.py` |
-| API key | API key in the Windows Credential Manager via `keyring`; `MEMOIR_YOUTUBE_API_KEY` overrides. | `src/youtube_memoir/apikey.py` |
+| API key | `YOUTUBE_DATA_API_V3_KEY` in the project's git-ignored `.env`, read on each use; `MEMOIR_YOUTUBE_API_KEY` in the environment overrides. Never returned or logged. | `src/youtube_memoir/apikey.py` |
 | Web API | FastAPI routes, request validation, serving the built frontend. No SQL. | `src/youtube_memoir/web/` |
 | Frontend | Pages, charts and tables; calls the Web API only. | `frontend/` |
 | CLI | `youtube-memoir serve`, `import`, `rebuild`, `backup`, `export-images`, `api-key set|status|test|clear`. | `src/youtube_memoir/cli.py` |
@@ -148,7 +148,7 @@ current item), written at most every 0.4 s and polled by the interface every sec
 - Configuration: library path from flag or environment; everything else in the `settings` table.
 - Security: loopback binding only; `TrustedHostMiddleware` (127.0.0.1, localhost); every
   state-changing request must carry the `X-Memoir` header, which cross-site pages cannot send without
-  a CORS preflight that the server refuses; key in the OS credential store; uploads written only inside
+  a CORS preflight that the server refuses; key in the git-ignored `.env`; uploads written only inside
   the library.
 - Concurrency: one uvicorn worker. One writer per database file (a lock per file, `BEGIN IMMEDIATE`,
   `busy_timeout`); readers use their own connections in WAL mode. Network calls never run inside a
@@ -179,6 +179,7 @@ Vite on port 5173 with `/api` proxied to the server on 8765. No packaging beyond
 | D4 | Insert-on-change versioned details split by rate of change; never delete; 30-day default recheck age | accepted | 2026-11-26-versioned-catalog |
 | D5 | Rule-selected image archive in thumbnails.sqlite; YouTube hotlinks otherwise | accepted | 2026-11-26-image-archive |
 | D6 | Details and images download only when started by hand, on saved filters, with live progress; no scheduler | accepted | 2026-11-26-manual-downloads |
+| D7 | API key in the project's git-ignored `.env`, read by the app; not the Windows Credential Manager | accepted | 2026-11-26-api-key-in-dotenv |
 
 ## Risks and open questions
 - oEmbed status codes for private and deleted videos are unconfirmed (see SPEC open questions).
