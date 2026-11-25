@@ -1,0 +1,63 @@
+/* Design tokens: see docs/DESIGN.md. Components use only these variables. */
+:root {
+  color-scheme: dark;
+  --page: #141414;
+  --card: #1c1c1c;
+  --raised: #262626;
+  --raised-hover: #303030;
+  --bar: #2a2a2d;
+  --hairline: #2a2a2a;
+  --input: #202020;
+  --input-border: #353535;
+  --text: #ececec;
+  --text-2: #a3a3a3;
+  --text-3: #8a8a8a;
+  --accent: #5b5bf0;
+  --accent-hover: #6c6cf3;
+  --accent-text: #8b8ff8;
+  --on-accent: #ffffff;
+  --warn: #f0b44c;
+  --danger: #f07a7a;
+  --good: #4cc38a;
+  --overlay: rgba(0, 0, 0, 0.55);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  --seq-0: #1f2733; --seq-1: #184f95; --seq-2: #256abf; --seq-3: #3987e5; --seq-4: #6da7ec; --seq-5: #b7d3f6;
+
+  --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fs-title: 22px; --fs-body: 14px; --fs-table: 13px; --fs-label: 12px; --fs-kpi: 22px;
+  --sp1: 4px; --sp2: 8px; --sp3: 12px; --sp4: 16px; --sp5: 24px; --sp6: 32px;
+  --r-card: 8px; --r-ctl: 6px; --r-mark: 4px;
+  --ctl-h: 30px; --row-h: 34px; --sidebar: 216px;
+  --focus: 0 0 0 2px var(--page), 0 0 0 4px var(--accent-text);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f4f4f5;
+  --card: #ffffff;
+  --raised: #f0f0f2;
+  --raised-hover: #e6e6ea;
+  --bar: #ececf3;
+  --hairline: #e4e4e7;
+  --input: #fafafa;
+  --input-border: #d4d4d8;
+  --text: #18181b;
+  --text-2: #52525b;
+  --text-3: #71717a;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-text: #4338ca;
+  --warn: #a16207;
+  --danger: #b91c1c;
+  --good: #15803d;
+  --overlay: rgba(0, 0, 0, 0.3);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --seq-0: #eef3fa; --seq-1: #cde2fb; --seq-2: #9ec5f4; --seq-3: #5598e7; --seq-4: #2a78d6; --seq-5: #184f95;
+}

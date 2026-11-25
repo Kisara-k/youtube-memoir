@@ -1,0 +1,219 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, Pencil, Upload, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { api } from '../api/client'
+import type { ImportInfo, Staged } from '../api/types'
+import { JobsPanel } from '../components/jobs'
+import { PageHead } from '../components/layout'
+import { AccountDot, ErrorBox, LoadingRows, Warning } from '../components/ui'
+import { useAccounts } from '../state/queries'
+import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
+
+interface Choice { label: string; account_id: number | null }
+
+function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choice; onChange: (c: Choice) => void; onRemove: () => void }) {
+  const { accounts } = useAccounts()
+  const records = s.files.map((f) => `${plural(f.records, `${f.kind} record`)} (${f.format.toUpperCase()})`).join(', ')
+  return (
+    <div className="card" style={{ background: 'var(--raised)' }}>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <b style={{ overflowWrap: 'anywhere' }}>{s.name}</b>
+          <div className="secondary" style={{ fontSize: 13 }}>{s.has_history ? records : 'No watch or search history in this archive'}</div>
+          {s.channel_title && <div className="muted" style={{ fontSize: 12 }}>Channel in archive: {s.channel_title}</div>}
+        </div>
+        <button className="btn ghost icon" onClick={onRemove} aria-label={`Remove ${s.name}`}><X /></button>
+      </div>
+      {s.duplicate_of && <div className="notice" style={{ marginTop: 8 }}>Already imported (import {s.duplicate_of}). Importing again changes nothing.</div>}
+      {s.has_history && !s.duplicate_of && (
+        <div className="row" style={{ marginTop: 10, gap: 12 }}>
+          {s.matched_account ? (
+            <span className="secondary">Belongs to account <b>{s.matched_account.label}</b> (matched by channel)</span>
+          ) : (
+            <>
+              <label className="field">Account
+                <select className="select" value={choice.account_id ?? 'new'} onChange={(e) => onChange({ ...choice, account_id: e.target.value === 'new' ? null : Number(e.target.value) })}>
+                  <option value="new">New account</option>
+                  {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+                </select>
+              </label>
+              {choice.account_id === null && (
+                <label className="field">New account name
+                  <input className="input" style={{ width: 200 }} value={choice.label} onChange={(e) => onChange({ ...choice, label: e.target.value })} />
+                </label>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {s.overlap.length > 0 && choice.account_id === null && !s.matched_account && (
+        <div style={{ marginTop: 8 }}>
+          <Warning>
+            {Math.round(s.overlap[0].share * 100)}% of these watches already exist in account <b>{s.overlap[0].label}</b>.
+            If this is the same account, choose it above so totals are not doubled.
+          </Warning>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AccountRow({ id, label, imports, watches, searches, first, last }: { id: number; label: string; imports: number; watches: number; searches: number; first: string | null; last: string | null }) {
+  const qc = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(label)
+  const rename = useMutation({
+    mutationFn: () => api.patch(`/api/accounts/${id}`, { label: value }),
+    onSuccess: () => { setEditing(false); qc.invalidateQueries() },
+  })
+  return (
+    <tr>
+      <td>
+        {editing ? (
+          <form className="row" onSubmit={(e) => { e.preventDefault(); rename.mutate() }}>
+            <input className="input" style={{ width: 180 }} value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label="Account name"
+              onKeyDown={(e) => { if (e.key === 'Escape') { setEditing(false); setValue(label) } }} />
+            <button className="btn small primary" type="submit" aria-label="Save name"><Check /></button>
+            <button className="btn small ghost" type="button" onClick={() => { setEditing(false); setValue(label) }} aria-label="Cancel"><X /></button>
+            {rename.error && <span className="badge danger">{(rename.error as Error).message}</span>}
+          </form>
+        ) : (
+          <span className="row" style={{ gap: 8 }}>
+            <AccountDot id={id} /><b>{label}</b>
+            <button className="btn small ghost icon" onClick={() => setEditing(true)} aria-label={`Rename ${label}`}><Pencil /></button>
+          </span>
+        )}
+      </td>
+      <td className="r num">{imports}</td>
+      <td className="r num">{fmtNumber(watches)}</td>
+      <td className="r num">{fmtNumber(searches)}</td>
+      <td>{first ? `${fmtDay(first)} to ${fmtDay(last)}` : <span className="muted">No activity</span>}</td>
+    </tr>
+  )
+}
+
+export function Imports() {
+  const qc = useQueryClient()
+  const { accounts, isLoading } = useAccounts()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [over, setOver] = useState(false)
+  const [staged, setStaged] = useState<Staged[]>([])
+  const [choices, setChoices] = useState<Record<string, Choice>>({})
+  const [path, setPath] = useState('')
+  const imports = useQuery({ queryKey: ['imports'], queryFn: () => api.get<ImportInfo[]>('/api/imports') })
+
+  const addStaged = (items: Staged[]) => {
+    setStaged((prev) => [...prev, ...items])
+    setChoices((prev) => ({ ...prev, ...Object.fromEntries(items.map((s) => [s.id, { label: s.suggested_label, account_id: null }])) }))
+  }
+  const upload = useMutation({ mutationFn: (files: File[]) => api.upload<Staged[]>('/api/import/upload', files), onSuccess: addStaged })
+  const stagePath = useMutation({ mutationFn: (p: string) => api.post<Staged[]>('/api/import/path', { path: p }), onSuccess: (s) => { addStaged(s); setPath('') } })
+  const start = useMutation({
+    mutationFn: () => api.post('/api/import', {
+      items: staged.filter((s) => s.has_history && !s.duplicate_of).map((s) => ({
+        id: s.id, label: s.matched_account ? null : choices[s.id]?.label, account_id: s.matched_account ? null : choices[s.id]?.account_id,
+      })),
+    }),
+    onSuccess: () => { setStaged([]); qc.invalidateQueries({ queryKey: ['jobs'] }) },
+  })
+  const move = useMutation({
+    mutationFn: ({ importId, accountId }: { importId: number; accountId: number }) => api.post(`/api/imports/${importId}/move`, { account_id: accountId }),
+    onSuccess: () => qc.invalidateQueries(),
+  })
+  const importable = staged.filter((s) => s.has_history && !s.duplicate_of)
+
+  const onFiles = (files: FileList | null) => {
+    const list = Array.from(files ?? []).filter((f) => f.name.toLowerCase().endsWith('.zip'))
+    if (list.length) upload.mutate(list)
+  }
+
+  return (
+    <div className="page">
+      <PageHead title="Imports and accounts" sub="Add Google Takeout archives. Re-importing an archive never doubles counts." />
+      <div className="grid-2" style={{ alignItems: 'start' }}>
+        <section className="card" aria-label="Add archives">
+          <div className="card-head"><h2>Add archives</h2></div>
+          <div className={`drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
+            onDrop={(e) => { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files) }}>
+            <Upload aria-hidden="true" />
+            <div>Drop Takeout <b>.zip</b> archives here</div>
+            <button className="btn" onClick={() => fileInput.current?.click()} disabled={upload.isPending}>{upload.isPending ? 'Reading archives' : 'Choose files'}</button>
+            <input ref={fileInput} type="file" accept=".zip" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = '' }} />
+          </div>
+          <form className="row" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); if (path.trim()) stagePath.mutate(path) }}>
+            <input className="input" style={{ flex: 1 }} placeholder="Or a path to a zip file or extracted Takeout folder" value={path} onChange={(e) => setPath(e.target.value)} aria-label="Archive path" />
+            <button className="btn" type="submit" disabled={!path.trim() || stagePath.isPending}>Add</button>
+          </form>
+          {(upload.error || stagePath.error) && <div style={{ marginTop: 12 }}><ErrorBox error={upload.error || stagePath.error} /></div>}
+          {staged.length > 0 && (
+            <div className="stack" style={{ marginTop: 16 }}>
+              {staged.map((s) => (
+                <StagedItem key={s.id} s={s} choice={choices[s.id] ?? { label: s.suggested_label, account_id: null }}
+                  onChange={(c) => setChoices((p) => ({ ...p, [s.id]: c }))} onRemove={() => setStaged((p) => p.filter((x) => x.id !== s.id))} />
+              ))}
+              <div className="row">
+                <span className="spacer" />
+                <button className="btn ghost" onClick={() => setStaged([])}>Clear</button>
+                <button className="btn primary" disabled={!importable.length || start.isPending} onClick={() => start.mutate()}>
+                  Import {importable.length ? plural(importable.length, 'archive') : ''}
+                </button>
+              </div>
+              {start.error && <ErrorBox error={start.error} />}
+            </div>
+          )}
+        </section>
+        <section className="card" aria-label="Import jobs">
+          <div className="card-head"><h2>Recent imports</h2></div>
+          <JobsPanel kinds={['import', 'reparse', 'rebuild']} limit={6} />
+        </section>
+      </div>
+
+      <section className="card flush" aria-label="Accounts">
+        <div className="card-head" style={{ padding: '16px 16px 0' }}><h2>Accounts</h2></div>
+        {isLoading ? <LoadingRows rows={3} /> : (
+          <div className="table-wrap">
+            <table className="data">
+              <thead><tr><th>Account</th><th className="r">Imports</th><th className="r">Watches</th><th className="r">Searches</th><th>Activity</th></tr></thead>
+              <tbody>
+                {accounts.map((a) => <AccountRow key={a.id} id={a.id} label={a.label} imports={a.imports} watches={a.watches} searches={a.searches} first={a.first_day} last={a.last_day} />)}
+                {!accounts.length && <tr><td colSpan={5} className="muted">No accounts yet. Import an archive to create one.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="card flush" aria-label="Imported archives">
+        <div className="card-head" style={{ padding: '16px 16px 0' }}><h2>Imported archives</h2><span className="hint">Original archives are kept in the library</span></div>
+        {imports.error && <div style={{ padding: 16 }}><ErrorBox error={imports.error} /></div>}
+        {imports.data && (
+          <div className="table-wrap">
+            <table className="data">
+              <thead><tr><th>Archive</th><th>Account</th><th>Exported</th><th>Covers</th><th className="r">Records</th></tr></thead>
+              <tbody>
+                {imports.data.map((i) => (
+                  <tr key={i.id}>
+                    <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="muted" style={{ fontSize: 12 }}>{i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', ')}</div></td>
+                    <td>
+                      <select className="select" value={i.account_id} aria-label={`Account for ${i.source_name}`}
+                        onChange={(e) => move.mutate({ importId: i.id, accountId: Number(e.target.value) })}>
+                        {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+                      </select>
+                    </td>
+                    <td className="num">{fmtDate(i.export_time)}</td>
+                    <td className="num" style={{ fontSize: 12 }}>
+                      {i.coverage.map((c) => <div key={c.kind}>{c.kind}: {fmtDate(c.min_s)} to {fmtDate(c.max_s)}</div>)}
+                    </td>
+                    <td className="r num">{fmtNumber(i.coverage.reduce((s, c) => s + c.records, 0))}</td>
+                  </tr>
+                ))}
+                {!imports.data.length && <tr><td colSpan={5} className="muted">Nothing imported yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {move.error && <div style={{ padding: 16 }}><ErrorBox error={move.error} /></div>}
+      </section>
+    </div>
+  )
+}

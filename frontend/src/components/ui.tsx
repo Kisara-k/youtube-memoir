@@ -1,0 +1,129 @@
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Film, History, Inbox } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import type { Archived } from '../api/types'
+import { blobUrl, fmtNumber, ytThumb } from '../lib/format'
+import { useAccounts } from '../state/queries'
+
+export function AccountDot({ id }: { id: number }) {
+  const { colorFor } = useAccounts()
+  return <span className="dot" style={{ background: colorFor(id) }} aria-hidden="true" />
+}
+
+/** Archived image when present, otherwise YouTube's own image, otherwise a placeholder. */
+export function Thumb({ videoId, archived, size = 'mqdefault', className = '', alt = '' }: {
+  videoId: string; archived?: Archived; size?: 'mqdefault' | 'hqdefault' | 'maxresdefault'; className?: string; alt?: string
+}) {
+  const [failed, setFailed] = useState(false)
+  const local = archived?.main
+  const src = local ? blobUrl(local) : ytThumb(videoId, size)
+  return (
+    <div className={`thumb ${className}`}>
+      {!failed && <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />}
+      {failed && <div className="ph"><Film aria-hidden="true" /></div>}
+    </div>
+  )
+}
+
+export function Avatar({ name, src, large = false }: { name: string | null; src?: string | null; large?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (src && !failed) return <img className={`avatar${large ? ' lg' : ''}`} src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+  return <span className={`avatar${large ? ' lg' : ''}`} aria-hidden="true">{(name || '?').trim().charAt(0).toUpperCase()}</span>
+}
+
+export function Empty({ title, children, icon }: { title: string; children?: ReactNode; icon?: ReactNode }) {
+  return (
+    <div className="empty">
+      {icon ?? <Inbox aria-hidden="true" />}
+      <h3>{title}</h3>
+      {children}
+    </div>
+  )
+}
+
+export function ErrorBox({ error }: { error: unknown }) {
+  const message = error instanceof Error ? error.message : String(error)
+  return <div className="error-box" role="alert"><strong>Something went wrong.</strong> {message}</div>
+}
+
+export function Skeleton({ height = 16, width = '100%' }: { height?: number; width?: number | string }) {
+  return <div className="skeleton" style={{ height, width }} aria-hidden="true" />
+}
+
+export function LoadingRows({ rows = 8 }: { rows?: number }) {
+  return (
+    <div className="stack" style={{ padding: 16 }} aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={28} />)}
+    </div>
+  )
+}
+
+export function Pager({ page, pageSize, total, onPage, noun = 'items' }: {
+  page: number; pageSize: number; total: number; onPage: (p: number) => void; noun?: string
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const from = total ? (page - 1) * pageSize + 1 : 0
+  const to = Math.min(total, page * pageSize)
+  return (
+    <div className="pager">
+      <span className="num">{fmtNumber(from)} to {fmtNumber(to)} of {fmtNumber(total)} {noun}</span>
+      <div className="row">
+        <button className="btn small" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page"><ChevronLeft /></button>
+        <span className="num">Page {fmtNumber(page)} of {fmtNumber(pages)}</span>
+        <button className="btn small" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page"><ChevronRight /></button>
+      </div>
+    </div>
+  )
+}
+
+export function SortHeader({ label, field, sort, desc, onSort, right = false, title }: {
+  label: string; field: string; sort: string; desc: boolean; onSort: (field: string, desc: boolean) => void; right?: boolean; title?: string
+}) {
+  const active = sort === field
+  return (
+    <th className={right ? 'r' : ''} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'} title={title}>
+      <button onClick={() => onSort(field, active ? !desc : true)}>
+        {label}
+        {active && (desc ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />)}
+      </button>
+    </th>
+  )
+}
+
+export function YearBars({ perYear, years }: { perYear: Record<string, number>; years: string[] }) {
+  const max = Math.max(1, ...years.map((y) => perYear[y] ?? 0))
+  const label = years.filter((y) => perYear[y]).map((y) => `${y}: ${perYear[y]}`).join(', ')
+  return (
+    <span className="yearbars" role="img" aria-label={`Watches per year: ${label || 'none'}`} title={label}>
+      {years.map((y) => {
+        const n = perYear[y] ?? 0
+        return <span key={y} className={n ? '' : 'zero'} style={{ height: n ? `${Math.max(12, (n / max) * 100)}%` : undefined }} />
+      })}
+    </span>
+  )
+}
+
+export function AccountSplit({ perAccount }: { perAccount: Record<string, number> }) {
+  const { colorFor, labelFor } = useAccounts()
+  const entries = Object.entries(perAccount)
+  const total = entries.reduce((s, [, n]) => s + n, 0)
+  const label = entries.map(([id, n]) => `${labelFor(Number(id))}: ${n}`).join(', ')
+  return (
+    <span className="acct-stack" role="img" aria-label={label} title={label}>
+      {entries.map(([id, n]) => <span key={id} style={{ width: `${(n / total) * 100}%`, background: colorFor(Number(id)) }} />)}
+    </span>
+  )
+}
+
+export function Availability({ value }: { value: string }) {
+  if (value === 'available' || value === 'unknown') return null
+  const text: Record<string, string> = { private: 'Private', unavailable: 'Unavailable', restricted: 'Restricted' }
+  return <span className={`badge ${value === 'private' ? 'warn' : 'danger'}`} title="Reported by YouTube when details were last fetched">{text[value] ?? value}</span>
+}
+
+export function Changed({ label = 'Changed' }: { label?: string }) {
+  return <span className="changed" title="Earlier versions are kept; see the details page"><History aria-hidden="true" />{label}</span>
+}
+
+export function Warning({ children }: { children: ReactNode }) {
+  return <div className="notice warn row"><AlertTriangle size={16} aria-hidden="true" />{children}</div>
+}

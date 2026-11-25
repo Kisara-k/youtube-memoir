@@ -1,0 +1,216 @@
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import type { HeatCell, SeriesPoint } from '../api/types'
+import { fmtCompact, fmtNumber } from '../lib/format'
+import { useAccounts } from '../state/queries'
+
+export type Granularity = 'day' | 'week' | 'month' | 'year'
+
+/** Width of an element, tracked with a ResizeObserver. Pass the returned callback as `ref`. */
+function useWidth(): [number, (el: HTMLDivElement | null) => void, RefObject<HTMLDivElement | null>] {
+  const [width, setWidth] = useState(800)
+  const [el, setEl] = useState<HTMLDivElement | null>(null)
+  const ref = useRef<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el])
+  const setRef = (node: HTMLDivElement | null) => {
+    ref.current = node
+    if (node !== el) setEl(node)
+  }
+  return [width, setRef, ref]
+}
+
+/** Every period between the first and last present one, so gaps show as empty columns. */
+function fillPeriods(present: string[], g: Granularity): string[] {
+  if (!present.length) return []
+  const sorted = [...present].sort()
+  const first = sorted[0]
+  const last = sorted[sorted.length - 1]
+  if (g === 'year') {
+    const out = []
+    for (let y = Number(first); y <= Number(last); y++) out.push(String(y))
+    return out
+  }
+  if (g === 'month') {
+    const out = []
+    let [y, m] = first.split('-').map(Number)
+    const [ly, lm] = last.split('-').map(Number)
+    while (y < ly || (y === ly && m <= lm)) {
+      out.push(`${y}-${String(m).padStart(2, '0')}`)
+      m++
+      if (m > 12) { m = 1; y++ }
+    }
+    return out
+  }
+  if (g === 'day') {
+    const out = []
+    const d = new Date(`${first}T00:00:00Z`)
+    const end = new Date(`${last}T00:00:00Z`)
+    while (d <= end && out.length < 20000) {
+      out.push(d.toISOString().slice(0, 10))
+      d.setUTCDate(d.getUTCDate() + 1)
+    }
+    return out
+  }
+  return Array.from(new Set(sorted))
+}
+
+function niceTicks(max: number, count = 4): number[] {
+  if (max <= 0) return [0]
+  const raw = max / count
+  const pow = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((s) => s * pow).find((s) => s >= raw) ?? raw
+  const ticks = []
+  for (let v = 0; v <= max + step * 0.001; v += step) ticks.push(Math.round(v))
+  if (ticks[ticks.length - 1] < max) ticks.push(Math.round(ticks[ticks.length - 1] + step))
+  return ticks
+}
+
+function periodLabel(p: string, g: Granularity): string {
+  if (g === 'month') {
+    const [y, m] = p.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+  }
+  if (g === 'day') {
+    return new Date(`${p}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  }
+  if (g === 'week') return p.replace('-W', ', week ')
+  return p
+}
+
+/** Stacked columns of activity per period, one segment per account (2 px surface gap between). */
+export function ActivityChart({ data, granularity, height = 240, unit = 'watches' }: {
+  data: SeriesPoint[]; granularity: Granularity; height?: number; unit?: string
+}) {
+  const { colorFor, labelFor, accounts } = useAccounts()
+  const [width, setWrap, wrap] = useWidth()
+  const [hover, setHover] = useState<{ i: number; x: number } | null>(null)
+  const { periods, byPeriod, accountIds, max } = useMemo(() => {
+    const periods = fillPeriods(data.map((d) => d.period), granularity)
+    const byPeriod = new Map<string, Map<number, number>>()
+    for (const d of data) {
+      if (!byPeriod.has(d.period)) byPeriod.set(d.period, new Map())
+      byPeriod.get(d.period)!.set(d.account_id, d.count)
+    }
+    const order = new Map(accounts.map((a, i) => [a.id, i]))
+    const accountIds = Array.from(new Set(data.map((d) => d.account_id))).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
+    let max = 0
+    for (const m of byPeriod.values()) max = Math.max(max, [...m.values()].reduce((s, n) => s + n, 0))
+    return { periods, byPeriod, accountIds, max }
+  }, [data, granularity, accounts])
+
+  if (!periods.length) return <div className="chart" ref={setWrap}><div className="empty"><h3>No activity in this selection</h3></div></div>
+
+  const W = Math.max(320, width)
+  const padL = 44
+  const padB = 22
+  const plotW = W - padL
+  const plotH = height - padB
+  const ticks = niceTicks(max)
+  const top = ticks[ticks.length - 1] || 1
+  const band = plotW / periods.length
+  const barW = Math.max(1, Math.min(24, band * 0.7))
+  const y = (v: number) => plotH - (v / top) * plotH
+  const labelEvery = Math.ceil(periods.length / 8)
+  const gap = barW >= 6 ? 2 : 0
+
+  const onMove = (e: React.MouseEvent) => {
+    const rect = wrap.current!.getBoundingClientRect()
+    const px = ((e.clientX - rect.left) / rect.width) * W - padL
+    const i = Math.floor(px / band)
+    if (i >= 0 && i < periods.length) setHover({ i, x: e.clientX - rect.left })
+    else setHover(null)
+  }
+  const hp = hover ? periods[hover.i] : null
+  const hm = hp ? byPeriod.get(hp) : null
+  const htotal = hm ? [...hm.values()].reduce((s, n) => s + n, 0) : 0
+
+  return (
+    <div className="chart" ref={setWrap} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={`${unit} per ${granularity}, ${periods.length} periods, peak ${fmtNumber(max)}`}>
+        <g className="grid">
+          {ticks.map((t) => <line key={t} x1={padL} x2={W} y1={y(t)} y2={y(t)} />)}
+        </g>
+        <g className="axis">
+          {ticks.map((t) => <text key={t} x={padL - 8} y={y(t) + 4} textAnchor="end">{fmtCompact(t)}</text>)}
+          {periods.map((p, i) => (i % labelEvery === 0 ? (
+            <text key={p} x={padL + band * i + band / 2} y={height - 4} textAnchor="middle">{periodLabel(p, granularity)}</text>
+          ) : null))}
+        </g>
+        {hover && <rect className="hover-band" x={padL + band * hover.i} y={0} width={band} height={plotH} />}
+        {periods.map((p, i) => {
+          const m = byPeriod.get(p)
+          if (!m) return null
+          let acc = 0
+          const x = padL + band * i + (band - barW) / 2
+          const segs = accountIds.filter((id) => m.get(id))
+          return segs.map((id, si) => {
+            const v = m.get(id)!
+            const y1 = y(acc + v)
+            const h = Math.max(0, y(acc) - y1 - (si < segs.length - 1 ? gap : 0))
+            acc += v
+            const isTop = si === segs.length - 1
+            const r = isTop ? Math.min(4, barW / 2, h) : 0
+            const yTop = y1 + (si < segs.length - 1 ? 0 : 0)
+            const path = r > 0
+              ? `M${x},${yTop + h} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + barW - r} Q${x + barW},${yTop} ${x + barW},${yTop + r} V${yTop + h} Z`
+              : `M${x},${yTop + h} V${yTop} H${x + barW} V${yTop + h} Z`
+            return <path key={`${p}-${id}`} d={path} fill={colorFor(id)} />
+          })
+        })}
+        <line x1={padL} x2={W} y1={plotH} y2={plotH} stroke="var(--input-border)" strokeWidth={1} />
+      </svg>
+      {hover && hp && (
+        <div className="tooltip" style={{ left: Math.min(hover.x + 14, (wrap.current?.clientWidth ?? 0) - 180), top: 8 }}>
+          <div className="tt-title">{periodLabel(hp, granularity)}</div>
+          {accountIds.filter((id) => hm?.get(id)).map((id) => (
+            <div className="tt-row" key={id}><span><span className="dot" style={{ background: colorFor(id) }} />{labelFor(id)}</span><b className="num">{fmtNumber(hm!.get(id)!)}</b></div>
+          ))}
+          {accountIds.length > 1 && <div className="tt-row"><span>Total</span><b className="num">{fmtNumber(htotal)}</b></div>}
+          {!htotal && <div className="muted">No {unit}</div>}
+        </div>
+      )}
+      {accountIds.length > 1 && (
+        <div className="legend" style={{ marginTop: 8 }}>
+          {accountIds.map((id) => <span key={id}><span className="dot" style={{ background: colorFor(id) }} />{labelFor(id)}</span>)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+/** Weekday by hour pattern on a one-hue sequential ramp. */
+export function Heatmap({ cells, unit = 'watches' }: { cells: HeatCell[]; unit?: string }) {
+  const grid = new Map(cells.map((c) => [`${c.weekday}-${c.hour}`, c.count]))
+  const max = Math.max(1, ...cells.map((c) => c.count))
+  const step = (n: number) => (n === 0 ? 0 : Math.min(5, 1 + Math.floor((n / max) * 4.999)))
+  if (!cells.length) return <div className="empty"><h3>No activity in this selection</h3></div>
+  return (
+    <div>
+      <div className="heat" role="table" aria-label={`${unit} by weekday and hour`}>
+        <span />
+        {Array.from({ length: 24 }, (_, h) => <span key={h} className="hx">{h % 3 === 0 ? h : ''}</span>)}
+        {DAYS.map((d, wd) => (
+          <div key={d} style={{ display: 'contents' }} role="row">
+            <span className="hl" role="rowheader">{d}</span>
+            {Array.from({ length: 24 }, (_, h) => {
+              const n = grid.get(`${wd}-${h}`) ?? 0
+              return <span key={h} role="cell" className="cell" title={`${d} ${String(h).padStart(2, '0')}:00, ${fmtNumber(n)} ${unit}`}
+                aria-label={`${d} ${h}:00, ${n} ${unit}`} style={{ background: `var(--seq-${step(n)})` }} />
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="legend" style={{ marginTop: 10, alignItems: 'center' }}>
+        <span>Fewer</span>
+        {[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ width: 16, height: 10, borderRadius: 2, background: `var(--seq-${s})` }} />)}
+        <span>More (peak {fmtNumber(max)})</span>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,43 @@
+[project]
+name = "youtube-memoir"
+version = "0.1.0"
+description = "Local archive and insights for YouTube Takeout watch and search history across accounts"
+authors = [
+    { name = "Kisara Kodithuwakku", email = "kisarakd@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165.0",
+    "httpx>=0.28.1",
+    "keyring>=25.7.0",
+    "platformdirs>=4.14.8",
+    "python-multipart>=0.0.34",
+    "tzdata>=2026.6",
+    "tzlocal>=5.4.5",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[project.scripts]
+youtube-memoir = "youtube_memoir:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["timing: full-scale performance check (about 75,000 synthetic events)"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008"]

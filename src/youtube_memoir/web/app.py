@@ -1,0 +1,403 @@
+"""HTTP API and static frontend. Routes validate input and delegate; no SQL here."""
+
+from __future__ import annotations
+
+import shutil
+import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any, Literal
+
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from .. import apikey, rules
+from ..backup import backup
+from ..catalog.refresh import channel_versions, estimate, quota_used, video_versions
+from ..history import insights
+from ..history.accounts import decide_pair, move_import, rename_account, set_timezone
+from ..history.importer import ImportError_, inspect_archive
+from ..jobs import Jobs
+from ..library import Library, now
+from ..media import images
+
+FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+class LabelBody(BaseModel):
+    label: str = Field(min_length=1, max_length=80)
+
+
+class MoveBody(BaseModel):
+    account_id: int
+
+
+class StageItem(BaseModel):
+    id: str
+    label: str | None = None
+    account_id: int | None = None
+
+
+class ImportBody(BaseModel):
+    items: list[StageItem]
+
+
+class PathBody(BaseModel):
+    path: str
+
+
+class DecisionBody(BaseModel):
+    account_id: int
+    kind: str
+    item_key: str
+    time_a: int
+    time_b: int
+    decision: Literal["merge", "keep"] | None
+
+
+class PinBody(BaseModel):
+    entity_type: Literal["video", "channel"]
+    entity_id: str = Field(min_length=1, max_length=64)
+    pinned: bool
+
+
+class KeyBody(BaseModel):
+    key: str = Field(min_length=10, max_length=200)
+
+
+class JobBody(BaseModel):
+    kind: Literal["refresh", "archive_images", "rebuild", "reparse"]
+    params: dict[str, Any] = {}
+
+
+class BackupBody(BaseModel):
+    include_thumbnails: bool = False
+
+
+def _filters(accounts: str | None, start: str | None, end: str | None, platform: str,
+             ads: bool, q: str | None) -> insights.Filters:
+    ids = [int(x) for x in accounts.split(",") if x.strip()] if accounts else []
+    if platform not in insights.PLATFORMS:
+        raise HTTPException(400, "platform must be all, youtube or music")
+    return insights.Filters(ids, start or None, end or None, platform, ads, (q or "").strip() or None)
+
+
+def create_app(library: Library, *, start_jobs: bool = True, allowed_hosts: list[str] | None = None) -> FastAPI:
+    jobs = Jobs(library, start_scheduler=start_jobs)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        yield
+        jobs.stop()
+
+    app = FastAPI(title="YouTube Memoir", docs_url=None, redoc_url=None, openapi_url=None,
+                  lifespan=lifespan)
+    app.add_middleware(TrustedHostMiddleware,
+                       allowed_hosts=allowed_hosts or ["127.0.0.1", "localhost"])
+    staged: dict[str, dict] = {}
+    staging_dir = library.root / "staging"
+    staging_dir.mkdir(exist_ok=True)
+    app.state.library, app.state.jobs = library, jobs
+
+    @app.middleware("http")
+    async def require_app_header(request: Request, call_next):
+        if request.method not in SAFE_METHODS and request.headers.get("X-Memoir") != "1":
+            return JSONResponse({"detail": "Missing X-Memoir header"}, status_code=403)
+        return await call_next(request)
+
+    @app.exception_handler(ImportError_)
+    async def import_error(_request: Request, exc: ImportError_):
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+
+    @app.exception_handler(rules.RuleError)
+    async def rule_error(_request: Request, exc: rules.RuleError):
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+
+    def hconn():
+        return library.history.read()
+
+    F = dict(accounts=Query(None), start=Query(None), end=Query(None), platform=Query("all"),
+             ads=Query(False), q=Query(None))
+
+    # Status and settings ----------------------------------------------------------------------
+    @app.get("/api/status")
+    def status():
+        conn = hconn()
+        return {"library": str(library.root), "timezone": library.timezone_name(),
+                "api_key": apikey.key_source(), "quota_used": quota_used(library),
+                "daily_quota": library.setting("daily_quota"),
+                "bounds": insights.date_bounds(conn),
+                "accounts": conn.execute("SELECT count(*) FROM accounts").fetchone()[0],
+                "pending_pairs": conn.execute("SELECT count(*) FROM near_pairs WHERE status = 'pending'").fetchone()[0],
+                "media": images.stats(library)}
+
+    @app.get("/api/settings")
+    def get_settings():
+        return {**library.settings(), "effective_timezone": library.timezone_name(),
+                "api_key": apikey.key_source()}
+
+    @app.patch("/api/settings")
+    def patch_settings(body: dict[str, Any]):
+        body = dict(body)
+        if "display_timezone" in body:
+            set_timezone(library, body.pop("display_timezone"))
+        try:
+            library.update_settings(body)
+        except KeyError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return get_settings()
+
+    @app.put("/api/settings/api-key")
+    def put_key(body: KeyBody):
+        apikey.set_api_key(body.key)
+        return {"api_key": apikey.key_source()}
+
+    @app.delete("/api/settings/api-key")
+    def delete_key():
+        apikey.clear_api_key()
+        return {"api_key": apikey.key_source()}
+
+    # Accounts and imports ---------------------------------------------------------------------
+    @app.get("/api/accounts")
+    def get_accounts():
+        return insights.accounts(hconn())
+
+    @app.patch("/api/accounts/{account_id}")
+    def patch_account(account_id: int, body: LabelBody):
+        rename_account(library, account_id, body.label)
+        return insights.accounts(hconn())
+
+    @app.get("/api/imports")
+    def get_imports():
+        return insights.imports(hconn())
+
+    @app.post("/api/imports/{import_id}/move")
+    def post_move(import_id: int, body: MoveBody):
+        move_import(library, import_id, body.account_id)
+        return insights.imports(hconn())
+
+    @app.post("/api/imports/{import_id}/reparse")
+    def post_reparse(import_id: int):
+        return {"job_id": jobs.submit("reparse", {"import_id": import_id})}
+
+    def _stage(path: Path, name: str, owned: bool) -> dict:
+        token = uuid.uuid4().hex
+        try:
+            info = inspect_archive(library, path, name)
+        except ImportError_:
+            if owned:
+                path.unlink(missing_ok=True)
+            raise
+        staged[token] = {"path": str(path), "name": name, "owned": owned}
+        return {"id": token, **info}
+
+    @app.post("/api/import/upload")
+    def upload(files: list[UploadFile] = File(...)):
+        out = []
+        for f in files:
+            name = Path(f.filename or "archive.zip").name
+            dest = staging_dir / f"{uuid.uuid4().hex}.zip"
+            with open(dest, "wb") as fh:
+                shutil.copyfileobj(f.file, fh)
+            out.append(_stage(dest, name, owned=True))
+        return out
+
+    @app.post("/api/import/path")
+    def stage_path(body: PathBody):
+        path = Path(body.path.strip().strip('"'))
+        if not path.exists():
+            raise HTTPException(400, f"Not found: {path}")
+        return [_stage(path, path.name, owned=False)]
+
+    @app.post("/api/import")
+    def start_import(body: ImportBody):
+        job_ids = []
+        for item in body.items:
+            st = staged.pop(item.id, None)
+            if st is None:
+                raise HTTPException(400, "This archive is no longer staged; add it again")
+            job_ids.append(jobs.submit("import", {
+                "paths": [st["path"]], "names": [st["name"]], "label": item.label,
+                "account_id": item.account_id, "delete_after": st["owned"]}))
+        return {"job_ids": job_ids}
+
+    # Insights --------------------------------------------------------------------------------
+    @app.get("/api/bounds")
+    def bounds():
+        return insights.date_bounds(hconn())
+
+    @app.get("/api/overview")
+    def get_overview(accounts: str | None = F["accounts"], start: str | None = F["start"],
+                     end: str | None = F["end"], platform: str = F["platform"], ads: bool = F["ads"]):
+        data = insights.overview(hconn(), _filters(accounts, start, end, platform, ads, None))
+        _thumbs(data["top_videos"])
+        _avatars(data["top_channels"])
+        return data
+
+    @app.get("/api/timeline")
+    def get_timeline(kind: Literal["watch", "search"] = "watch",
+                     granularity: Literal["day", "week", "month", "year"] = "month",
+                     accounts: str | None = F["accounts"], start: str | None = F["start"],
+                     end: str | None = F["end"], platform: str = F["platform"], ads: bool = F["ads"]):
+        return insights.timeline(hconn(), _filters(accounts, start, end, platform, ads, None), kind, granularity)
+
+    @app.get("/api/heatmap")
+    def get_heatmap(kind: Literal["watch", "search"] = "watch", accounts: str | None = F["accounts"],
+                    start: str | None = F["start"], end: str | None = F["end"],
+                    platform: str = F["platform"], ads: bool = F["ads"]):
+        return insights.heatmap(hconn(), _filters(accounts, start, end, platform, ads, None), kind)
+
+    def _thumbs(rows: list[dict]) -> None:
+        cur = images.current_images(library, "video", [r["video_id"] for r in rows])
+        for r in rows:
+            r["archived"] = cur.get(r["video_id"], {})
+
+    def _avatars(rows: list[dict]) -> None:
+        cur = images.current_images(library, "channel", [r["channel_id"] for r in rows])
+        for r in rows:
+            r["archived"] = cur.get(r["channel_id"], {})
+
+    @app.get("/api/videos")
+    def get_videos(sort: str = "watches", desc: bool = True, page: int = Query(1, ge=1),
+                   page_size: int = Query(50, ge=1, le=200), accounts: str | None = F["accounts"],
+                   start: str | None = F["start"], end: str | None = F["end"],
+                   platform: str = F["platform"], ads: bool = F["ads"], q: str | None = F["q"]):
+        data = insights.videos(hconn(), _filters(accounts, start, end, platform, ads, q), sort, desc, page, page_size)
+        _thumbs(data["rows"])
+        return data
+
+    @app.get("/api/videos/{video_id}")
+    def get_video(video_id: str, accounts: str | None = F["accounts"], start: str | None = F["start"],
+                  end: str | None = F["end"], platform: str = F["platform"], ads: bool = F["ads"]):
+        data = insights.video_detail(hconn(), video_id, _filters(accounts, start, end, platform, ads, None))
+        if data is None:
+            raise HTTPException(404, "Video not found in your history")
+        data["catalog"] = video_versions(library, video_id)
+        data["images"] = images.image_history(library, "video", video_id)
+        data["archived"] = images.current_images(library, "video", [video_id]).get(video_id, {})
+        return data
+
+    @app.get("/api/channels")
+    def get_channels(sort: str = "watches", desc: bool = True, page: int = Query(1, ge=1),
+                     page_size: int = Query(50, ge=1, le=200), accounts: str | None = F["accounts"],
+                     start: str | None = F["start"], end: str | None = F["end"],
+                     platform: str = F["platform"], ads: bool = F["ads"], q: str | None = F["q"]):
+        data = insights.channels(hconn(), _filters(accounts, start, end, platform, ads, q), sort, desc, page, page_size)
+        _avatars(data["rows"])
+        return data
+
+    @app.get("/api/channels/{channel_id}")
+    def get_channel(channel_id: str, accounts: str | None = F["accounts"], start: str | None = F["start"],
+                    end: str | None = F["end"], platform: str = F["platform"], ads: bool = F["ads"]):
+        data = insights.channel_detail(hconn(), channel_id, _filters(accounts, start, end, platform, ads, None))
+        if data is None:
+            raise HTTPException(404, "Channel not found in your history")
+        _thumbs(data["videos"])
+        data["catalog"] = channel_versions(library, channel_id)
+        data["images"] = images.image_history(library, "channel", channel_id)
+        data["archived"] = images.current_images(library, "channel", [channel_id]).get(channel_id, {})
+        return data
+
+    @app.get("/api/searches")
+    def get_searches(sort: str = "count", desc: bool = True, page: int = Query(1, ge=1),
+                     page_size: int = Query(50, ge=1, le=200), accounts: str | None = F["accounts"],
+                     start: str | None = F["start"], end: str | None = F["end"],
+                     platform: str = F["platform"], ads: bool = F["ads"], q: str | None = F["q"]):
+        return insights.search_terms(hconn(), _filters(accounts, start, end, platform, ads, q), sort, desc, page, page_size)
+
+    @app.get("/api/activity")
+    def get_activity(kind: Literal["watch", "search", "post", "visit", "other"] = "search",
+                     page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=500),
+                     accounts: str | None = F["accounts"], start: str | None = F["start"],
+                     end: str | None = F["end"], platform: str = F["platform"], ads: bool = F["ads"],
+                     q: str | None = F["q"]):
+        return insights.activity_list(hconn(), _filters(accounts, start, end, platform, ads, q), kind, page, page_size)
+
+    # Near duplicates and pins ----------------------------------------------------------------
+    @app.get("/api/near-pairs")
+    def get_pairs(status: str | None = None):
+        return insights.near_pairs(hconn(), status)
+
+    @app.post("/api/near-pairs/decide")
+    def post_decision(body: DecisionBody):
+        decide_pair(library, body.account_id, body.kind, body.item_key, body.time_a, body.time_b, body.decision)
+        return insights.near_pairs(hconn())
+
+    @app.post("/api/pins")
+    def post_pin(body: PinBody):
+        with library.history.write() as conn:
+            if body.pinned:
+                conn.execute("INSERT OR IGNORE INTO pins(entity_type, entity_id, created_at) VALUES(?,?,?)",
+                             (body.entity_type, body.entity_id, now()))
+            else:
+                conn.execute("DELETE FROM pins WHERE entity_type = ? AND entity_id = ?",
+                             (body.entity_type, body.entity_id))
+        return {"pinned": body.pinned}
+
+    # Archive rules ---------------------------------------------------------------------------
+    @app.get("/api/rules")
+    def get_rules():
+        current = rules.get_rules(library)
+        return {"rules": current, "preview": rules.preview(library, current), "defaults": rules.DEFAULT_RULES}
+
+    @app.post("/api/rules/preview")
+    def preview_rules(body: dict[str, Any]):
+        current = {**rules.get_rules(library), **{k: v for k, v in body.items() if k in ("videos", "channels")}}
+        return rules.preview(library, current)
+
+    @app.put("/api/rules/{target}")
+    def put_rule(target: Literal["videos", "channels"], body: dict[str, Any]):
+        rules.set_rule(library, target, body)
+        return get_rules()
+
+    # Catalog and jobs ------------------------------------------------------------------------
+    @app.get("/api/refresh/estimate")
+    def get_estimate(older_than_days: float | None = None, only_unavailable: bool = False):
+        days = library.setting("refresh_days") if older_than_days is None else older_than_days
+        return estimate(library, days, only_unavailable)
+
+    @app.get("/api/jobs")
+    def get_jobs():
+        return jobs.list()
+
+    @app.post("/api/jobs")
+    def post_job(body: JobBody):
+        return {"job_id": jobs.submit(body.kind, body.params)}
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    def cancel_job(job_id: int):
+        jobs.cancel(job_id)
+        return {"ok": True}
+
+    @app.get("/api/blobs/{sha256}")
+    def get_blob(sha256: str):
+        if len(sha256) != 64:
+            raise HTTPException(404)
+        found = images.blob(library, sha256)
+        if found is None:
+            raise HTTPException(404)
+        data, mime = found
+        return Response(data, media_type=mime, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+    @app.post("/api/backup")
+    def post_backup(body: BackupBody):
+        return backup(library, body.include_thumbnails)
+
+    # Frontend --------------------------------------------------------------------------------
+    if FRONTEND_DIST.is_dir():
+        app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+        @app.get("/{path:path}", include_in_schema=False)
+        def spa(path: str):
+            if path.startswith("api/"):
+                raise HTTPException(404)
+            candidate = (FRONTEND_DIST / path).resolve()
+            if path and candidate.is_file() and FRONTEND_DIST in candidate.parents:
+                return FileResponse(candidate)
+            return FileResponse(FRONTEND_DIST / "index.html")
+
+    return app

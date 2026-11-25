@@ -1,0 +1,52 @@
+# Design
+
+Visual direction and tokens for the web interface. Reference-grounded: derived from captured
+analytics dashboards (KPI strip plus chart card, ranked lists with proportional bars, sidebar
+navigation), adapted to a charcoal dark theme and a matching light theme. Tokens live in
+`frontend/src/styles/tokens.css`; components use only those variables.
+
+## Layout
+- Left sidebar 216 px (navigation grouped: Insights, Library, Archive), content area max 1440 px with
+  24 px page padding; a sticky filter bar at the top of insight pages (accounts, period, platform, ads).
+- Regions are separated by surface shade and spacing: cards on the page plane, 12 px gaps, no outlines.
+- Overview: one card holding the KPI strip and the main activity chart; below, a two-column grid of
+  ranked-list cards and the weekday-by-hour pattern.
+
+## Color roles
+| Role | Dark | Light |
+|---|---|---|
+| Page plane | `#141414` | `#f4f4f5` |
+| Card surface | `#1c1c1c` | `#ffffff` |
+| Raised / selected / hover | `#262626` | `#f0f0f2` |
+| List bar (proportional fill) | `#2a2a2d` | `#ececf3` |
+| Hairline / gridline | `#2a2a2a` | `#e4e4e7` |
+| Text primary | `#ececec` | `#18181b` |
+| Text secondary | `#a3a3a3` | `#52525b` |
+| Text muted | `#8a8a8a` | `#71717a` |
+| Accent (primary button) | `#5b5bf0` | `#4f46e5` |
+| Accent text, focus ring | `#8b8ff8` | `#4338ca` |
+| Warning / danger text | `#f0b44c` / `#f07a7a` | `#a16207` / `#b91c1c` |
+
+Data colors: the validated eight-slot categorical palette (dark steps on dark, light steps on light),
+one fixed slot per account by account id order; a single series uses slot 1. Magnitude (weekday by
+hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch beside it does.
+
+## Type
+- System sans (`Segoe UI` on Windows). Page title 22 px / 600. Card title 13 px / 600.
+- Labels and table headers 12 px / 600, uppercase with 0.02em tracking.
+- KPI values 22 px / 600 (proportional figures); body 14 px; tables 13 px with tabular figures.
+
+## Shape and spacing
+- Spacing scale 4, 8, 12, 16, 24, 32. Card radius 8 px, controls 6 px, list bars and chart data-ends 4 px.
+- Controls 30 px high; table and list rows 34 px; inputs have a shaded fill and one muted border.
+- Buttons: primary filled accent; secondary shaded (`raised`) with hover one step lighter; ghost for
+  utility actions. Focus: 2 px accent ring with 2 px offset.
+
+## Charts
+- Columns at most 24 px thick with a 2 px surface gap between stacked account segments; 4 px rounded
+  data-ends; hairline gridlines; a legend whenever two or more accounts are shown; crosshair tooltip.
+- Every chart has a table view (the tables on the Videos, Channels and Searches pages, or a toggle).
+
+## Thumbnails
+- 16:9 frames with `object-fit: cover` (4:3 variants are cropped to hide letterbox bars); archived
+  images come from the local archive, others load from YouTube lazily; a neutral placeholder on failure.
