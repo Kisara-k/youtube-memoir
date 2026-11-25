@@ -21,11 +21,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "display_timezone": None,          # IANA name; None means the machine's zone
     "near_auto_seconds": 10,
     "near_review_seconds": 600,
-    "refresh_days": 30,
-    "auto_refresh": True,
+    "refresh_days": 30,                # default age for "older than N days" downloads
     "daily_quota": 10000,
     "extra_tz_offsets": {},            # abbreviation -> minutes east of UTC
-    "thumbnails_enabled": True,
 }
 
 
@@ -108,7 +106,7 @@ class Library:
     def settings(self) -> dict[str, Any]:
         rows = self.history.read().execute("SELECT key, value FROM settings").fetchall()
         values = dict(DEFAULT_SETTINGS)
-        values.update({r["key"]: json.loads(r["value"]) for r in rows})
+        values.update({r["key"]: json.loads(r["value"]) for r in rows if r["key"] in DEFAULT_SETTINGS})
         return values
 
     def setting(self, key: str) -> Any:

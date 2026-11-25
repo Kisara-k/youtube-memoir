@@ -4,7 +4,7 @@
     {
       "name": "memoir-test-library",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "youtube-memoir", "--library", ".library", "serve", "--no-scheduler"],
+      "runtimeArgs": ["run", "youtube-memoir", "--library", ".library", "serve"],
       "port": 8765
     }
   ]

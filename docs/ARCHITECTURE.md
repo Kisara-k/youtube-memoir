@@ -16,8 +16,8 @@ Outside: Google Takeout (the user downloads archives), the YouTube Data API v3 (
 ## Overview
 A Python 3.13 FastAPI server, started with one command, serves a React + TypeScript single-page app
 (built with Vite) and a JSON API on `127.0.0.1`. All state is in a library folder of three SQLite
-databases plus the original archives. Imports and refresh jobs run on a background worker thread inside
-the server. HTML history is first converted to Takeout JSON records, so the rest of the pipeline handles
+databases plus the original archives. Imports and downloads run on a background worker thread inside
+the server, only when the user starts them. HTML history is first converted to Takeout JSON records, so the rest of the pipeline handles
 one record format.
 
 ## Components
@@ -29,16 +29,18 @@ one record format.
 | Insights | Read-only queries over history (and attached catalog) for the overview, tables and detail pages. | `src/youtube_memoir/history/insights.py` |
 | Catalog | Owns `catalog.sqlite`: versioned video and channel details, availability, quota ledger. Talks to the YouTube Data API and oEmbed. | `src/youtube_memoir/catalog/` |
 | Media | Owns `thumbnails.sqlite`: image blobs and image versions; fetches, revalidates and serves images. | `src/youtube_memoir/media/` |
-| Rules | Parses and validates archive rule trees and compiles them to SQL over history. | `src/youtube_memoir/rules.py` |
-| Jobs | Single background worker with a job queue, progress and cancellation; the 30-day refresh scheduler. | `src/youtube_memoir/jobs.py` |
+| Rules | Parses and validates rule trees and compiles them to SQL over history. | `src/youtube_memoir/rules.py` |
+| Downloads | Saved selections (rules plus scope) for details and images; plans (due counts, quota, size, time) and runs them with progress. Nothing starts on its own. | `src/youtube_memoir/downloads.py` |
+| Jobs | Single background worker with a job queue, persisted progress (phases, counters, current item) and cancellation; no scheduler. | `src/youtube_memoir/jobs.py`, `src/youtube_memoir/progress.py` |
 | API key | API key in the Windows Credential Manager via `keyring`; `MEMOIR_YOUTUBE_API_KEY` overrides. | `src/youtube_memoir/apikey.py` |
 | Web API | FastAPI routes, request validation, serving the built frontend. No SQL. | `src/youtube_memoir/web/` |
 | Frontend | Pages, charts and tables; calls the Web API only. | `frontend/` |
-| CLI | `youtube-memoir serve`, `import`, `rebuild`, `backup`, `export-images`. | `src/youtube_memoir/cli.py` |
+| CLI | `youtube-memoir serve`, `import`, `rebuild`, `backup`, `export-images`, `api-key set|status|test|clear`. | `src/youtube_memoir/cli.py` |
 
 ## Dependencies
-- `web -> (history, insights, catalog, media, rules, jobs, apikey) -> library -> db`
-- `history -> takeout`; `catalog -> library`; `media -> library`; `rules -> library`.
+- `web -> (history, insights, catalog, media, downloads, jobs, apikey) -> library -> db`
+- `jobs -> downloads -> (rules, catalog, media, progress)`; `history -> takeout`; `catalog -> library`;
+  `media -> library`.
 - External network only through `catalog/youtube.py`, `catalog/oembed.py` and `media/fetch.py`, all
   using one shared `httpx` client factory so tests inject a mock transport.
 - The frontend depends only on the HTTP API.
@@ -48,7 +50,8 @@ one record format.
 |---|---|---|---|---|
 | Takeout record | Takeout reader | History | `takeout/records.py` `TakeoutRecord` (Takeout JSON fields: header, title, titleUrl, subtitles, description, details, time, products, activityControls) | stable |
 | HTTP API | Web API | Frontend | `web/routes_*.py`, typed in `frontend/src/api/types.ts` | draft |
-| Rule tree | Rules | Web API, Media | JSON: `{"op":"any"|"all","items":[...]}`, `{"op":"not","item":...}`, predicates `{"type": ..., ...}`; `rules.py` | draft |
+| Download selection and progress | Downloads, Jobs | Web API, Frontend | Selection `{videos, channels, scope, days}` in `downloads.py`; progress snapshot `{phases, counts, current, note}` in `progress.py` | draft |
+| Rule tree | Rules | Downloads | JSON: `{"op":"any"|"all","items":[...]}`, `{"op":"not","item":...}`, predicates `{"type": ..., ...}`; `rules.py` | draft |
 | Version store | Catalog | Catalog, Insights | `catalog/versions.py` `record(entity, id, group, payload, observed_at, source)` | stable |
 
 ## Data and state
@@ -124,13 +127,22 @@ then JPEG for each. A 404 response is never stored. Revalidation sends `If-None-
 200 with a new hash adds a version, 404 marks the slot gone and keeps its versions.
 The `image_files` view exposes readable paths for browsing with any SQLite tool.
 
-**Archive rules.** Stored per target (videos, channels) as rule trees; compiled to a parameterised
-`SELECT id` over history summary tables. "Everything" is the predicate `{"type": "everything"}`.
+**Downloads.** Details (API) and images are downloaded only when the user starts them. Each kind has
+one saved selection in `archive_rules` (target `details` or `images`):
+`{"videos": rule, "channels": rule, "scope": "new"|"stale"|"all"|"unavailable", "days": N}`. Rules are
+compiled to a parameterised `SELECT id` over history ("everything" and "nothing" are predicates;
+"channels of the selected videos" takes both the Takeout channel and the API channel). The scope picks
+due items: never downloaded, never or older than N days, all, or (details) unavailable ones; due items
+run oldest first, so a stopped download continues where it left off. Details select channels after the
+video step, so channels learned from the API are included. A plan endpoint reports selected and due
+counts, quota units, new storage and an estimated time before starting. One download per kind may be
+queued or running. Progress is a JSON snapshot on the job row (phases with done and total, counters,
+current item), written at most every 0.4 s and polled by the interface every second while active.
 
 ## Cross-cutting concerns
 - Errors: import errors name file and record; jobs record failures per item and continue; on
-  `quotaExceeded` a job stops, reports it and frees the worker. Refreshes select items by
-  `last_confirmed`, so a stopped refresh resumes where it left off when run again.
+  `quotaExceeded` a job stops, reports it and frees the worker. Downloads select items by their last
+  download time, so a stopped download resumes where it left off when started again.
 - Logging: standard `logging` to the console. The API key is sent in the `X-goog-api-key` header,
   never in a URL, so it cannot appear in logs or error messages.
 - Configuration: library path from flag or environment; everything else in the `settings` table.
@@ -164,8 +176,9 @@ Vite on port 5173 with `/api` proxied to the server on 8765. No packaging beyond
 | D1 | Local FastAPI + SQLite server with React/Vite frontend; nothing hosted | accepted | 2026-11-26-stack-and-hosting |
 | D2 | Observations plus derived events; multiplicity = max per import; union of exports; near-duplicate pairing with review | accepted | 2026-11-26-event-identity-and-deduplication |
 | D3 | HTML converted to Takeout JSON records first, accepting all activity types | accepted | 2026-11-26-html-conversion |
-| D4 | Insert-on-change versioned details split by rate of change; never delete; 30-day refresh | accepted | 2026-11-26-versioned-catalog |
+| D4 | Insert-on-change versioned details split by rate of change; never delete; 30-day default recheck age | accepted | 2026-11-26-versioned-catalog |
 | D5 | Rule-selected image archive in thumbnails.sqlite; YouTube hotlinks otherwise | accepted | 2026-11-26-image-archive |
+| D6 | Details and images download only when started by hand, on saved filters, with live progress; no scheduler | accepted | 2026-11-26-manual-downloads |
 
 ## Risks and open questions
 - oEmbed status codes for private and deleted videos are unconfirmed (see SPEC open questions).

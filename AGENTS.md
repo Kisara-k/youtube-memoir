@@ -5,7 +5,8 @@ Local app merging YouTube Takeout history from several accounts into an archive 
 ## Commands
 From the repository root.
 - Install: `uv sync` and `npm --prefix frontend ci`
-- Run: `npm --prefix frontend run build`, then `uv run youtube-memoir serve` (127.0.0.1:8765; `--library <dir>` for a test library)
+- Run: `npm --prefix frontend run build`, then `uv run youtube-memoir serve` (127.0.0.1:8765; `--library <dir>` for a test library). Nothing downloads unless started on the Downloads page.
+- API key: `uv run youtube-memoir api-key set|status|test|clear` (never read `.env` yourself)
 - Lint: `uv run ruff check .` and `npm --prefix frontend run lint`
 - Test: `uv run pytest`
 - Verify: `powershell -NoProfile -File scripts/verify.ps1`

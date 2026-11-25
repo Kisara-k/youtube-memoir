@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import struct
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -82,6 +83,13 @@ class Fetcher:
     def __init__(self, client: httpx.Client, delay: float = 0.1, retries: int = 4,
                  sleep: Callable[[float], None] = time.sleep) -> None:
         self.client, self.delay, self.retries, self.sleep = client, delay, retries, sleep
+        self.stats = {"requests": 0, "retried": 0, "throttled": 0, "bytes": 0}
+        self._stats_lock = threading.Lock()         # several download threads share one fetcher
+
+    def _note(self, **deltas: int) -> None:
+        with self._stats_lock:
+            for k, v in deltas.items():
+                self.stats[k] += v
 
     def get(self, url: str, etag: str | None = None) -> Fetched:
         headers = {"If-None-Match": etag} if etag else {}
@@ -89,6 +97,7 @@ class Fetcher:
         for attempt in range(self.retries + 1):
             if self.delay:
                 self.sleep(self.delay)
+            self._note(requests=1, retried=int(attempt > 0))
             try:
                 r = self.client.get(url, headers=headers)
             except httpx.HTTPError as exc:
@@ -96,8 +105,10 @@ class Fetcher:
                     raise RetryLater(f"Network error fetching images: {exc.__class__.__name__}") from exc
             else:
                 if r.status_code in (200, 304, 404, 410, 400, 403):
+                    self._note(bytes=len(r.content) if r.status_code == 200 else 0)
                     return Fetched(r.status_code, r.content if r.status_code == 200 else b"",
                                    r.headers.get("ETag"), r.headers.get("Content-Type"))
+                self._note(throttled=int(r.status_code == 429))
                 if attempt == self.retries:
                     raise RetryLater(f"Image server answered {r.status_code}; try again later")
             self.sleep(wait)
@@ -292,8 +303,8 @@ def stats(library: Library) -> dict:
     return {"blobs": row["blobs"], "bytes": row["bytes"], **{f"{r['owner_type']}s": r["n"] for r in owners}}
 
 
-def due_owners(library: Library, owner_type: str, selected: list[str], refresh_days: float) -> list[str]:
-    """Selected owners never archived, or last checked before the refresh cutoff (oldest first)."""
+def last_checked(library: Library, owner_type: str, selected: list[str]) -> dict[str, int]:
+    """When each owner's images were last checked (the oldest of its slots); unarchived are absent."""
     conn = library.thumbnails.read()
     checked: dict[str, int] = {}
     for start in range(0, len(selected), 500):
@@ -302,6 +313,12 @@ def due_owners(library: Library, owner_type: str, selected: list[str], refresh_d
                                   AND owner_id IN ({','.join('?' * len(chunk))}) GROUP BY owner_id""",
                               [owner_type, *chunk]):
             checked[r["owner_id"]] = r["t"]
+    return checked
+
+
+def due_owners(library: Library, owner_type: str, selected: list[str], refresh_days: float) -> list[str]:
+    """Selected owners never archived, or last checked before the refresh cutoff (oldest first)."""
+    checked = last_checked(library, owner_type, selected)
     cutoff = now() - int(refresh_days * 86400)
     due = [o for o in selected if checked.get(o) is None or checked[o] <= cutoff]
     return sorted(due, key=lambda o: (o in checked, checked.get(o, 0), o))

@@ -14,17 +14,19 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .. import apikey, rules
+from .. import apikey, downloads, net, rules
 from ..backup import backup
-from ..catalog.refresh import channel_versions, estimate, quota_used, video_versions
+from ..catalog.refresh import channel_versions, check_key, quota_used, video_versions
+from ..catalog.youtube import YouTubeClient
 from ..history import insights
 from ..history.accounts import decide_pair, move_import, rename_account, set_timezone
 from ..history.importer import ImportError_, inspect_archive
-from ..jobs import Jobs
+from ..jobs import JobBusy, Jobs
 from ..library import Library, now
 from ..media import images
 
 FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+Kind = Literal["details", "images"]
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -70,8 +72,13 @@ class KeyBody(BaseModel):
 
 
 class JobBody(BaseModel):
-    kind: Literal["refresh", "archive_images", "rebuild", "reparse"]
+    kind: Literal["rebuild"]
     params: dict[str, Any] = {}
+
+
+class StartBody(BaseModel):
+    selection: dict[str, Any]
+    save: bool = True
 
 
 class BackupBody(BaseModel):
@@ -86,8 +93,8 @@ def _filters(accounts: str | None, start: str | None, end: str | None, platform:
     return insights.Filters(ids, start or None, end or None, platform, ads, (q or "").strip() or None)
 
 
-def create_app(library: Library, *, start_jobs: bool = True, allowed_hosts: list[str] | None = None) -> FastAPI:
-    jobs = Jobs(library, start_scheduler=start_jobs)
+def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> FastAPI:
+    jobs = Jobs(library)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -116,6 +123,10 @@ def create_app(library: Library, *, start_jobs: bool = True, allowed_hosts: list
     @app.exception_handler(rules.RuleError)
     async def rule_error(_request: Request, exc: rules.RuleError):
         return JSONResponse({"detail": str(exc)}, status_code=400)
+
+    @app.exception_handler(JobBusy)
+    async def job_busy(_request: Request, exc: JobBusy):
+        return JSONResponse({"detail": str(exc)}, status_code=409)
 
     def hconn():
         return library.history.read()
@@ -160,6 +171,17 @@ def create_app(library: Library, *, start_jobs: bool = True, allowed_hosts: list
     def delete_key():
         apikey.clear_api_key()
         return {"api_key": apikey.key_source()}
+
+    @app.post("/api/settings/api-key/test")
+    def test_key():
+        key = apikey.get_api_key()
+        if not key:
+            return {"ok": False, "message": "No key is set"}
+        client = YouTubeClient(key, net.client())
+        try:
+            return check_key(library, client)
+        finally:
+            client.close()
 
     # Accounts and imports ---------------------------------------------------------------------
     @app.get("/api/accounts")
@@ -338,31 +360,33 @@ def create_app(library: Library, *, start_jobs: bool = True, allowed_hosts: list
                              (body.entity_type, body.entity_id))
         return {"pinned": body.pinned}
 
-    # Archive rules ---------------------------------------------------------------------------
-    @app.get("/api/rules")
-    def get_rules():
-        current = rules.get_rules(library)
-        return {"rules": current, "preview": rules.preview(library, current), "defaults": rules.DEFAULT_RULES}
+    # Downloads (started by hand only) --------------------------------------------------------
+    @app.get("/api/downloads/{kind}")
+    def get_download(kind: Kind):
+        return {"selection": downloads.get_selection(library, kind), "defaults": downloads.defaults(library)[kind]}
 
-    @app.post("/api/rules/preview")
-    def preview_rules(body: dict[str, Any]):
-        current = {**rules.get_rules(library), **{k: v for k, v in body.items() if k in ("videos", "channels")}}
-        return rules.preview(library, current)
+    @app.put("/api/downloads/{kind}")
+    def put_download(kind: Kind, body: dict[str, Any]):
+        return {"selection": downloads.save_selection(library, kind, body)}
 
-    @app.put("/api/rules/{target}")
-    def put_rule(target: Literal["videos", "channels"], body: dict[str, Any]):
-        rules.set_rule(library, target, body)
-        return get_rules()
+    @app.post("/api/downloads/{kind}/plan")
+    def plan_download(kind: Kind, body: dict[str, Any]):
+        return downloads.plan(library, kind, body)
 
-    # Catalog and jobs ------------------------------------------------------------------------
-    @app.get("/api/refresh/estimate")
-    def get_estimate(older_than_days: float | None = None, only_unavailable: bool = False):
-        days = library.setting("refresh_days") if older_than_days is None else older_than_days
-        return estimate(library, days, only_unavailable)
+    @app.post("/api/downloads/{kind}/start")
+    def start_download(kind: Kind, body: StartBody):
+        if body.save:
+            selection = downloads.save_selection(library, kind, body.selection)
+        else:                                   # one-off, such as a single video's page
+            selection = downloads.validate(kind, body.selection)
+        if kind == "details" and not apikey.get_api_key():
+            raise HTTPException(400, "Add a YouTube Data API key in Settings to download details")
+        return {"job_id": jobs.submit(kind, {"selection": selection})}
 
+    # Jobs ------------------------------------------------------------------------------------
     @app.get("/api/jobs")
-    def get_jobs():
-        return jobs.list()
+    def get_jobs(kinds: str | None = None, limit: int = Query(30, ge=1, le=200)):
+        return jobs.list(limit, [k for k in kinds.split(",") if k] if kinds else None)
 
     @app.post("/api/jobs")
     def post_job(body: JobBody):

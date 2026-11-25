@@ -199,6 +199,22 @@ export interface Job {
   total: number
   message: string | null
   result: Record<string, unknown> | null
+  progress: JobProgress | null
+}
+
+export interface JobPhase {
+  key: string
+  label: string
+  done: number
+  total: number
+  started_at: number
+}
+
+export interface JobProgress {
+  phases: JobPhase[]
+  counts: Record<string, number>
+  current: string | null
+  note: string | null
 }
 
 export interface Status {
@@ -219,10 +235,8 @@ export interface Settings {
   near_auto_seconds: number
   near_review_seconds: number
   refresh_days: number
-  auto_refresh: boolean
   daily_quota: number
   extra_tz_offsets: Record<string, number>
-  thumbnails_enabled: boolean
   api_key: string | null
 }
 
@@ -231,22 +245,32 @@ export type RuleNode =
   | { op: 'not'; item: RuleNode }
   | { type: string; [key: string]: unknown }
 
-export interface RulesState {
-  rules: { videos: RuleNode; channels: RuleNode }
-  defaults: { videos: RuleNode; channels: RuleNode }
-  preview: RulePreview
+export type DownloadKind = 'details' | 'images'
+export type Scope = 'new' | 'stale' | 'all' | 'unavailable'
+
+export interface Selection {
+  videos: RuleNode
+  channels: RuleNode
+  scope: Scope
+  days: number
 }
 
-export interface RulePreview {
-  videos: number
-  channels: number
-  estimated_bytes: number
+export interface DownloadState {
+  selection: Selection
+  defaults: Selection
 }
 
-export interface Estimate {
-  videos: number
-  channels: number
-  units: number
-  used_today: number
-  daily_quota: number
+export interface DownloadPlan {
+  kind: DownloadKind
+  selected: { videos: number; channels: number }
+  due: { videos: number; channels: number }
+  estimated_seconds: number
+  // details
+  units?: number
+  quota?: { used: number; limit: number; left: number }
+  api_key?: string | null
+  // images
+  new?: { videos: number; channels: number }
+  channels_without_details?: number
+  estimated_bytes?: number
 }

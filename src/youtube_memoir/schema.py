@@ -133,6 +133,11 @@ HISTORY = [
         result TEXT
     );
     """,
+    # 2: downloads are started by hand and report phases, counters and the current item.
+    """
+    ALTER TABLE jobs ADD COLUMN progress TEXT;
+    DELETE FROM settings WHERE key IN ('auto_refresh', 'thumbnails_enabled');
+    """,
 ]
 
 CATALOG = [

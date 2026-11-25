@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import { Shell } from './components/layout'
 import { Empty } from './components/ui'
-import { ArchivePage } from './pages/Archive'
+import { DownloadsPage } from './pages/Downloads'
 import { ChannelDetail, Channels } from './pages/Channels'
 import { Imports } from './pages/Imports'
 import { Overview } from './pages/Overview'
@@ -28,7 +28,8 @@ export default function App() {
             <Route path="searches" element={<Searches />} />
             <Route path="imports" element={<Imports />} />
             <Route path="review" element={<Review />} />
-            <Route path="archive" element={<ArchivePage />} />
+            <Route path="downloads" element={<DownloadsPage />} />
+            <Route path="archive" element={<Navigate to="/downloads?kind=images" replace />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<div className="page"><div className="card"><Empty title="Page not found"><Link className="btn" to="/">Back to the overview</Link></Empty></div></div>} />
           </Route>

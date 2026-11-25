@@ -9,11 +9,13 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from ..library import Library, now
-from . import versions
-from .youtube import BATCH, QuotaExceeded, YouTubeClient, classify_oembed, quota_day
+import httpx
 
-Progress = Callable[[int, int, str], None]
+from ..library import Library, now
+from ..progress import Progress
+from . import versions
+from .youtube import BATCH, ApiError, QuotaExceeded, YouTubeClient, classify_oembed, quota_day
+
 Cancelled = Callable[[], bool]
 
 _DURATION = re.compile(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?")
@@ -181,32 +183,54 @@ def _int(v: Any) -> int | None:
         return None
 
 
-def store_video_items(conn, items: list[dict], requested: list[str], ts: int) -> list[str]:
-    """Write fetched video items; return the requested IDs the API did not return."""
+# Groups whose change is worth reporting (statistics change on nearly every fetch).
+VIDEO_NOTABLE = ("title", "description", "thumbs", "core", "status")
+CHANNEL_NOTABLE = ("name", "description", "images", "core")
+
+
+def _fetched_before(conn, entity_type: str, entity_id: str) -> bool:
+    row = conn.execute("SELECT last_fetched FROM entities WHERE entity_type = ? AND entity_id = ?",
+                       (entity_type, entity_id)).fetchone()
+    return bool(row and row["last_fetched"])
+
+
+def store_video_items(conn, items: list[dict], requested: list[str], ts: int) -> tuple[list[str], int]:
+    """Write fetched video items. Returns the requested IDs the API did not return and how many
+    previously fetched videos changed (title, description, thumbnails, core details or status)."""
     returned = set()
+    changed = 0
     for item in items:
         vid = item["id"]
         returned.add(vid)
+        seen = _fetched_before(conn, "video", vid)
         _ensure_entity(conn, "video", vid, ts)
+        new_groups = set()
         for grp, payload in split_video(item).items():
             if grp == "extra" and not payload:
                 continue
-            versions.record(conn, "video", vid, grp, payload, ts)
+            if versions.record(conn, "video", vid, grp, payload, ts):
+                new_groups.add(grp)
+        changed += seen and bool(new_groups.intersection(VIDEO_NOTABLE))
         _set_availability(conn, "video", vid, "available", ts)
         update_video_current(conn, vid, item.get("snippet", {}).get("channelTitle"))
-    return [v for v in requested if v not in returned]
+    return [v for v in requested if v not in returned], changed
 
 
-def store_channel_items(conn, items: list[dict], requested: list[str], ts: int) -> list[str]:
+def store_channel_items(conn, items: list[dict], requested: list[str], ts: int) -> tuple[list[str], int]:
     returned = set()
+    changed = 0
     for item in items:
         cid = item["id"]
         returned.add(cid)
+        seen = _fetched_before(conn, "channel", cid)
         _ensure_entity(conn, "channel", cid, ts)
+        new_groups = set()
         for grp, payload in split_channel(item).items():
             if grp == "extra" and not payload:
                 continue
-            versions.record(conn, "channel", cid, grp, payload, ts)
+            if versions.record(conn, "channel", cid, grp, payload, ts):
+                new_groups.add(grp)
+        changed += seen and bool(new_groups.intersection(CHANNEL_NOTABLE))
         _set_availability(conn, "channel", cid, "available", ts)
         update_channel_current(conn, cid)
     missing = [c for c in requested if c not in returned]
@@ -214,7 +238,7 @@ def store_channel_items(conn, items: list[dict], requested: list[str], ts: int) 
         _ensure_entity(conn, "channel", cid, ts)
         _set_availability(conn, "channel", cid, "unavailable", ts)
         update_channel_current(conn, cid)
-    return missing
+    return missing, changed
 
 
 # Selection -----------------------------------------------------------------------------------
@@ -241,12 +265,21 @@ def due_ids(library: Library, entity_type: str, older_than_days: float | None,
     return [r["id"] for r in conn.execute(sql, params)]
 
 
-def estimate(library: Library, older_than_days: float | None, only_unavailable: bool = False) -> dict:
-    v = len(due_ids(library, "video", older_than_days, only_unavailable))
-    c = len(due_ids(library, "channel", older_than_days, only_unavailable))
-    used = quota_used(library)
-    return {"videos": v, "channels": c, "units": math.ceil(v / BATCH) + math.ceil(c / BATCH),
-            "used_today": used, "daily_quota": library.setting("daily_quota")}
+def fetch_state(library: Library, entity_type: str, ids: list[str]) -> dict[str, tuple[int | None, str]]:
+    """Last fetch time and availability of each known ID (IDs never seen are absent)."""
+    out: dict[str, tuple[int | None, str]] = {}
+    conn = library.catalog.read()
+    for start in range(0, len(ids), 500):
+        chunk = ids[start:start + 500]
+        for r in conn.execute(f"""SELECT entity_id, last_fetched, availability FROM entities
+                                  WHERE entity_type = ? AND entity_id IN ({','.join('?' * len(chunk))})""",
+                              [entity_type, *chunk]):
+            out[r["entity_id"]] = (r["last_fetched"], r["availability"])
+    return out
+
+
+def units_for(videos: int, channels: int) -> int:
+    return math.ceil(videos / BATCH) + math.ceil(channels / BATCH)
 
 
 def quota_used(library: Library) -> int:
@@ -268,55 +301,105 @@ def _spend(library: Library, units: int = 1) -> None:
 
 # Jobs ----------------------------------------------------------------------------------------
 
+PROBE_VIDEO = "jNQXAC9IVRw"     # the first YouTube upload: public and long-lived
+
+
+def check_key(library: Library, client: YouTubeClient) -> dict:
+    """One videos.list call (1 unit) to show whether the key works."""
+    try:
+        _spend(library)
+        items = client.videos([PROBE_VIDEO])
+    except ApiError as exc:
+        return {"ok": False, "message": str(exc)}
+    except httpx.HTTPError as exc:
+        return {"ok": False, "message": f"Could not reach YouTube ({exc.__class__.__name__})"}
+    if not items:
+        return {"ok": False, "message": "The key was accepted but the test video was not returned"}
+    return {"ok": True, "message": "The key works (1 quota unit used)"}
+
+
+def new_result() -> dict:
+    return {"videos": 0, "videos_missing": 0, "videos_changed": 0, "channels": 0, "channels_missing": 0,
+            "channels_changed": 0, "units": 0, "oembed": {}, "stopped": None}
+
+
+def fetch_videos(library: Library, client: YouTubeClient, ids: list[str], result: dict,
+                 progress: Progress, cancelled: Cancelled) -> bool:
+    """Fetch details for ``ids`` in batches of 50 (1 unit each). Videos the API omits are checked
+    with oEmbed for availability evidence. Returns False when cancelled. Network calls never run
+    inside a transaction."""
+    progress.phase("videos", "Video details", len(ids))
+    for start in range(0, len(ids), BATCH):
+        if cancelled():
+            result["stopped"] = "cancelled"
+            return False
+        batch = ids[start:start + BATCH]
+        _spend(library)
+        result["units"] += 1
+        items = client.videos(batch)
+        ts = now()
+        with library.catalog.write() as conn:
+            missing, changed = store_video_items(conn, items, batch, ts)
+        evidence = {}
+        for i, vid in enumerate(missing):
+            if cancelled():
+                break
+            progress.advance(0, current=f"Checking availability of {vid} ({i + 1} of {len(missing)})")
+            evidence[vid] = client.oembed_status(vid)
+        with library.catalog.write() as conn:
+            for vid, status in evidence.items():
+                _ensure_entity(conn, "video", vid, ts)
+                _set_availability(conn, "video", vid, classify_oembed(status), ts, {"oembed": status})
+                update_video_current(conn, vid)
+        for status in evidence.values():
+            result["oembed"][str(status)] = result["oembed"].get(str(status), 0) + 1
+        result["videos"] += len(items)
+        result["videos_missing"] += len(missing)
+        result["videos_changed"] += changed
+        progress.count(fetched=len(items), unavailable=len(missing), changed=changed, units=1)
+        last = items[-1].get("snippet", {}).get("title") if items else None
+        progress.advance(len(batch), current=last)
+    return True
+
+
+def fetch_channels(library: Library, client: YouTubeClient, ids: list[str], result: dict,
+                   progress: Progress, cancelled: Cancelled) -> bool:
+    progress.phase("channels", "Channel details", len(ids))
+    for start in range(0, len(ids), BATCH):
+        if cancelled():
+            result["stopped"] = "cancelled"
+            return False
+        batch = ids[start:start + BATCH]
+        _spend(library)
+        result["units"] += 1
+        items = client.channels(batch)
+        with library.catalog.write() as conn:
+            missing, changed = store_channel_items(conn, items, batch, now())
+        result["channels"] += len(items)
+        result["channels_missing"] += len(missing)
+        result["channels_changed"] += changed
+        progress.count(fetched=len(items), unavailable=len(missing), changed=changed, units=1)
+        last = items[-1].get("snippet", {}).get("title") if items else None
+        progress.advance(len(batch), current=last)
+    return True
+
+
 def refresh(library: Library, client: YouTubeClient, *, older_than_days: float | None = None,
             video_ids: list[str] | None = None, channel_ids: list[str] | None = None,
             only_unavailable: bool = False, include_channels: bool = True,
-            progress: Progress = lambda d, t, m: None, cancelled: Cancelled = lambda: False) -> dict:
-    """Fetch details for due videos (and their channels). Network calls never run in a transaction."""
+            progress: Progress | None = None, cancelled: Cancelled = lambda: False) -> dict:
+    """Fetch details for due videos and then due channels (all watched ones, by age)."""
+    progress = progress or Progress()
     if older_than_days is None and not video_ids and not channel_ids:
         older_than_days = library.setting("refresh_days")
     vids = [] if (channel_ids and not video_ids) else due_ids(library, "video", older_than_days,
                                                               only_unavailable, video_ids)
-    result = {"videos": 0, "videos_missing": 0, "channels": 0, "channels_missing": 0, "stopped": None}
-    total = len(vids)
-    done = 0
+    result = new_result()
     try:
-        for start in range(0, len(vids), BATCH):
-            if cancelled():
-                result["stopped"] = "cancelled"
-                return result
-            batch = vids[start:start + BATCH]
-            _spend(library)
-            items = client.videos(batch)
-            ts = now()
-            with library.catalog.write() as conn:
-                missing = store_video_items(conn, items, batch, ts)
-            evidence = {vid: client.oembed_status(vid) for vid in missing}
-            with library.catalog.write() as conn:
-                for vid, status in evidence.items():
-                    _ensure_entity(conn, "video", vid, ts)
-                    _set_availability(conn, "video", vid, classify_oembed(status), ts, {"oembed": status})
-                    update_video_current(conn, vid)
-            result["videos"] += len(items)
-            result["videos_missing"] += len(missing)
-            done += len(batch)
-            progress(done, total, f"Videos {done:,} of {total:,}")
-        if include_channels:
+        if fetch_videos(library, client, vids, result, progress, cancelled) and include_channels:
             chans = due_ids(library, "channel", older_than_days if not channel_ids else None,
                             only_unavailable, channel_ids)
-            total_c = len(chans)
-            for start in range(0, len(chans), BATCH):
-                if cancelled():
-                    result["stopped"] = "cancelled"
-                    return result
-                batch = chans[start:start + BATCH]
-                _spend(library)
-                items = client.channels(batch)
-                with library.catalog.write() as conn:
-                    missing = store_channel_items(conn, items, batch, now())
-                result["channels"] += len(items)
-                result["channels_missing"] += len(missing)
-                progress(min(start + BATCH, total_c), total_c, f"Channels {min(start + BATCH, total_c):,} of {total_c:,}")
+            fetch_channels(library, client, chans, result, progress, cancelled)
     except QuotaExceeded as exc:
         result["stopped"] = str(exc)
     return result

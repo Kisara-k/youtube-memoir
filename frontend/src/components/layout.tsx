@@ -1,9 +1,18 @@
-import { Archive, BarChart3, FileInput, GitMerge, ListVideo, Moon, Search, Settings, Sun, Tv } from 'lucide-react'
+import { BarChart3, Download, FileInput, GitMerge, ListVideo, Moon, Search, Settings, Sun, Tv } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import type { Platform } from '../api/types'
 import { useFilters, useFilterSearch } from '../state/filters'
-import { useAccounts, useStatus } from '../state/queries'
+import { useAccounts, useJobs, useStatus } from '../state/queries'
+
+/** A running download's percentage, visible from every page. */
+function DownloadBadge() {
+  const jobs = useJobs()
+  const running = (jobs.data ?? []).find((j) => (j.kind === 'details' || j.kind === 'images') && (j.state === 'running' || j.state === 'queued'))
+  if (!running) return null
+  const value = running.total ? Math.floor((running.done / running.total) * 100) : 0
+  return <span className="badge accent num" title={running.message ?? 'Download running'} aria-label={`Download ${value}% done`}>{value}%</span>
+}
 
 function useTheme(): [string, () => void] {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'dark')
@@ -45,7 +54,7 @@ export function Shell() {
           <div className="nav-title">Library</div>
           <NavItem to="/imports" icon={<FileInput />}>Imports and accounts</NavItem>
           <NavItem to="/review" icon={<GitMerge />} badge={pending ? <span className="badge accent">{pending}</span> : undefined}>Duplicate review</NavItem>
-          <NavItem to="/archive" icon={<Archive />}>Archive</NavItem>
+          <NavItem to="/downloads" icon={<Download />} badge={<DownloadBadge />}>Downloads</NavItem>
           <NavItem to="/settings" icon={<Settings />}>Settings</NavItem>
         </nav>
         <div className="sidebar-foot">

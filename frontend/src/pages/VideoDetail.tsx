@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Pin, PinOff, RefreshCw } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { api, qs } from '../api/client'
-import type { ImageVersion, VideoDetail as Detail } from '../api/types'
+import type { ImageVersion, RuleNode, VideoDetail as Detail } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { AccountDot, Availability, Changed, Empty, ErrorBox, LoadingRows, Thumb } from '../components/ui'
 import { useAccounts } from '../state/queries'
@@ -62,12 +62,14 @@ export function VideoDetail() {
     mutationFn: (pinned: boolean) => api.post('/api/pins', { entity_type: 'video', entity_id: videoId, pinned }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['video', videoId] }),
   })
+  // One-off downloads for this video only; the saved filters on the Downloads page are untouched.
+  const only = (channels: RuleNode) => ({ save: false, selection: { videos: { type: 'video', ids: [videoId] }, channels, scope: 'all', days: 0 } })
   const refresh = useMutation({
-    mutationFn: () => api.post('/api/jobs', { kind: 'refresh', params: { video_ids: [videoId], channel_ids: [] } }),
+    mutationFn: () => api.post('/api/downloads/details/start', only({ type: 'has_archived_videos' })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['jobs'] }),
   })
   const archive = useMutation({
-    mutationFn: () => api.post('/api/jobs', { kind: 'archive_images', params: { video_ids: [videoId], channel_ids: [] } }),
+    mutationFn: () => api.post('/api/downloads/images/start', only({ type: 'nothing' })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['jobs'] }),
   })
 
@@ -94,10 +96,10 @@ export function VideoDetail() {
         actions={<>
           <a className="btn ghost" href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noreferrer noopener"><ExternalLink />Open on YouTube</a>
           <button className="btn" onClick={() => pin.mutate(!d.pinned)} title="Pinned videos are always archived">{d.pinned ? <><PinOff />Unpin</> : <><Pin />Pin</>}</button>
-          <button className="btn" onClick={() => refresh.mutate()} disabled={refresh.isPending}><RefreshCw />Refresh details</button>
-          <button className="btn" onClick={() => archive.mutate()} disabled={archive.isPending}>Archive images now</button>
+          <button className="btn" onClick={() => refresh.mutate()} disabled={refresh.isPending}><RefreshCw />Download details</button>
+          <button className="btn" onClick={() => archive.mutate()} disabled={archive.isPending}>Archive images</button>
         </>} />
-      {(refresh.isSuccess || archive.isSuccess) && <div className="notice">Job started. Progress is shown on the Settings page; reload this page when it finishes.</div>}
+      {(refresh.isSuccess || archive.isSuccess) && <div className="notice">Download started for this video. This page updates when it finishes; progress is on the <Link to={`/downloads${archive.isSuccess ? '?kind=images' : ''}`}>Downloads</Link> page.</div>}
       {(refresh.error || archive.error) && <ErrorBox error={refresh.error || archive.error} />}
       <FilterBar showPlatform={false} />
       <section className="card">

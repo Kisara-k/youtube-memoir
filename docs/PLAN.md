@@ -14,11 +14,18 @@ go in [plans/](plans/README.md); finished ones move to `plans/archive/`. Complet
 | Id | Goal | Covers | Status | Detailed plan |
 |---|---|---|---|---|
 | M1 | Import, deduplicate and explore history with insights; catalog, image archive and rules working against mocked YouTube services | R1-R18, AC1-AC15 | done | none (tasks below) |
-| M2 | Live verification with an API key: oEmbed codes, banner field, avatar URL changes, image rate limits; full data set import and timing | R10-R12, N2 | planned | none |
+| M2 | Manual downloads with progress; live verification with an API key: oEmbed codes, banner field, avatar URL changes, image rate limits; full data set import and timing | R10-R13, R19, N2 | active | none (tasks below) |
 
 Status: `planned`, `active`, `done`. Each milestone leaves the repository working and demonstrable.
 
-## Current milestone: M1
+## Current milestone: M2
+- [x] T9 Manual downloads: remove the scheduler and automatic jobs; saved selections (rules plus scope), plan, start, stop and resume; persisted progress - needs: -; done when: AC16 passes; verify: `uv run pytest tests/test_downloads.py tests/test_api.py`
+- [x] T10 Downloads page with live progress, navigation percentage, one-off downloads from a video page; `api-key` CLI and Test key button - needs: T9; done when: AC17 passes; verify: browser check with a real image download
+- [x] T11 Image rate check on the subset; four requests in flight - needs: T9; verify: job results (see history record 2026-11-26-m2-live-checks)
+- [ ] T12 Details download on the subset with the owner's key: oEmbed codes, banner field, quota use - needs: key stored by the owner; verify: job result and catalog queries, recorded in the M2 history record
+- [ ] T13 Import the remaining archives and time the full data set - needs: the owner's go-ahead (deferred by request)
+
+## Milestone M1 (done)
 - [x] T1 Takeout reader (HTML conversion, JSON, normalization) - needs: -; done when: all archive formats read; verify: `uv run pytest tests/test_takeout_html.py`
 - [x] T2 Library, schemas, import pipeline, events, near duplicates - needs: T1; done when: AC1, AC3-AC5 pass; verify: `uv run pytest tests/test_import.py tests/test_dedup.py tests/test_near_duplicates.py`
 - [x] T3 Insights queries - needs: T2; done when: AC6, AC14 pass; verify: `uv run pytest tests/test_insights.py`

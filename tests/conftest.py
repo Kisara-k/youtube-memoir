@@ -18,6 +18,18 @@ HIST = "Takeout/YouTube and YouTube Music/history"
 CHAN = "Takeout/YouTube and YouTube Music/channels/channel.csv"
 
 
+@pytest.fixture(autouse=True)
+def isolated_key(monkeypatch):
+    """Tests never see the developer's stored key: an in-memory store and no environment key."""
+    import youtube_memoir.apikey as apikey
+    store: dict[tuple[str, str], str] = {}
+    monkeypatch.delenv(apikey.ENV_VAR, raising=False)
+    monkeypatch.setattr(apikey.keyring, "get_password", lambda s, u: store.get((s, u)))
+    monkeypatch.setattr(apikey.keyring, "set_password", lambda s, u, v: store.__setitem__((s, u), v))
+    monkeypatch.setattr(apikey.keyring, "delete_password", lambda s, u: store.pop((s, u), None))
+    return store
+
+
 def vid(n: int) -> str:
     return f"vid{n:08d}".replace("0", "A")[:11].ljust(11, "x")
 

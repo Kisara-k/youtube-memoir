@@ -54,9 +54,11 @@ def test_invalid_rules_rejected(lib):
     with pytest.raises(rules.RuleError):
         rules.compile_videos({"type": "watch_count", "min": "2"})
     with pytest.raises(rules.RuleError):
-        rules.set_rule(lib, "videos", {"type": "watched_between", "from": "yesterday"})
+        rules.compile_videos({"type": "watched_between", "from": "yesterday"})
 
 
-def test_preview_counts_and_size(lib):
-    p = rules.preview(lib, {"videos": {"type": "everything"}, "channels": {"type": "everything"}})
-    assert p["videos"] == 5 and p["estimated_bytes"] > 5 * 90_000
+def test_nothing_selects_none(lib):
+    assert _select(lib, {"type": "nothing"}) == []
+    videos, channels = rules.select(lib.history.read(), {"videos": {"type": "everything"},
+                                                         "channels": {"type": "nothing"}})
+    assert len(videos) == 5 and channels == []

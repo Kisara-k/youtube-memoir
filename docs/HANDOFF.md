@@ -1,8 +1,8 @@
 ﻿---
 updated: 2026-11-26
 branch: main
-commit: 0a349ae
-history: [2026-11-26-stack-and-hosting, 2026-11-26-event-identity-and-deduplication, 2026-11-26-html-conversion, 2026-11-26-versioned-catalog, 2026-11-26-image-archive, 2026-11-26-takeout-repeated-events]
+commit: see git log (manual downloads commit)
+history: [2026-11-26-manual-downloads, 2026-11-26-m2-live-checks, 2026-11-26-image-archive, 2026-11-26-versioned-catalog]
 plan: docs/PLAN.md
 ---
 
@@ -13,43 +13,47 @@ previous conversation. Overwrite it at each handoff (git keeps earlier versions)
 go to `docs/history/`, not here.
 
 ## Goal
-Milestone M1 of [PLAN.md](PLAN.md) is done. Next is M2: live checks with a YouTube Data API key and
-the full data set.
+Milestone M2 of [PLAN.md](PLAN.md): manual downloads with progress (done), then live API checks with
+the owner's key (T12) and, when the owner says so, the full data set (T13).
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md).
 - Personal archives in `input/` stay out of Git; tests use synthetic archives.
+- Do not import the remaining archives (ds1, novalancs, ray, kisara2011) until the owner asks.
+- Use the API key lightly: the subset needs about 100 units of the 10,000 daily.
+- The project `.env` holds the owner's key; the agent's secret guard blocks reading it. The owner
+  stores it with `uv run youtube-memoir api-key set --from-env-file .env`.
 
 ## State
-- [verified] `scripts/verify.ps1`: ruff clean, 41 tests pass, frontend lint, type check and build pass.
-- [verified] Subset (fs0 HTML, kisaradw JSON, kisarakdt HTML, kisarakd without history) imported into
-  `.library/`: 4,347 watches, 1,200 searches, 3,491 videos, matching independent counts; re-import
-  reported as duplicate; re-reading imports kept totals and superseded old readings.
-- [verified] Real image archive for one video: 1280x720 WebP main and frame 1, 320x180 frames 2-3;
-  second run confirmed all four with conditional requests.
-- [verified] AC11 on a fixture library (mocked API and images): latest title with change marker,
-  both title and thumbnail versions listed with dates. AC15: every page in both themes, no overflow
-  at 1024 px.
-- [verified] Full-scale synthetic timing: 25k-record import 0.92 s; slowest query (overview) 321 ms.
-- [unverified] Live YouTube Data API calls (no key used); oEmbed codes for private/deleted videos;
-  banner URL field; image request rate limits at scale.
+- [verified] `scripts/verify.ps1` passes (ruff, pytest, frontend lint, type check, build).
+- [verified] No scheduler: starting the app or importing creates no download job (AC16 test).
+- [verified] Downloads page on `.library`: estimate updates with filters; real image downloads showed
+  overall and per-step progress, rate, time left, current title, navigation percentage; Stop kept 28
+  of 69 and starting again ran exactly the remaining 41 (AC17).
+- [verified] Image rates: 2.3 s per video one at a time, 0.6-0.7 s with four in flight, no 429s.
+- [unverified] Any YouTube Data API call with the real key; oEmbed codes for private and deleted
+  videos; banner field; avatar URL changes over time.
 
 ## Done since last handoff
-- Project initialized; backend, web interface, tests, subset verification.
+- Manual downloads (details and images) with saved filters, scope, plan, progress, stop and resume.
+- `api-key` CLI command and Test key button; concurrent image fetching.
 
 ## In progress
 - Nothing.
 
 ## Working tree
-- Branch `main`; `.library/` is a local test library (git-ignored).
+- Branch `main`; `.library/` is a local test library (git-ignored) with 178 archived videos' images.
 
 ## Next steps
-1. M2: add an API key in Settings, refresh the subset, confirm oEmbed codes for private and deleted
-   videos and whether the channel banner field still returns a URL.
-2. Import the remaining archives (ds1, novalancs, ray, kisara2011) into the real library and time it.
+1. After the owner stores the key: `uv run youtube-memoir --library .library api-key test`, then a
+   details download on `.library` from the Downloads page ("Not downloaded yet", every watched video,
+   channels of the selected videos). Record oEmbed codes (job result `oembed`), banner presence
+   (`SELECT count(*), count(banner_url) FROM channel_current` in `catalog.sqlite`) and units in the
+   M2 history record; tick T12 and AC-related open questions in SPEC.
+2. T13 only on the owner's go-ahead.
 
 ## Blockers and open questions
-- See SPEC open questions.
+- T12 needs the key stored by the owner (see Constraints).
 
 ## Relevant files and records
 - Plan: [PLAN.md](PLAN.md). Specification: [SPEC.md](SPEC.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md). Design: [DESIGN.md](DESIGN.md). History: [history/INDEX.md](history/INDEX.md).
@@ -59,7 +63,8 @@ Commands are listed under Commands in [../AGENTS.md](../AGENTS.md); they are not
 Last verification run: `powershell -NoProfile -File scripts/verify.ps1`, all checks passed (2026-11-26).
 
 ## Gotchas
-- `uv run youtube-memoir serve` starts the scheduler, which archives images for the default rule
-  (videos watched at least twice) without asking; use `--no-scheduler` for test libraries.
 - The server loads code at start: restart it after backend changes.
-- Only one process may open a library (lock file); stop the server before CLI imports.
+- Only one process may open a library (lock file); stop the server before CLI imports. `api-key test`
+  opens the library (for the quota ledger), so run it with the server stopped.
+- Tests replace the key store with an in-memory one (`conftest.isolated_key`), so a stored key is
+  never used by tests.

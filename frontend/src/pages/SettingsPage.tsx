@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api/client'
-import type { Estimate, Settings, Status } from '../api/types'
+import type { Settings, Status } from '../api/types'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
@@ -11,8 +12,9 @@ import { fmtBytes, fmtNumber } from '../lib/format'
 function ApiKeyCard({ settings }: { settings: Settings }) {
   const qc = useQueryClient()
   const [key, setKey] = useState('')
-  const save = useMutation({ mutationFn: () => api.put('/api/settings/api-key', { key }), onSuccess: () => { setKey(''); qc.invalidateQueries() } })
-  const clear = useMutation({ mutationFn: () => api.del('/api/settings/api-key'), onSuccess: () => qc.invalidateQueries() })
+  const save = useMutation({ mutationFn: () => api.put('/api/settings/api-key', { key }), onSuccess: () => { setKey(''); test.reset(); qc.invalidateQueries() } })
+  const clear = useMutation({ mutationFn: () => api.del('/api/settings/api-key'), onSuccess: () => { test.reset(); qc.invalidateQueries() } })
+  const test = useMutation({ mutationFn: () => api.post<{ ok: boolean; message: string }>('/api/settings/api-key/test') })
   return (
     <section className="card" aria-label="YouTube Data API key">
       <div className="card-head"><h2>YouTube Data API key</h2>{settings.api_key ? <span className="badge good">Set ({settings.api_key})</span> : <span className="badge">Not set</span>}</div>
@@ -24,38 +26,12 @@ function ApiKeyCard({ settings }: { settings: Settings }) {
         <KeyRound size={16} className="muted" aria-hidden="true" />
         <input className="input" style={{ width: 340 }} type="password" autoComplete="off" placeholder={settings.api_key ? 'Replace the key' : 'Paste your API key'} value={key} onChange={(e) => setKey(e.target.value)} aria-label="API key" />
         <button className="btn primary" type="submit" disabled={key.trim().length < 10 || save.isPending}>Save key</button>
+        {settings.api_key && <button className="btn" type="button" onClick={() => test.mutate()} disabled={test.isPending} title="One API call, 1 quota unit">{test.isPending ? 'Testing' : 'Test key'}</button>}
         {settings.api_key === 'credential store' && <button className="btn ghost danger" type="button" onClick={() => clear.mutate()}>Remove key</button>}
       </form>
-      {(save.error || clear.error) && <div style={{ marginTop: 8 }}><ErrorBox error={save.error || clear.error} /></div>}
-    </section>
-  )
-}
-
-function RefreshCard({ settings }: { settings: Settings }) {
-  const qc = useQueryClient()
-  const [days, setDays] = useState(String(settings.refresh_days))
-  const estimate = useQuery({ queryKey: ['estimate', days], queryFn: () => api.get<Estimate>(`/api/refresh/estimate?older_than_days=${Number(days) || 0}`) })
-  const run = useMutation({
-    mutationFn: (params: Record<string, unknown>) => api.post('/api/jobs', { kind: 'refresh', params }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['jobs'] }),
-  })
-  const e = estimate.data
-  return (
-    <section className="card" aria-label="Refresh details">
-      <div className="card-head"><h2>Fetch and refresh details</h2>{e && <span className="hint">Quota today: {fmtNumber(e.used_today)} of {fmtNumber(e.daily_quota)} units</span>}</div>
-      <p className="secondary" style={{ marginTop: 0 }}>Details older than {settings.refresh_days} days are refreshed automatically when automatic refresh is on. Changed details are added as new versions; nothing is deleted.</p>
-      <div className="row">
-        <span>Items fetched more than</span>
-        <input className="input num-5" type="number" min={0} value={days} onChange={(ev) => setDays(ev.target.value)} aria-label="Days" />
-        <span>days ago (or never):</span>
-        {e && <b className="num">{fmtNumber(e.videos)} videos, {fmtNumber(e.channels)} channels, about {fmtNumber(e.units)} units</b>}
-      </div>
-      <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn primary" disabled={!settings.api_key || run.isPending || !e || (e.videos + e.channels === 0)} onClick={() => run.mutate({ older_than_days: Number(days) || 0 })}>Refresh these</button>
-        <button className="btn" disabled={!settings.api_key || run.isPending} onClick={() => run.mutate({ older_than_days: 0, only_unavailable: true })}>Recheck unavailable</button>
-        {!settings.api_key && <span className="muted">Add an API key first.</span>}
-      </div>
-      {run.error && <div style={{ marginTop: 8 }}><ErrorBox error={run.error} /></div>}
+      {test.data && <div className={`notice${test.data.ok ? '' : ' warn'}`} style={{ marginTop: 8 }} role="status">{test.data.message}</div>}
+      {(save.error || clear.error || test.error) && <div style={{ marginTop: 8 }}><ErrorBox error={save.error || clear.error || test.error} /></div>}
+      <p className="muted" style={{ marginBottom: 0 }}>Details and images are downloaded only when you start them on the <Link to="/downloads">Downloads</Link> page.</p>
     </section>
   )
 }
@@ -69,7 +45,7 @@ function PreferencesCard({ settings }: { settings: Settings }) {
   })
   const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? []
   const changed: Partial<Settings> = {}
-  for (const k of ['display_timezone', 'refresh_days', 'auto_refresh', 'daily_quota', 'near_auto_seconds', 'near_review_seconds', 'thumbnails_enabled'] as const) {
+  for (const k of ['display_timezone', 'refresh_days', 'daily_quota', 'near_auto_seconds', 'near_review_seconds'] as const) {
     if (form[k] !== settings[k]) (changed as Record<string, unknown>)[k] = form[k]
   }
   return (
@@ -83,13 +59,11 @@ function PreferencesCard({ settings }: { settings: Settings }) {
           </select>
         </label>
         <div className="row" style={{ gap: 16 }}>
-          <label className="field">Refresh period (days)<input className="input num-5" type="number" min={1} value={form.refresh_days} onChange={(e) => setForm({ ...form, refresh_days: Number(e.target.value) || 1 })} /></label>
+          <label className="field" title="Starting value of 'last checked more than N days ago' on the Downloads page">Default recheck age (days)<input className="input num-5" type="number" min={1} value={form.refresh_days} onChange={(e) => setForm({ ...form, refresh_days: Number(e.target.value) || 1 })} /></label>
           <label className="field">Daily quota limit (units)<input className="input" style={{ width: 110 }} type="number" min={1} value={form.daily_quota} onChange={(e) => setForm({ ...form, daily_quota: Number(e.target.value) || 1 })} /></label>
           <label className="field">Merge automatically within (s)<input className="input num-5" type="number" min={0} value={form.near_auto_seconds} onChange={(e) => setForm({ ...form, near_auto_seconds: Number(e.target.value) || 0 })} /></label>
           <label className="field">Offer review within (s)<input className="input num-5" type="number" min={0} value={form.near_review_seconds} onChange={(e) => setForm({ ...form, near_review_seconds: Number(e.target.value) || 0 })} /></label>
         </div>
-        <label className="check"><input type="checkbox" checked={form.auto_refresh} onChange={(e) => setForm({ ...form, auto_refresh: e.target.checked })} />Refresh details and images automatically when they are older than the refresh period</label>
-        <label className="check"><input type="checkbox" checked={form.thumbnails_enabled} onChange={(e) => setForm({ ...form, thumbnails_enabled: e.target.checked })} />Archive images for the videos and channels selected on the Archive page</label>
         <div className="row">
           <span className="spacer" />
           {(changed.near_auto_seconds !== undefined || changed.near_review_seconds !== undefined) && <span className="muted">Duplicate thresholds apply at the next import or rebuild.</span>}
@@ -135,7 +109,6 @@ export function SettingsPage() {
         <div className="grid-2" style={{ alignItems: 'start' }}>
           <div className="stack">
             <ApiKeyCard settings={settings.data} />
-            <RefreshCard settings={settings.data} />
             {status.data && <LibraryCard status={status.data} />}
           </div>
           <div className="stack">

@@ -3,22 +3,20 @@
 Example: {"op": "any", "items": [{"type": "watch_count", "min": 2},
                                  {"type": "channel", "ids": ["UC..."]},
                                  {"op": "not", "item": {"type": "account", "ids": [3]}}]}
-"Archive everything" is simply {"type": "everything"}.
+"Everything" is simply {"type": "everything"} and "none" is {"type": "nothing"}. Downloads
+(``downloads.py``) store one selection per kind: a video rule, a channel rule and a scope.
 """
 
 from __future__ import annotations
 
-import json
 import re
 import sqlite3
 from typing import Any
 
-from .library import Library, now
-
 MAX_DEPTH = 8
-VIDEO_BYTES_ESTIMATE = 93_000        # main + frame 1 at 1280x720, frames 2-3 at 320x180 (sampled)
-CHANNEL_BYTES_ESTIMATE = 190_000     # 800x800 profile picture and a banner (expected)
 
+# Default image archive selection: videos watched at least twice or pinned; channels pinned or
+# watched at least ten times.
 DEFAULT_RULES = {
     "videos": {"op": "any", "items": [{"type": "watch_count", "min": 2}, {"type": "pinned"},
                                       {"type": "pinned_channel"}]},
@@ -28,9 +26,9 @@ DEFAULT_RULES = {
 _BASE_EVENTS = ("kind = 'watch' AND video_id IS NOT NULL AND merged_into IS NULL AND is_ad = 0")
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-VIDEO_PREDICATES = {"everything", "watch_count", "watched_between", "first_watched_between",
+VIDEO_PREDICATES = {"everything", "nothing", "watch_count", "watched_between", "first_watched_between",
                     "account", "channel", "platform", "pinned", "pinned_channel", "video"}
-CHANNEL_PREDICATES = {"everything", "watch_count", "video_count", "watched_between", "account",
+CHANNEL_PREDICATES = {"everything", "nothing", "watch_count", "video_count", "watched_between", "account",
                       "channel", "pinned", "has_archived_videos"}
 
 
@@ -92,6 +90,8 @@ def _compile(node: Any, target: str, params: list, depth: int, video_sql: tuple 
     allowed = VIDEO_PREDICATES if target == "videos" else CHANNEL_PREDICATES
     if kind not in allowed:
         raise RuleError(f"Unknown {target[:-1]} rule '{kind}'")
+    if kind == "nothing":
+        return "0"
     return (_video_predicate if target == "videos" else _channel_predicate)(node, params, video_sql)
 
 
@@ -175,10 +175,11 @@ def _channel_predicate(node: dict, params: list, video_sql: tuple | None) -> str
         if video_sql is None:
             raise RuleError("'has_archived_videos' needs the video rules")
         sql, vparams = video_sql
-        params.extend(vparams)
-        return (f"{col} IN (SELECT coalesce(e.channel_id, vc.channel_id) FROM events e "
-                "LEFT JOIN cat.video_current vc ON vc.video_id = e.video_id "
-                f"WHERE e.kind = 'watch' AND e.video_id IN ({sql}))")
+        params.extend(vparams + vparams)
+        # Both the channel Takeout recorded and the one the API reports (they differ after moves).
+        return (f"{col} IN (SELECT channel_id FROM events WHERE kind = 'watch' AND channel_id IS NOT NULL "
+                f"AND video_id IN ({sql}) UNION SELECT channel_id FROM cat.video_current "
+                f"WHERE channel_id IS NOT NULL AND video_id IN ({sql}))")
     raise RuleError(f"Unknown channel rule '{kind}'")
 
 
@@ -198,35 +199,16 @@ def compile_channels(rule: Any, video_rule: Any) -> tuple[str, list]:
     return f"SELECT c.id FROM ({base}) c WHERE {cond}", params
 
 
-def get_rules(library: Library) -> dict:
-    rows = library.history.read().execute("SELECT target, rule FROM archive_rules").fetchall()
-    rules = {k: v for k, v in DEFAULT_RULES.items()}
-    rules.update({r["target"]: json.loads(r["rule"]) for r in rows})
-    return rules
+def select_videos(conn: sqlite3.Connection, rule: Any) -> list[str]:
+    sql, params = compile_videos(rule)
+    return [r[0] for r in conn.execute(sql, params)]
 
 
-def set_rule(library: Library, target: str, rule: Any) -> None:
-    if target not in DEFAULT_RULES:
-        raise RuleError("Target must be 'videos' or 'channels'")
-    rules = get_rules(library)
-    rules[target] = rule
-    compile_channels(rules["channels"], rules["videos"])      # validates both
-    with library.history.write() as conn:
-        conn.execute("INSERT INTO archive_rules(target, rule, updated_at) VALUES(?,?,?) "
-                     "ON CONFLICT(target) DO UPDATE SET rule = excluded.rule, updated_at = excluded.updated_at",
-                     (target, json.dumps(rule), now()))
+def select_channels(conn: sqlite3.Connection, rule: Any, video_rule: Any) -> list[str]:
+    sql, params = compile_channels(rule, video_rule)
+    return [r[0] for r in conn.execute(sql, params)]
 
 
-def select(conn: sqlite3.Connection, rules: dict) -> tuple[list[str], list[str]]:
-    vsql, vparams = compile_videos(rules["videos"])
-    csql, cparams = compile_channels(rules["channels"], rules["videos"])
-    videos = [r[0] for r in conn.execute(vsql, vparams)]
-    channels = [r[0] for r in conn.execute(csql, cparams)]
-    return videos, channels
-
-
-def preview(library: Library, rules: dict) -> dict:
-    videos, channels = select(library.history.read(), rules)
-    return {"videos": len(videos), "channels": len(channels),
-            "estimated_bytes": len(videos) * VIDEO_BYTES_ESTIMATE + len(channels) * CHANNEL_BYTES_ESTIMATE,
-            "sample_videos": videos[:5], "sample_channels": channels[:5]}
+def select(conn: sqlite3.Connection, selection: dict) -> tuple[list[str], list[str]]:
+    return (select_videos(conn, selection["videos"]),
+            select_channels(conn, selection["channels"], selection["videos"]))

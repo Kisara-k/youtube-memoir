@@ -10,7 +10,7 @@ H = {"X-Memoir": "1"}
 
 @pytest.fixture
 def client(library):
-    app = create_app(library, start_jobs=False, allowed_hosts=["testserver", "127.0.0.1"])
+    app = create_app(library, allowed_hosts=["testserver", "127.0.0.1"])
     with TestClient(app) as c:
         yield c
 
@@ -33,8 +33,36 @@ def test_server_binds_loopback(monkeypatch, tmp_path):
     from youtube_memoir import cli
     seen = {}
     monkeypatch.setattr(uvicorn, "run", lambda app, **kw: seen.update(kw))
-    cli.main(["--library", str(tmp_path / "lib"), "serve", "--no-scheduler"])
+    cli.main(["--library", str(tmp_path / "lib"), "serve"])
     assert seen["host"] == "127.0.0.1" and seen["workers"] == 1
+
+
+def test_nothing_downloads_on_its_own(client, library, tmp_path, monkeypatch):
+    """Starting the app or importing never starts a details or images download."""
+    monkeypatch.setenv(apikey.ENV_VAR, "test-key-123456")
+    z = make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip", watch=[watch_cell(vid(1), BASE, "One")])
+    with open(z, "rb") as fh:
+        staged = client.post("/api/import/upload", files={"files": (z.name, fh, "application/zip")}, headers=H).json()
+    client.post("/api/import", json={"items": [{"id": staged[0]["id"]}]}, headers=H)
+    client.app.state.jobs.wait_idle()
+    assert {j["kind"] for j in client.get("/api/jobs").json()} == {"import"}
+
+
+def test_download_endpoints(client, library, tmp_path):
+    import_z = make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip",
+                            watch=[watch_cell(vid(1), BASE, "One"), watch_cell(vid(1), BASE + 9, "One")])
+    from youtube_memoir.history.importer import import_archive
+    import_archive(library, import_z)
+    got = client.get("/api/downloads/images").json()
+    assert got["selection"]["scope"] == "new" and got["defaults"]["videos"]["op"] == "any"
+    sel = {**got["selection"], "videos": {"type": "everything"}, "channels": {"type": "nothing"}}
+    plan = client.post("/api/downloads/images/plan", json=sel, headers=H).json()
+    assert plan["selected"] == {"videos": 1, "channels": 0} and plan["due"]["videos"] == 1
+    assert client.post("/api/downloads/images/plan", json={**sel, "scope": "sometimes"}, headers=H).status_code == 400
+    assert client.put("/api/downloads/details", json={**sel, "scope": "unavailable"}, headers=H).status_code == 200
+    assert client.get("/api/downloads/details").json()["selection"]["scope"] == "unavailable"
+    r = client.post("/api/downloads/details/start", json={"selection": sel}, headers=H)
+    assert r.status_code == 400 and "API key" in r.json()["detail"]
 
 
 def test_upload_import_and_insights(client, library, tmp_path):

@@ -36,6 +36,16 @@ export function fmtDuration(s: number | null | undefined): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`
 }
 
+/** A span of time in words for estimates and elapsed time: "45 s", "12 min", "2 h 5 min". */
+export function fmtSpan(s: number): string {
+  s = Math.max(0, Math.round(s))
+  if (s < 60) return `${s} s`
+  const m = Math.round(s / 60)
+  if (m < 60) return `${m} min`
+  const h = Math.floor(m / 60)
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`
+}
+
 export function fmtBytes(b: number): string {
   if (b < 1024) return `${b} B`
   const units = ['KB', 'MB', 'GB', 'TB']
