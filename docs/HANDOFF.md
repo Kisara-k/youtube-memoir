@@ -25,8 +25,9 @@ change when the picture changes) and whatever the owner asks next.
 
 ## State
 - [verified] `scripts/verify.ps1` passes (ruff, 52 tests, frontend lint, type check, build).
-- [verified] Default library (`%LOCALAPPDATA%\YouTube Memoir`) holds all eight archives: 60,232
-  watches, 15,038 searches, 36,053 videos, 7 accounts with history, matching independent counts.
+- [verified] Default library (`%LOCALAPPDATA%\YouTube Memoir`) holds all eight archives plus six
+  legacy July 2025 exports (history record 2026-11-26-legacy-history-import): 67,420 watches, 16,289
+  searches, 10 accounts with history; 108 near-duplicate pairs from the legacy imports await review.
 - [verified] Full data set over HTTP: overview 144 ms, video table 129 ms, video page 41 ms.
 - [verified] Downloads on the full library: plans for everything (details 950 units, about 8 min;
   images about 5.3 GB, about 9 h) and one-video details and image downloads work.
