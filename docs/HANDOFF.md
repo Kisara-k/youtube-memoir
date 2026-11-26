@@ -2,7 +2,7 @@
 updated: 2026-11-26
 branch: main
 commit: see git log (music per video, account toggles, preferences, stable layout)
-history: [2026-11-26-sort-lost-in-url-update, 2026-11-26-music-per-video-and-display-preferences, 2026-11-26-desktop-shell-and-rust-reviewed, 2026-11-26-download-concurrency, 2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
+history: [2026-11-26-resizable-columns, 2026-11-26-sort-lost-in-url-update, 2026-11-26-music-per-video-and-display-preferences, 2026-11-26-desktop-shell-and-rust-reviewed, 2026-11-26-download-concurrency, 2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
 plan: docs/PLAN.md
 ---
 
@@ -45,6 +45,8 @@ change when the picture changes) and whatever the owner asks next.
 - Table sorting fixed on Videos, Channels and Searches (sort and direction now one URL update); video
   table sorts by title and moves columns (drag or Alt+arrows, Reset columns); marks inline so rows
   are even (AC21 to AC23). SPEC additions reviewed by kind. History record 2026-11-26-sort-lost-in-url-update.
+- Video table columns resize (drag a header's right edge or Alt+Shift+arrows; Reset columns clears
+  widths too) (R25, AC24, browser check on port 8766). History record 2026-11-26-resizable-columns.
 
 ## In progress
 - Nothing.

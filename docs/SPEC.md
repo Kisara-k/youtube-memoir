@@ -72,6 +72,7 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 | R22 | P2 | The user must be able to set the display order and color of each account, and the theme mode, accent color and surface tone. | S1 |
 | R23 | - | Replaced 2026-11-26 by N7 (a quality of every page, not a function); the Overview list layout it named is design, in [DESIGN.md](DESIGN.md). | - |
 | R24 | P2 | The user must be able to rearrange the columns of the video table; the arrangement persists across visits. | S2 |
+| R25 | P2 | The user must be able to resize the columns of the video table; the widths persist across visits and can be reset with the order. | S2 |
 
 ## Non-functional requirements
 | Id | Requirement | Measure |
@@ -120,6 +121,7 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 - [x] AC21 (N7): Given the Overview, Videos, Channels, Searches and Settings pages, when each loads and when Include ads is toggled, then no layout shift is recorded and every Overview section keeps one height; video table rows with and without marks (Music, availability, changed title) have the same height. Check: browser `layout-shift` entries and sampled element heights.
 - [x] AC22 (R7): Given the video table, when each column header (Video, Watches, Accounts, First watched, Last watched) is clicked and clicked again, then rows sort by that column descending and ascending (Video alphabetically, ignoring case, ascending first). Check: `uv run pytest tests/test_api.py -k sorts`, browser check of header clicks.
 - [x] AC23 (R24): Given the video table, when a header is dragged onto another or moved with Alt+Left or Alt+Right, then the column and its cells move there, the order survives a reload, and Reset columns restores the default. Check: browser check.
+- [x] AC24 (R25): Given the video table, when a header's right edge is dragged or Alt+Shift+Left or Alt+Shift+Right is pressed on a header, then only that column changes width (no sort is triggered and the other columns keep theirs), the widths survive a reload, and Reset columns restores the default widths with the order. Check: browser check.
 
 ## Open questions
 - Resolved 2026-11-26 (live check): oEmbed answers 403 for private videos and 404 for all other unavailable ones (deleted and terminated are not distinguishable); the deprecated banner field still returns a URL for most channels. See history record 2026-11-26-m2-live-checks.

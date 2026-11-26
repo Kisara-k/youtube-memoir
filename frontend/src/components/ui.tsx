@@ -84,9 +84,9 @@ export function Pager({ page, pageSize, total, onPage, noun = 'items' }: {
 }
 
 /** A sortable column header. A new column sorts descending first (`firstDesc`), text ascending. */
-export function SortHeader({ label, field, sort, desc, onSort, right = false, title, firstDesc = true, thProps }: {
+export function SortHeader({ label, field, sort, desc, onSort, right = false, title, firstDesc = true, thProps, children }: {
   label: string; field: string; sort: string; desc: boolean; onSort: (field: string, desc: boolean) => void; right?: boolean; title?: string
-  firstDesc?: boolean; thProps?: ThHTMLAttributes<HTMLTableCellElement>
+  firstDesc?: boolean; thProps?: ThHTMLAttributes<HTMLTableCellElement>; children?: ReactNode
 }) {
   const active = sort === field
   return (
@@ -96,6 +96,7 @@ export function SortHeader({ label, field, sort, desc, onSort, right = false, ti
         {label}
         {active && (desc ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />)}
       </button>
+      {children}
     </th>
   )
 }

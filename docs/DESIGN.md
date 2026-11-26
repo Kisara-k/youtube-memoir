@@ -28,7 +28,12 @@ navigation), adapted to a charcoal dark theme and a matching light theme. Tokens
 - Headers sort on click (numbers and dates descending first, text ascending first).
 - Video table columns move by dragging a header (a 2 px accent bar shows where it lands) or with
   Alt+Left / Alt+Right on a focused header. No handles or menus; a ghost "Reset columns" button
-  appears in the toolbar only while the order differs from the default.
+  appears in the toolbar only while the order or widths differ from the default.
+- Columns resize by dragging a header's right edge (a 7 px hit area; a short hairline at rest, a full
+  2 px accent line on hover or while dragging) or Alt+Shift+Left / Alt+Shift+Right (16 px steps),
+  minimum 56 px. Until the first resize the table fills its card; the first resize fixes every column
+  at its current width (fixed table layout), so only the dragged edge moves and the table may scroll
+  sideways or end short of the card. Cells clip with an ellipsis.
 
 ## Color roles
 | Role | Dark | Light |

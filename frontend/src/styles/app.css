@@ -180,6 +180,19 @@ table.data th.col-move { cursor: grab; }
 table.data th.col-move.dragging { opacity: .4; }
 table.data th.drop-before { box-shadow: inset 2px 0 0 var(--accent-text); }
 table.data th.drop-after { box-shadow: inset -2px 0 0 var(--accent-text); }
+/* Resizable columns: a handle on each header's right edge; once sized, widths are exact. */
+table.data .col-resize {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; touch-action: none;
+}
+table.data .col-resize::after {
+  content: ''; position: absolute; top: 25%; bottom: 25%; right: 3px; width: 1px; background: var(--hairline);
+}
+table.data .col-resize:hover::after, table.data .col-resize.active::after { top: 0; bottom: 0; width: 2px; right: 2px; background: var(--accent-text); }
+table.data.sized { table-layout: fixed; min-width: 0; }
+table.data.sized th { overflow: hidden; text-overflow: ellipsis; }
+table.data.sized td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.data.sized td.title-cell { max-width: none; width: auto; }
+table.data.resizing, table.data.resizing * { cursor: col-resize !important; user-select: none; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: var(--sp3); padding: var(--sp3) var(--sp4); font-size: 13px; color: var(--text-2); }
 .toolbar { display: flex; align-items: center; gap: var(--sp2); flex-wrap: wrap; padding: var(--sp3) var(--sp4); }
 

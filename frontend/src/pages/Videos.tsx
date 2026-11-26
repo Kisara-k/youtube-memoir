@@ -6,7 +6,7 @@ import { api, qs } from '../api/client'
 import type { Page, VideoRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { AccountSplit, Availability, Changed, Empty, ErrorBox, LoadingRows, Pager, Ph, SortHeader, Thumb, YearBars } from '../components/ui'
-import { useColumnOrder } from '../lib/columns'
+import { useColumnLayout } from '../lib/columns'
 import { fmtDate, fmtDuration, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { useDebounced } from '../state/queries'
@@ -23,7 +23,7 @@ export function Videos() {
   const [text, setText] = useState(q)
   const debounced = useDebounced(text)
   useEffect(() => { if (debounced !== q) setQ(debounced) }, [debounced, q, setQ])
-  const columns = useColumnOrder('videos', COLUMNS)
+  const columns = useColumnLayout('videos', COLUMNS)
   const page = Number(pageS) || 1
   const pageSize = 50
   const data = useQuery({
@@ -42,7 +42,9 @@ export function Videos() {
   })()
 
   const sortable = (id: Col, label: string, extra: { right?: boolean; title?: string; firstDesc?: boolean } = {}) => (
-    <SortHeader key={id} label={label} field={id} sort={sort} desc={desc} onSort={onSort} thProps={columns.headerProps(id)} {...extra} />
+    <SortHeader key={id} label={label} field={id} sort={sort} desc={desc} onSort={onSort} thProps={columns.headerProps(id)} {...extra}>
+      {columns.resizer(id)}
+    </SortHeader>
   )
   const head: Record<Col, ReactNode> = {
     video: sortable('video', 'Video', { firstDesc: false, title: 'Sort by title' }),
@@ -51,7 +53,7 @@ export function Videos() {
     first: sortable('first', 'First watched'),
     last: sortable('last', 'Last watched'),
     years: (
-      <th key="years" {...columns.headerProps('years')} tabIndex={0} title={years.length ? `${years[0]} to ${years[years.length - 1]}` : undefined}>Per year</th>
+      <th key="years" {...columns.headerProps('years')} tabIndex={0} title={years.length ? `${years[0]} to ${years[years.length - 1]}` : undefined}>Per year{columns.resizer('years')}</th>
     ),
   }
   const cell = (id: Col, v: VideoRow): ReactNode => {
@@ -94,7 +96,7 @@ export function Videos() {
           </div>
           <span className="spacer" />
           {data.isFetching && <span className="muted" style={{ fontSize: 12 }}>Updating</span>}
-          {columns.customized && <button className="btn ghost small" onClick={columns.reset} title="Columns can be dragged by their headers">Reset columns</button>}
+          {columns.customized && <button className="btn ghost small" onClick={columns.reset} title="Restore the default column order and widths">Reset columns</button>}
         </div>
         {data.error && <div style={{ padding: 16 }}><ErrorBox error={data.error} /></div>}
         {!data.data && !data.error && <LoadingRows />}
@@ -102,7 +104,7 @@ export function Videos() {
         {data.data && data.data.rows.length > 0 && (
           <div className={data.isPlaceholderData ? 'stale' : undefined}>
             <div className="table-wrap">
-              <table className="data">
+              <table {...columns.tableProps('data')}>
                 <thead><tr>{columns.order.map((id) => head[id])}</tr></thead>
                 <tbody>
                   {data.data.rows.map((v) => <tr key={v.video_id}>{columns.order.map((id) => cell(id, v))}</tr>)}

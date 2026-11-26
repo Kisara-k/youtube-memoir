@@ -1,30 +1,59 @@
-import { useEffect, useState, type DragEvent, type KeyboardEvent, type ThHTMLAttributes } from 'react'
+import { createElement, useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type TableHTMLAttributes, type ThHTMLAttributes } from 'react'
+
+const MIN_WIDTH = 56
+const KEY_STEP = 16
+
+function load<V>(key: string, fallback: V): V {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as V) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function save(key: string, value: unknown, keep: boolean) {
+  try {
+    if (keep) localStorage.setItem(key, JSON.stringify(value))
+    else localStorage.removeItem(key)
+  } catch { /* storage unavailable: the layout lasts for this page only */ }
+}
 
 /**
- * User-arranged table columns: drag a header onto another, or press Alt+Left / Alt+Right on a
- * focused header. The order is kept in this browser under `memoir-columns-<table>`.
+ * User-arranged table columns, kept in this browser.
+ * - Order (`memoir-columns-<table>`): drag a header onto another, or Alt+Left / Alt+Right on a
+ *   focused header.
+ * - Widths (`memoir-colwidths-<table>`): drag the right edge of a header, or Alt+Shift+Left /
+ *   Alt+Shift+Right. Until a column is resized the table fills its card; the first resize fixes
+ *   every column at its current width, so only the dragged edge moves (the table may then scroll
+ *   sideways or end short of the card's edge).
  */
-export function useColumnOrder<T extends string>(table: string, defaults: readonly T[]) {
-  const key = `memoir-columns-${table}`
+export function useColumnLayout<T extends string>(table: string, defaults: readonly T[]) {
+  const orderKey = `memoir-columns-${table}`
+  const widthKey = `memoir-colwidths-${table}`
   const [order, setOrder] = useState<T[]>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key) || '[]') as string[]
-      const known = saved.filter((id): id is T => defaults.includes(id as T))
-      return [...known, ...defaults.filter((id) => !known.includes(id))]
-    } catch {
-      return [...defaults]
-    }
+    const saved = load<string[]>(orderKey, [])
+    const known = Array.isArray(saved) ? saved.filter((id): id is T => defaults.includes(id as T)) : []
+    return [...known, ...defaults.filter((id) => !known.includes(id))]
   })
-  const customized = order.some((id, i) => id !== defaults[i])
-  useEffect(() => {
-    try {
-      if (customized) localStorage.setItem(key, JSON.stringify(order))
-      else localStorage.removeItem(key)
-    } catch { /* storage unavailable: the order lasts for this page only */ }
-  }, [key, order, customized])
+  const [widths, setWidths] = useState<Partial<Record<T, number>> | null>(() => {
+    const saved = load<Record<string, unknown> | null>(widthKey, null)
+    if (!saved || typeof saved !== 'object') return null
+    const out: Partial<Record<T, number>> = {}
+    for (const id of defaults) {
+      const w = saved[id]
+      if (typeof w === 'number' && Number.isFinite(w)) out[id] = Math.max(MIN_WIDTH, Math.round(w))
+    }
+    return Object.keys(out).length ? out : null
+  })
+  const reordered = order.some((id, i) => id !== defaults[i])
+  useEffect(() => save(orderKey, order, reordered), [orderKey, order, reordered])
+  useEffect(() => save(widthKey, widths, widths !== null), [widthKey, widths])
 
   const [dragging, setDragging] = useState<T | null>(null)
   const [drop, setDrop] = useState<{ id: T; after: boolean } | null>(null)
+  const [resizing, setResizing] = useState<T | null>(null)
+  const resize = useRef<{ id: T; startX: number; startW: number } | null>(null)
 
   const move = (id: T, target: T, after: boolean) => {
     if (id === target) return
@@ -39,11 +68,29 @@ export function useColumnOrder<T extends string>(table: string, defaults: readon
     return e.clientX > r.left + r.width / 2
   }
 
-  const headerProps = (id: T): ThHTMLAttributes<HTMLTableCellElement> => ({
-    draggable: true,
-    'aria-keyshortcuts': 'Alt+ArrowLeft Alt+ArrowRight',
+  /** Current widths, measuring the rendered headers the first time so nothing jumps. */
+  const current = (row: Element | null): Partial<Record<T, number>> => {
+    if (widths) return widths
+    const out: Partial<Record<T, number>> = {}
+    row?.querySelectorAll<HTMLElement>('th[data-col]').forEach((th) => {
+      // Round up: a header sized to its text would otherwise lose a fraction and show an ellipsis.
+      out[th.dataset.col as T] = Math.ceil(th.getBoundingClientRect().width)
+    })
+    return out
+  }
+  const setWidth = (base: Partial<Record<T, number>>, id: T, w: number) =>
+    setWidths({ ...base, [id]: Math.max(MIN_WIDTH, Math.round(w)) })
+
+  const headerProps = (id: T): ThHTMLAttributes<HTMLTableCellElement> & { 'data-col': string } => ({
+    'data-col': id,
+    draggable: resizing === null,
+    'aria-keyshortcuts': 'Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight',
+    style: widths ? { width: widths[id] ?? 120 } : undefined,
     className: ['col-move', dragging === id ? 'dragging' : '', drop?.id === id ? (drop.after ? 'drop-after' : 'drop-before') : ''].join(' ').trim(),
-    onDragStart: (e) => { setDragging(id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id) },
+    onDragStart: (e) => {
+      if (resize.current) { e.preventDefault(); return }
+      setDragging(id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id)
+    },
     onDragOver: (e) => {
       if (!dragging || dragging === id) return
       e.preventDefault()
@@ -56,6 +103,11 @@ export function useColumnOrder<T extends string>(table: string, defaults: readon
     onKeyDown: (e: KeyboardEvent<HTMLTableCellElement>) => {
       if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
       e.preventDefault()
+      if (e.shiftKey) {
+        const base = current(e.currentTarget.parentElement)
+        setWidth(base, id, (base[id] ?? 120) + (e.key === 'ArrowRight' ? KEY_STEP : -KEY_STEP))
+        return
+      }
       const i = order.indexOf(id)
       const j = e.key === 'ArrowLeft' ? i - 1 : i + 1
       if (j < 0 || j >= order.length) return
@@ -66,5 +118,46 @@ export function useColumnOrder<T extends string>(table: string, defaults: readon
     },
   })
 
-  return { order, headerProps, customized, reset: () => setOrder([...defaults]) }
+  /** The drag handle on a header's right edge. Pointer only; the keyboard uses Alt+Shift+arrows. */
+  const resizer = (id: T): ReactNode => createElement('span', {
+    className: ['col-resize', resizing === id ? 'active' : ''].join(' ').trim(),
+    'aria-hidden': true,
+    onPointerDown: (e: PointerEvent<HTMLSpanElement>) => {
+      if (e.button !== 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      const th = e.currentTarget.parentElement
+      const base = current(th?.parentElement ?? null)
+      if (!widths) setWidths(base)
+      resize.current = { id, startX: e.clientX, startW: base[id] ?? th?.getBoundingClientRect().width ?? 120 }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      setResizing(id)
+    },
+    onPointerMove: (e: PointerEvent<HTMLSpanElement>) => {
+      const r = resize.current
+      if (!r) return
+      const w = Math.max(MIN_WIDTH, Math.round(r.startW + e.clientX - r.startX))
+      setWidths((ws) => (ws && ws[r.id] === w ? ws : { ...ws, [r.id]: w }))
+    },
+    onPointerUp: () => { resize.current = null; setResizing(null) },
+    onPointerCancel: () => { resize.current = null; setResizing(null) },
+    // A click on the handle must not reach the sort button underneath.
+    onClick: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+  })
+
+  const tableProps = (className: string): TableHTMLAttributes<HTMLTableElement> => {
+    if (!widths) return { className }
+    const total = order.reduce((sum, id) => sum + (widths[id] ?? 120), 0)
+    const style: CSSProperties = { width: total }
+    return { className: [className, 'sized', resizing ? 'resizing' : ''].join(' ').trim(), style }
+  }
+
+  return {
+    order,
+    headerProps,
+    resizer,
+    tableProps,
+    customized: reordered || widths !== null,
+    reset: () => { setOrder([...defaults]); setWidths(null) },
+  }
 }
