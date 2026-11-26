@@ -1,6 +1,8 @@
 # Documentation map
 
-Each fact lives in exactly one document. Link to it instead of copying it.
+Each fact lives in exactly one document. Link to it instead of copying it. One deliberate exception:
+the root [README.md](../README.md) repeats the prerequisites and the install and run commands from
+`AGENTS.md`, so a person can start the project from it. It holds no status or other changing facts.
 
 | Document | Holds | Update when |
 |---|---|---|

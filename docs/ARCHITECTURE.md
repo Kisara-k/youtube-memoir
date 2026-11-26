@@ -4,7 +4,8 @@ How the system is, or is planned to be, built. States the current outcome only: 
 alternatives belong in [history/](history/README.md), required behavior in [SPEC.md](SPEC.md), upcoming
 work in [PLAN.md](PLAN.md).
 
-Status: implemented (milestone M1); live YouTube checks of the catalog are pending (PLAN M2)
+Status: implemented <!-- proposed | implemented | partly implemented; PLAN.md says which parts -->
+
 
 ## Context and scope
 A single-user application on the user's Windows PC. Inside: importing Takeout archives, the activity

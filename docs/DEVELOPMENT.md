@@ -13,8 +13,9 @@ Exact commands live in one place, the Commands list in [../AGENTS.md](../AGENTS.
   checks) and exits non-zero on failure. People, agents and CI run the same command. Where checks can
   be scoped (a package, a test path, changed files), document how, so a commit can run the checks that
   apply to its change.
-- List a command only after it has run successfully. When tooling changes, update the command and
-  note the result in [HANDOFF.md](HANDOFF.md). Mark anything not yet run as unverified.
+- List a command only after it has run successfully. When tooling changes, update the command (in
+  `AGENTS.md`, and in the README quick start for prerequisites, install and run) and note the result
+  in [HANDOFF.md](HANDOFF.md). Mark anything not yet run as unverified.
 - Each acceptance criterion in [SPEC.md](SPEC.md) names its own check; the Verify command or the
   stated manual steps must cover it.
 - Framework-specific commands and specialized scripts are chosen when the project is initialized.
