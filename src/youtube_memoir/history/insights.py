@@ -344,7 +344,7 @@ def activity_list(conn: sqlite3.Connection, f: Filters, kind: str, page: int = 1
         SELECT e.id, e.account_id, e.kind, e.item_key, e.time_s, e.time_ms, e.video_id, e.title,
                e.channel_id, e.channel_name, e.platform, e.is_ad, e.multiplicity,
                (SELECT title FROM cat.video_current c WHERE c.video_id = e.video_id) AS current_title
-        FROM events e WHERE {where} ORDER BY e.time_s DESC LIMIT ? OFFSET ?""",
+        FROM events e WHERE {where} ORDER BY e.time_s DESC, e.id DESC LIMIT ? OFFSET ?""",
                  params + [page_size, (max(page, 1) - 1) * page_size])
     return {"total": total, "page": page, "page_size": page_size, "rows": rows}
 

@@ -5,6 +5,7 @@ import type { Platform } from '../api/types'
 import { setAppearance, useResolvedTheme } from '../lib/appearance'
 import { accountSelection, useFilters, useFilterSearch } from '../state/filters'
 import { useAccounts, useJobs, useStatus } from '../state/queries'
+import { DateField } from './DateField'
 
 /** A running download's percentage, visible from every page. */
 function DownloadBadge() {
@@ -115,15 +116,6 @@ export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
           </button>
         ))}
       </div>
-      <div className="group" role="group" aria-label="Period">
-        <span className="label">Period</span>
-        <div className="seg">
-          {PRESETS.map((p) => <button key={p.label} aria-pressed={presetActive(p.days)} onClick={() => applyPreset(p.days)}>{p.label}</button>)}
-        </div>
-        <input className="input date" type="date" aria-label="From" value={filters.start ?? ''} onChange={(e) => update({ start: e.target.value || null })} />
-        <span className="muted" aria-hidden="true">to</span>
-        <input className="input date" type="date" aria-label="To" value={filters.end ?? ''} onChange={(e) => update({ end: e.target.value || null })} />
-      </div>
       {showPlatform && (
         <div className="group" role="group" aria-label="Platform">
           <div className="seg">
@@ -135,6 +127,17 @@ export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
           </div>
         </div>
       )}
+      <div className="group" role="group" aria-label="Period">
+        <span className="label">Period</span>
+        <div className="seg">
+          {PRESETS.map((p) => <button key={p.label} aria-pressed={presetActive(p.days)} onClick={() => applyPreset(p.days)}>{p.label}</button>)}
+        </div>
+        <span className="date-range">
+          <DateField label="From" value={filters.start ?? ''} onChange={(day) => update({ start: day || null })} />
+          <span className="muted" aria-hidden="true">to</span>
+          <DateField label="To" value={filters.end ?? ''} onChange={(day) => update({ end: day || null })} />
+        </span>
+      </div>
       <label className="check"><input type="checkbox" checked={filters.ads} onChange={(e) => update({ ads: e.target.checked })} />Include ads</label>
     </div>
   )

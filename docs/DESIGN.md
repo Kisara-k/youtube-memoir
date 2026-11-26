@@ -9,17 +9,17 @@ dark and light themes. Tokens live in
 ## Layout
 - Left sidebar 216 px (navigation grouped: Insights, Library, Archive), content area max 1440 px with
   24 px page padding; a sticky filter bar at the top of insight pages: account chips on a row of their
-  own (height reserved before they load), then period, platform and ads.
+  own (height reserved before they load), then platform, period and ads. Date fields show `YYYY-MM-DD`.
 - Regions are separated by surface shade and spacing: cards on the page plane, 12 px gaps, no outlines.
 - Overview: up to 1520 px of content width. The KPI and activity card sits above the lists and the
   weekday-by-hour pattern. The two-column grid gives Videos and Accounts the larger tracks, then
   stacks at narrow desktop widths. List cards show ten 42 px rows with 2 px gaps and fixed headings.
   Ranked lists fetch 25 more rows near the end. The Accounts card uses the same inline metadata,
   right-aligned count and full-height proportional watch fill as the other ranked lists.
-  Scrollbars use a thin thumb on a transparent track, with no arrow buttons in Chromium.
+  Scrollbars use a thin thumb on a transparent track, with no arrow buttons in Chromium. Ranked
+  fills and headings end before the scrollbar gutter.
 - Account rows use a dedicated grip with a raised, accent-outlined drag state. The current color
-  swatch opens a compact panel of named colors, a check on the current color, a Custom color
-  picker and move buttons.
+  swatch opens circular presets and saved colors, a selection ring, a plus button and move buttons.
   The same row controls appear in Settings.
 
 ## Stable layout
@@ -28,13 +28,14 @@ dark and light themes. Tokens live in
   charts reserve their plot height and legend row; the heatmap grid is drawn in every state.
 - After a filter change the previous result stays, dimmed (`.stale`), until the new one arrives.
   Detail pages keep the same item's data the same way, never another item's.
-- Lists of unknown length (tables) may grow downward as they load.
+- Library tables append rows inside a bounded scroll region with a sticky header. Account rename
+  holds its row and column sizes through editing, errors and saving.
 - Table rows have one height whatever their content: marks (Music, availability, title changed) sit
   inline at the end of the second line as 16 px badges, never on a line of their own.
 
 ## Tables
 - Headers sort on click (numbers and dates descending first, text ascending first).
-- Video table columns move by dragging a header (a 2 px accent bar shows where it lands) or with
+- Library result columns move by dragging a header (a 2 px accent bar shows where it lands) or with
   Alt+Left / Alt+Right on a focused header. No handles or menus; a ghost "Reset columns" button
   appears in the toolbar only while the order or widths differ from the default.
 - Columns resize by dragging a header's right edge (a 7 px hit area; a short hairline at rest, a full
@@ -63,8 +64,8 @@ Customization (Settings): theme mode (match system, light, dark); nine accent pr
 indigo, blue, teal, green, orange, rose, violet, slate), each with a dark and a light `--accent` that carries
 white text at 4.5:1 or more and an `--accent-text` for text and focus rings; surface tones neutral
 (default, the table above), cool and warm, each a full set of plane, card, raised, bar, hairline and
-input colors. The Custom controls open a saturation and hue picker with an editable hex value,
-preview and Apply action. Custom accents derive separate button and text colors. Custom surfaces
+input colors. A matching round control opens the saved palette. The plus slot opens a saturation and
+hue picker with a hex value, preview and Add color action. Custom accents derive separate button and text colors. Custom surfaces
 use the selected hue as a tint, with fixed lightness levels for the theme's planes and controls.
 Hover shades are derived with `color-mix`.
 

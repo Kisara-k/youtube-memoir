@@ -1,8 +1,8 @@
 ﻿---
 updated: 2026-11-26
 branch: main
-commit: 'HEAD^{/^Restore ranked account rows and add custom appearance colors}'
-history: [2026-11-26-custom-appearance-colors, 2026-11-26-overview-account-controls, 2026-11-26-resizable-columns, 2026-11-26-full-dataset-performance]
+commit: 'HEAD^{/^Unify library tables and compact color controls}'
+history: [2026-11-26-library-tables-and-compact-controls, 2026-11-26-custom-appearance-colors, 2026-11-26-resizable-columns, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -26,6 +26,7 @@ change when the picture changes) and whatever the owner asks next.
 ## State
 - [verified] `pwsh -NoProfile -File scripts/verify.ps1` passes (ruff, 56 tests, frontend lint, type check, build).
 - [verified] AC22 and AC23 passed in Edge with a synthetic library. See the [custom colors record](history/records/2026-11-26-custom-appearance-colors.md) for browser checks.
+- [verified] AC25 passed in Edge with the synthetic multi-page library. See the [shared tables record](history/records/2026-11-26-library-tables-and-compact-controls.md).
 - [verified] AC18 to AC21 (music per video, account toggles, preferences, stable layout): tests,
   browser checks on the test library (port 8766), music query timings on the full library (read-only).
 - [unverified] The owner's own server on port 8765 still runs the previous backend code until restarted.
@@ -55,11 +56,10 @@ change when the picture changes) and whatever the owner asks next.
 ## Working tree
 - Branch `main`. `.library/` is the git-ignored test library (subset, with details and some images).
   The default library has one video's details and images from the validation run.
-- `Youtube Data.zip` was already untracked and stays outside this commit.
 
 ## Next steps
-1. Restart any running Memoir server, then reload the tab. The frontend is built and custom account
-   colors require the updated settings validator in the backend.
+1. Restart any running Memoir server, then reload the tab to pick up the new frontend and the
+   stable search activity ordering.
 2. I1 when the owner asks (approach in PLAN.md).
 
 ## Blockers and open questions
@@ -70,7 +70,7 @@ change when the picture changes) and whatever the owner asks next.
 
 ## Run and verify
 Commands are listed under Commands in [../AGENTS.md](../AGENTS.md); they are not repeated here.
-Last verification run: `pwsh -NoProfile -File scripts/verify.ps1`, all checks passed (2026-11-26, `68e5ca2`).
+Last verification run: `pwsh -NoProfile -File scripts/verify.ps1`, all checks passed on the work in this commit (2026-11-26).
 
 ## Gotchas
 - The server loads code at start: restart it after backend changes.

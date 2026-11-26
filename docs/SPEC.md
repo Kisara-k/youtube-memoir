@@ -74,6 +74,7 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 | R24 | P2 | Accent, surface tint and account tags must each support custom colors from a visual picker and hex input, alongside the existing presets. | S1 |
 | R24 | P2 | The user must be able to rearrange the columns of the video table; the arrangement persists across visits. | S2 |
 | R25 | P2 | The user must be able to resize the columns of the video table; the widths persist across visits and can be reset with the order. | S2 |
+| R26 | P2 | Library result tables must load further results when nearing the end and support column order and widths per view. Added custom swatches must remain available across account and appearance pickers after reload. Period filters must display and accept year-month-day dates. | S1, S2 |
 
 ## Non-functional requirements
 | Id | Requirement | Measure |
@@ -125,6 +126,7 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 - [x] AC22 (R7): Given the video table, when each column header (Video, Watches, Accounts, First watched, Last watched) is clicked and clicked again, then rows sort by that column descending and ascending (Video alphabetically, ignoring case, ascending first). Check: `uv run pytest tests/test_api.py -k sorts`, browser check of header clicks.
 - [x] AC23 (R24): Given the video table, when a header is dragged onto another or moved with Alt+Left or Alt+Right, then the column and its cells move there, the order survives a reload, and Reset columns restores the default. Check: browser check.
 - [x] AC24 (R25): Given the video table, when a header's right edge is dragged or Alt+Shift+Left or Alt+Shift+Right is pressed on a header, then only that column changes width (no sort is triggered and the other columns keep theirs), the widths survive a reload, and Reset columns restores the default widths with the order. Check: browser check.
+- [x] AC25 (R22, R26): In Edge, scrollbars clear row fills. Opening an account rename keeps the row and column geometry stable. Two added colors survive reload and can be selected in Overview, Settings account colors and the accent picker. Platform precedes period and typed dates use year-month-day. Scrolling each library result view appends rows, and changing filters loads a new result set. Column move, resize and reset work independently in each view. Check: browser at 1024 and 1600 px with a multi-page library.
 
 ## Open questions
 - Resolved 2026-11-26 (live check): oEmbed answers 403 for private videos and 404 for all other unavailable ones (deleted and terminated are not distinguishable); the deprecated banner field still returns a URL for most channels. See history record 2026-11-26-m2-live-checks.

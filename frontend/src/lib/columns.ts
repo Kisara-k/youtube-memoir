@@ -33,7 +33,7 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
   const widthKey = `memoir-colwidths-${table}`
   const [order, setOrder] = useState<T[]>(() => {
     const saved = load<string[]>(orderKey, [])
-    const known = Array.isArray(saved) ? saved.filter((id): id is T => defaults.includes(id as T)) : []
+    const known = Array.isArray(saved) ? [...new Set(saved.filter((id): id is T => defaults.includes(id as T)))] : []
     return [...known, ...defaults.filter((id) => !known.includes(id))]
   })
   const [widths, setWidths] = useState<Partial<Record<T, number>> | null>(() => {
@@ -113,8 +113,8 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
       if (j < 0 || j >= order.length) return
       move(id, order[j], e.key === 'ArrowRight')
       // Keep focus on the moved header's button once it re-renders in its new place.
-      const button = e.currentTarget.querySelector('button')
-      requestAnimationFrame(() => button?.focus())
+      const control = e.currentTarget.querySelector('button') ?? e.currentTarget
+      requestAnimationFrame(() => control.focus({ preventScroll: true }))
     },
   })
 

@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type { RuleNode } from '../api/types'
 import { useAccounts } from '../state/queries'
+import { DateField } from './DateField'
 
 export type Target = 'videos' | 'channels'
 
@@ -57,9 +58,9 @@ function Predicate({ node, target, onChange }: { node: Record<string, unknown> &
       )}
       {(node.type === 'watched_between' || node.type === 'first_watched_between') && (
         <>
-          <input className="input date" type="date" aria-label="From" value={String(node.from ?? '')} onChange={(e) => set({ from: e.target.value })} />
+          <DateField label="From" value={String(node.from ?? '')} onChange={(day) => set({ from: day })} />
           <span className="muted">to</span>
-          <input className="input date" type="date" aria-label="To" value={String(node.to ?? '')} onChange={(e) => set({ to: e.target.value })} />
+          <DateField label="To" value={String(node.to ?? '')} onChange={(day) => set({ to: day })} />
         </>
       )}
       {node.type === 'account' && accounts.map((a) => {

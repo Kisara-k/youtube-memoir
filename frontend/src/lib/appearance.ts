@@ -14,6 +14,7 @@ export interface Appearance {
   mode: Mode
   accent: Accent | HexColor
   surface: Surface | HexColor
+  palette: HexColor[]
 }
 
 /** Presets; `swatch` previews each one (the dark-mode --accent from tokens.css). */
@@ -27,7 +28,7 @@ export const ACCENTS: { value: Accent; label: string; swatch: string }[] = [
 export const SURFACES: { value: Surface; label: string }[] = [
   { value: 'neutral', label: 'Neutral' }, { value: 'cool', label: 'Cool' }, { value: 'warm', label: 'Warm' },
 ]
-export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', accent: 'tempo', surface: 'neutral' }
+export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', accent: 'tempo', surface: 'neutral', palette: [] }
 
 const KEY = 'memoir-appearance'
 const LEGACY_KEY = 'memoir-theme'
@@ -41,6 +42,7 @@ function load(): Appearance {
       mode: (['system', 'dark', 'light'] as Mode[]).includes(a.mode) ? a.mode : 'system',
       accent: isHexColor(a.accent) || ACCENTS.some((x) => x.value === a.accent) ? a.accent : DEFAULT_APPEARANCE.accent,
       surface: isHexColor(a.surface) || SURFACES.some((x) => x.value === a.surface) ? a.surface : DEFAULT_APPEARANCE.surface,
+      palette: Array.isArray(a.palette) ? [...new Set(a.palette.filter(isHexColor).map((hex) => hex.toLowerCase() as HexColor))] : [],
     }
   } catch {
     return DEFAULT_APPEARANCE
@@ -82,6 +84,10 @@ export function setAppearance(next: Partial<Appearance>) {
   } catch { /* storage unavailable: the choice lasts for this page only */ }
   apply()
   listeners.forEach((l) => l())
+}
+
+export function rememberColor(color: HexColor) {
+  if (!current.palette.includes(color)) setAppearance({ palette: [...current.palette, color] })
 }
 
 function subscribe(l: () => void) {

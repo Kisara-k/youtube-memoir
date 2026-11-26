@@ -1,56 +1,39 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { FileInput } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api, qs } from '../api/client'
-import type { ChannelRow, Filters, HeatCell, Overview as OverviewData, Page, SearchRow, SeriesPoint, VideoRow } from '../api/types'
+import type { ChannelRow, HeatCell, Overview as OverviewData, SearchRow, SeriesPoint, VideoRow } from '../api/types'
 import { AccountsCard } from '../components/AccountsCard'
 import { ActivityChart, Heatmap, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
+import { ScrollMore } from '../components/ScrollMore'
 import { Avatar, Empty, ErrorBox, Ph, Skeleton, Thumb } from '../components/ui'
 import { blobUrl, fmtDay, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch } from '../state/filters'
+import { usePagedRows, useScrollBox, type Paging } from '../state/paging'
 import { useStatus } from '../state/queries'
 
 type Metric = 'watch' | 'search'
 
 const RANK_PAGE = 25
 
-/** A ranked list loaded page by page as it scrolls (videos, channels or search terms). */
-function useRanked<T>(key: string, path: string, filters: Filters) {
-  return useInfiniteQuery({
-    queryKey: [key, filters],
-    queryFn: ({ pageParam }) => api.get<Page<T>>(`${path}${qs(filters, { page: pageParam, page_size: RANK_PAGE })}`),
-    initialPageParam: 1,
-    getNextPageParam: (last) => (last.page * last.page_size < last.total ? last.page + 1 : undefined),
-    placeholderData: keepPreviousData,
-  })
-}
-
 /**
  * Fixed-height list that scrolls inside its card (header row stays put) and asks for the next page
  * shortly before the end. Loading, empty and updating states keep the same height.
  */
-function RankList({ label, head, value, rows, stale, more, onMore, resetKey, emptyText, children }: {
-  label: string; head: string; value: string; rows: number | undefined; stale?: boolean; more?: boolean
-  onMore?: () => void; resetKey: string; emptyText: string; children: ReactNode
+function RankList({ label, head, value, paging, emptyText, children }: {
+  label: string; head: string; value: string; paging: Paging<unknown>; emptyText: string; children: ReactNode
 }) {
-  const box = useRef<HTMLDivElement>(null)
-  const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { box.current?.scrollTo({ top: 0 }) }, [resetKey])
-  useEffect(() => {
-    if (!more || !onMore || !end.current) return
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) onMore() }, { root: box.current, rootMargin: '0px 0px 240px 0px' })
-    io.observe(end.current)
-    return () => io.disconnect()
-  }, [more, onMore])
+  const box = useScrollBox(paging.resetKey, paging.isPlaceholderData)
   return (
-    <div className={`rank rank-scroll${stale ? ' stale' : ''}`} ref={box} tabIndex={0} role="region" aria-label={label} aria-busy={rows === undefined || stale}>
+    <div className={`rank rank-scroll${paging.isPlaceholderData ? ' stale' : ''}`} ref={box} tabIndex={0} role="region" aria-label={label} aria-busy={paging.isPending || paging.isPlaceholderData}>
       <div className="rank-head"><span>{head}</span><span>{value}</span></div>
-      {rows === undefined && Array.from({ length: 10 }, (_, i) => <div key={i} className="rank-row"><Skeleton height={18} /></div>)}
+      {paging.isPending && Array.from({ length: 10 }, (_, i) => <div key={i} className="rank-row"><Skeleton height={18} /></div>)}
       {children}
-      {rows === 0 && <div className="rank-empty muted">{emptyText}</div>}
-      {more && <div ref={end} className="rank-more muted">Loading more</div>}
+      {paging.rows?.length === 0 && <div className="rank-empty muted">{emptyText}</div>}
+      {paging.error && !paging.isFetchNextPageError && <ErrorBox error={paging.error} />}
+      <ScrollMore paging={paging} box={box} />
     </div>
   )
 }
@@ -71,16 +54,12 @@ export function Overview() {
   })
   const heat = useQuery({ queryKey: ['heatmap', filters, metric], queryFn: () => api.get<HeatCell[]>(`/api/heatmap${qs(filters, { kind: metric })}`), ...keep })
   // Top lists load in parallel with the totals (each request runs on its own connection).
-  const topVideos = useRanked<VideoRow>('top-videos', '/api/videos', filters)
-  const topChannels = useRanked<ChannelRow>('top-channels', '/api/channels', filters)
-  const topSearches = useRanked<SearchRow>('top-searches', '/api/searches', filters)
-  const tv = topVideos.data?.pages.flatMap((p) => p.rows)
-  const tc = topChannels.data?.pages.flatMap((p) => p.rows)
-  const ts = topSearches.data?.pages.flatMap((p) => p.rows)
-  const resetKey = JSON.stringify(filters)
-  const nextPage = (q: { isFetchingNextPage: boolean; isPlaceholderData: boolean; hasNextPage: boolean; fetchNextPage: () => unknown }) => () => {
-    if (q.hasNextPage && !q.isFetchingNextPage && !q.isPlaceholderData) q.fetchNextPage()
-  }
+  const topVideos = usePagedRows<VideoRow>('/api/videos', filters, {}, RANK_PAGE)
+  const topChannels = usePagedRows<ChannelRow>('/api/channels', filters, {}, RANK_PAGE)
+  const topSearches = usePagedRows<SearchRow>('/api/searches', filters, {}, RANK_PAGE)
+  const tv = topVideos.rows
+  const tc = topChannels.rows
+  const ts = topSearches.rows
 
   if (status.data && status.data.accounts === 0) {
     return (
@@ -145,8 +124,7 @@ export function Overview() {
       <div className="overview-lists">
         <section className="card" aria-label="Top videos">
           <div className="card-head"><h2>Most watched videos</h2><Link className="hint" to={`/videos${search}`}>All videos</Link></div>
-          <RankList label="Most watched videos" head="Video" value="Watches" rows={tv?.length} stale={topVideos.isPlaceholderData}
-            more={topVideos.hasNextPage} onMore={nextPage(topVideos)} resetKey={resetKey} emptyText="No watches in this selection.">
+          <RankList label="Most watched videos" head="Video" value="Watches" paging={topVideos} emptyText="No watches in this selection.">
             {tv?.map((v) => (
               <Link key={v.video_id} to={`/videos/${v.video_id}${search}`} className="rank-row">
                 <span className="fill" style={{ width: `${(v.watches / tv[0].watches) * 100}%` }} />
@@ -159,8 +137,7 @@ export function Overview() {
         </section>
         <section className="card" aria-label="Top channels">
           <div className="card-head"><h2>Most watched channels</h2><Link className="hint" to={`/channels${search}`}>All channels</Link></div>
-          <RankList label="Most watched channels" head="Channel" value="Watches" rows={tc?.length} stale={topChannels.isPlaceholderData}
-            more={topChannels.hasNextPage} onMore={nextPage(topChannels)} resetKey={resetKey} emptyText="No channel information in this selection.">
+          <RankList label="Most watched channels" head="Channel" value="Watches" paging={topChannels} emptyText="No channel information in this selection.">
             {tc?.map((c) => (
               <Link key={c.channel_id} to={`/channels/${c.channel_id}${search}`} className="rank-row">
                 <span className="fill" style={{ width: `${(c.watches / tc[0].watches) * 100}%` }} />
@@ -174,8 +151,7 @@ export function Overview() {
         </section>
         <section className="card" aria-label="Top searches">
           <div className="card-head"><h2>Top searches</h2><Link className="hint" to={`/searches${search}`}>All searches</Link></div>
-          <RankList label="Top searches" head="Search term" value="Times" rows={ts?.length} stale={topSearches.isPlaceholderData}
-            more={topSearches.hasNextPage} onMore={nextPage(topSearches)} resetKey={resetKey} emptyText="No searches in this selection.">
+          <RankList label="Top searches" head="Search term" value="Times" paging={topSearches} emptyText="No searches in this selection.">
             {ts?.map((s) => (
               <Link key={s.term} to={`/searches?q=${encodeURIComponent(s.term)}`} className="rank-row">
                 <span className="fill" style={{ width: `${(s.count / ts[0].count) * 100}%` }} />

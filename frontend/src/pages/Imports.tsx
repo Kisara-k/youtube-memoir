@@ -62,28 +62,37 @@ function AccountRow({ id, label, imports, watches, searches, first, last }: { id
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(label)
+  const editButton = useRef<HTMLButtonElement>(null)
+  const close = () => {
+    setEditing(false)
+    requestAnimationFrame(() => editButton.current?.focus({ preventScroll: true }))
+  }
   const rename = useMutation({
-    mutationFn: () => api.patch(`/api/accounts/${id}`, { label: value }),
-    onSuccess: () => { setEditing(false); qc.invalidateQueries() },
+    mutationFn: () => api.patch(`/api/accounts/${id}`, { label: value.trim() }),
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ['accounts'] }); close() },
   })
+  const canSave = value.trim() !== '' && value.trim() !== label && !rename.isPending
   return (
     <tr>
-      <td>
+      <td><div className="account-rename">
+        <AccountDot id={id} />
         {editing ? (
-          <form className="row" onSubmit={(e) => { e.preventDefault(); rename.mutate() }}>
-            <input className="input" style={{ width: 180 }} value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label="Account name"
-              onKeyDown={(e) => { if (e.key === 'Escape') { setEditing(false); setValue(label) } }} />
-            <button className="btn small primary" type="submit" aria-label="Save name"><Check /></button>
-            <button className="btn small ghost" type="button" onClick={() => { setEditing(false); setValue(label) }} aria-label="Cancel"><X /></button>
-            {rename.error && <span className="badge danger">{(rename.error as Error).message}</span>}
+          <form className="rename-form" onSubmit={(e) => { e.preventDefault(); if (canSave) rename.mutate() }}
+            onKeyDown={(e) => { if (e.key === 'Escape' && !rename.isPending) close() }}>
+            <input className="input" value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label="Account name"
+              maxLength={80} disabled={rename.isPending} aria-invalid={!!rename.error} />
+            <button className="btn icon primary" type="submit" aria-label="Save name" disabled={!canSave}><Check /></button>
+            <button className="btn ghost icon" type="button" onClick={close} aria-label="Cancel" disabled={rename.isPending}><X /></button>
+            {rename.error && <span className="field-error" role="alert">{rename.error.message}</span>}
           </form>
         ) : (
-          <span className="row" style={{ gap: 8 }}>
-            <AccountDot id={id} /><b>{label}</b>
-            <button className="btn small ghost icon" onClick={() => setEditing(true)} aria-label={`Rename ${label}`}><Pencil /></button>
-          </span>
+          <>
+            <b title={label}>{label}</b>
+            <button ref={editButton} className="btn ghost icon" onClick={() => { setValue(label); rename.reset(); setEditing(true) }}
+              aria-label={`Rename ${label}`}><Pencil /></button>
+          </>
         )}
-      </td>
+      </div></td>
       <td className="r num">{imports}</td>
       <td className="r num">{fmtNumber(watches)}</td>
       <td className="r num">{fmtNumber(searches)}</td>
@@ -172,7 +181,8 @@ export function Imports() {
         <div className="card-head" style={{ padding: '16px 16px 0' }}><h2>Accounts</h2></div>
         {isLoading ? <LoadingRows rows={3} /> : (
           <div className="table-wrap">
-            <table className="data">
+            <table className="data imports-accounts">
+              <colgroup><col span={1} /><col span={3} className="count-column" /><col /></colgroup>
               <thead><tr><th>Account</th><th className="r">Imports</th><th className="r">Watches</th><th className="r">Searches</th><th>Activity</th></tr></thead>
               <tbody>
                 {accounts.map((a) => <AccountRow key={a.id} id={a.id} label={a.label} imports={a.imports} watches={a.watches} searches={a.searches} first={a.first_day} last={a.last_day} />)}

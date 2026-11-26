@@ -1,91 +1,48 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Pin, PinOff, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ExternalLink, Pin, PinOff } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { api, qs } from '../api/client'
-import type { ChannelDetail as Detail, ChannelRow, Page } from '../api/types'
+import type { ChannelDetail as Detail, ChannelRow } from '../api/types'
 import { ActivityChart } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
-import { Availability, Avatar, Changed, Empty, ErrorBox, LoadingRows, Pager, Ph, SortHeader, Thumb } from '../components/ui'
+import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
+import { Availability, Avatar, Changed, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
 import { blobUrl, fmtAgo, fmtDate, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { ImageHistory } from './VideoDetail'
-import { keepSameItem, useDebounced } from '../state/queries'
+import { usePagedRows, useStartingPage } from '../state/paging'
+import { keepSameItem } from '../state/queries'
 
 export function Channels() {
   const [filters] = useFilters()
   const search = useFilterSearch()
-  const [sort, desc, onSort] = useSort('watches')
-  const dir = desc ? 'desc' : 'asc'
-  const [pageS, setPage] = useParam('page', '1')
-  const [q, setQ] = useParam('q', '')
-  const [text, setText] = useState(q)
-  const debounced = useDebounced(text)
-  useEffect(() => { if (debounced !== q) setQ(debounced) }, [debounced, q, setQ])
-  const page = Number(pageS) || 1
-  const data = useQuery({
-    queryKey: ['channels', filters, sort, dir, page, q],
-    queryFn: () => api.get<Page<ChannelRow>>(`/api/channels${qs(filters, { sort, desc: dir === 'desc', page, q })}`),
-    placeholderData: keepPreviousData,
-  })
+  const sorting = useSort('watches')
+  const [sort, desc] = sorting
+  const [q] = useParam('q', '')
+  const page = useStartingPage()
+  const paging = usePagedRows<ChannelRow>('/api/channels', filters, { sort, desc, q }, 50, page)
+  const columns: TableColumn<ChannelRow>[] = [
+    { id: 'channel', label: 'Channel', width: 36, cellClass: 'title-cell', cell: (c) => (
+      <Link to={`/channels/${c.channel_id}${search}`} className="cell-video">
+        <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
+        <span className="text"><span className="t">{c.name ?? c.channel_id}</span><span className="c">{c.handle ?? c.channel_id}</span></span>
+        <Availability value={c.availability} />
+        {c.name_changed && <Changed label="Renamed" />}
+      </Link>
+    ) },
+    { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (c) => <b>{fmtNumber(c.watches)}</b> },
+    { id: 'videos', label: 'Videos', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (c) => fmtNumber(c.videos) },
+    { id: 'accounts', label: 'Accounts', width: 11, right: true, cellClass: 'num', cell: (c) => c.accounts },
+    { id: 'first', label: 'First watched', width: 16, sort: 'desc', cellClass: 'num', cell: (c) => fmtDate(c.first_s) },
+    { id: 'last', label: 'Last watched', width: 15, sort: 'desc', cellClass: 'num', cell: (c) => fmtDate(c.last_s) },
+  ]
   return (
     <div className="page">
-      <PageHead title="Channels" sub={data.data ? `${fmtNumber(data.data.total)} channels in this selection` : <Ph width="12em" />} />
+      <PageHead title="Channels" sub={paging.total === undefined ? <Ph width="12em" /> : `${fmtNumber(paging.total)} channels in this selection`} />
       <FilterBar />
-      <section className="card flush" aria-label="Channels">
-        <div className="toolbar">
-          <div className="row" style={{ position: 'relative' }}>
-            <Search size={15} className="muted" style={{ position: 'absolute', left: 9 }} aria-hidden="true" />
-            <input className="input search" style={{ paddingLeft: 30 }} placeholder="Search channel names" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search channels" />
-          </div>
-        </div>
-        {data.error && <div style={{ padding: 16 }}><ErrorBox error={data.error} /></div>}
-        {!data.data && !data.error && <LoadingRows />}
-        {data.data && !data.data.rows.length && (
-          <Empty title="No channels match">Some exports carry no channel names; fetching details with an API key fills them in.</Empty>
-        )}
-        {data.data && data.data.rows.length > 0 && (
-          <div className={data.isPlaceholderData ? 'stale' : undefined}>
-            <div className="table-wrap">
-              <table className="data">
-                <thead>
-                  <tr>
-                    <th>Channel</th>
-                    <SortHeader label="Watches" field="watches" sort={sort} desc={dir === 'desc'} onSort={onSort} right />
-                    <SortHeader label="Videos" field="videos" sort={sort} desc={dir === 'desc'} onSort={onSort} right />
-                    <th className="r">Accounts</th>
-                    <SortHeader label="First watched" field="first" sort={sort} desc={dir === 'desc'} onSort={onSort} />
-                    <SortHeader label="Last watched" field="last" sort={sort} desc={dir === 'desc'} onSort={onSort} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.data.rows.map((c) => (
-                    <tr key={c.channel_id}>
-                      <td className="title-cell">
-                        <Link to={`/channels/${c.channel_id}${search}`} className="cell-video">
-                          <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
-                          <span className="text">
-                            <span className="t">{c.name ?? c.channel_id}</span>
-                            <span className="c">{c.handle ?? c.channel_id}</span>
-                          </span>
-                          <Availability value={c.availability} />
-                          {c.name_changed && <Changed label="Renamed" />}
-                        </Link>
-                      </td>
-                      <td className="r num"><b>{fmtNumber(c.watches)}</b></td>
-                      <td className="r num">{fmtNumber(c.videos)}</td>
-                      <td className="r num">{c.accounts}</td>
-                      <td className="num">{fmtDate(c.first_s)}</td>
-                      <td className="num">{fmtDate(c.last_s)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pager page={page} pageSize={data.data.page_size} total={data.data.total} onPage={(p) => setPage(String(p))} noun="channels" />
-          </div>
-        )}
-      </section>
+      <LibraryTable name="channels" label="Channels" columns={columns} paging={paging} sorting={sorting} rowKey={(c) => c.channel_id}
+        emptyTitle="No channels match" emptyText="Some exports carry no channel names. Fetching details can fill them in."
+        toolbar={<LibrarySearch label="Search channels" placeholder="Search channel names" />} />
     </div>
   )
 }

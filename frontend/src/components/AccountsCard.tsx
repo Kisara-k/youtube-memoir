@@ -5,13 +5,13 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Check, GripVertical, RotateCcw } from 'lucide-react'
+import { ArrowDown, ArrowUp, GripVertical, RotateCcw } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { api } from '../api/client'
 import type { Account, AccountColor, Overview, Settings } from '../api/types'
 import { fmtDay, fmtNumber, plural, seriesColor } from '../lib/format'
 import { useAccounts, useSettings } from '../state/queries'
-import { CustomColorPicker } from './CustomColorPicker'
+import { ColorPalette, ColorSwatch } from './CustomColorPicker'
 import { ErrorBox, Ph } from './ui'
 
 const PALETTE = ['Sky', 'Tangerine', 'Peacock', 'Gold', 'Flamingo', 'Basil', 'Lavender', 'Tomato']
@@ -42,6 +42,11 @@ function AccountRow({ account, setting, color, editable, index, count, onMove, o
   const translation = transform && CSS.Translate.toString({ ...transform, x: 0 })
   const watchShare = (activity?.watches ?? 0) / maxWatches
   const preset = typeof setting === 'number'
+  const selectColor = (next: AccountColor) => {
+    picker.current?.hidePopover()
+    swatch.current?.focus({ preventScroll: true })
+    onColor(next)
+  }
   const date = activity?.first_day && activity.last_day
     ? `${fmtDay(activity.first_day)}${activity.last_day === activity.first_day ? '' : ` to ${fmtDay(activity.last_day)}`}`
     : 'No matching activity'
@@ -72,24 +77,13 @@ function AccountRow({ account, setting, color, editable, index, count, onMove, o
       <div ref={picker} id={pickerId} popover="auto" role="group" aria-label={`Options for ${account.label}`} className="color-popover account-picker"
         style={{ positionAnchor: anchor }}
         onToggle={(event) => {
-          if (event.newState === 'open') event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed="true"], [data-custom]')?.focus()
+          if (event.newState === 'open') event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
         }}>
-        <div className="color-popover-title">Account color</div>
-        <div className="account-palette">
+        <ColorPalette seed={preset ? `--s${setting}` : setting} selected={preset ? undefined : setting} onSelect={selectColor}>
           {PALETTE.map((name, i) => (
-            <button type="button" key={name} className="account-swatch" aria-pressed={i + 1 === setting}
-              onClick={() => { picker.current?.hidePopover(); onColor(i + 1) }}>
-              <span className="account-sample" style={{ background: seriesColor(i) }} />
-              <span>{name}</span>{i + 1 === setting && <Check aria-hidden="true" />}
-            </button>
+            <ColorSwatch key={name} label={name} color={seriesColor(i)} selected={i + 1 === setting} onSelect={() => selectColor(i + 1)} />
           ))}
-        </div>
-        <CustomColorPicker label="Custom account color" seed={preset ? `--s${setting}` : setting} preset={preset}
-          onApply={(next) => {
-            picker.current?.hidePopover()
-            swatch.current?.focus({ preventScroll: true })
-            onColor(next)
-          }} />
+        </ColorPalette>
         {count > 1 && <div className="account-picker-actions">
           <button type="button" className="btn ghost small" disabled={index === 0}
             onClick={() => { picker.current?.hidePopover(); onMove(index, index - 1) }}><ArrowUp />Move up</button>

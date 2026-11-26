@@ -1,7 +1,7 @@
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Film, History, Inbox } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowUp, Film, History, Inbox } from 'lucide-react'
 import { useState, type ReactNode, type ThHTMLAttributes } from 'react'
 import type { Archived } from '../api/types'
-import { blobUrl, fmtNumber, ytThumb } from '../lib/format'
+import { blobUrl, ytThumb } from '../lib/format'
 import { useAccounts } from '../state/queries'
 
 export function AccountDot({ id }: { id: number }) {
@@ -65,24 +65,6 @@ export function LoadingRows({ rows = 8 }: { rows?: number }) {
   )
 }
 
-export function Pager({ page, pageSize, total, onPage, noun = 'items' }: {
-  page: number; pageSize: number; total: number; onPage: (p: number) => void; noun?: string
-}) {
-  const pages = Math.max(1, Math.ceil(total / pageSize))
-  const from = total ? (page - 1) * pageSize + 1 : 0
-  const to = Math.min(total, page * pageSize)
-  return (
-    <div className="pager">
-      <span className="num">{fmtNumber(from)} to {fmtNumber(to)} of {fmtNumber(total)} {noun}</span>
-      <div className="row">
-        <button className="btn small" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page"><ChevronLeft /></button>
-        <span className="num">Page {fmtNumber(page)} of {fmtNumber(pages)}</span>
-        <button className="btn small" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page"><ChevronRight /></button>
-      </div>
-    </div>
-  )
-}
-
 /** A sortable column header. A new column sorts descending first (`firstDesc`), text ascending. */
 export function SortHeader({ label, field, sort, desc, onSort, right = false, title, firstDesc = true, thProps, children }: {
   label: string; field: string; sort: string; desc: boolean; onSort: (field: string, desc: boolean) => void; right?: boolean; title?: string
@@ -93,7 +75,7 @@ export function SortHeader({ label, field, sort, desc, onSort, right = false, ti
     <th {...thProps} className={[right ? 'r' : '', thProps?.className ?? ''].join(' ').trim() || undefined}
       aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'} title={title}>
       <button onClick={() => onSort(field, active ? !desc : firstDesc)}>
-        {label}
+        <span>{label}</span>
         {active && (desc ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />)}
       </button>
       {children}

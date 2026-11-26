@@ -104,8 +104,8 @@ set, 2026-11-26: overview 136 ms (music) and 174 ms (YouTube) against 78 ms unfi
 
 **Display preferences.** Account order and colors are library settings (`account_order`,
 `account_colors` in the settings table), so they follow the library and its backups. Color values
-accept a numeric palette slot or a validated `#rrggbb` seed. Theme mode, accent and surface tone are
-per browser (`localStorage` `memoir-appearance`). A preset sets the corresponding `<html>` data
+accept a numeric palette slot or a validated `#rrggbb` seed. Theme mode, accent, surface tone and
+the shared reusable swatches are per browser (`localStorage` `memoir-appearance`). A preset sets the corresponding `<html>` data
 attribute. A custom value sets the `custom` attribute value and a CSS seed property. `index.html`
 applies them before first paint and `tokens.css` derives the rendered theme. An
 empty account selection is sent as `accounts=none` and matches nothing. Table column order is per
@@ -116,14 +116,22 @@ full library order. dnd-kit 6/10 handles in-place vertical sorting with pointer 
 Account changes use the existing settings endpoint and optimistically update the shared settings
 query, with one account write in flight and field-level rollback. The swatch picker uses native
 popover dismissal and focus recovery. Accent, surface and account pickers share a `react-colorful`
-5.7 editor that saves a validated hex seed only on Apply. Verify AC22 and AC23 with the production
-build and a synthetic library in Edge.
+5.7 editor. Add color stores a normalized, deduplicated seed in the browser palette and applies it to
+the active role. The selected custom color remains available even if it predates the saved palette.
 
-**URL state.** Filters, sort, page and search live in the URL. Each user action changes it with one
+**URL state.** Filters, sort and search live in the URL. Period controls show year-first text and use
+a native calendar for date picking. Existing `page` links set the first result page. Each user action changes the URL with one
 `setSearchParams` call: react-router 7 hands a functional update the params of the last render, so a
 second call in the same event overwrites the first (`useSort` sets `sort` and `dir` together). The
 video table sorts by name on the shown title (catalog title, else the newest Takeout title), 81 ms on
 the full data set.
+
+**Library browsing.** `LibraryTable` uses `useColumnLayout` for Videos, Channels, Search terms,
+and Search activity. A shared infinite query and `ScrollMore` observer drive those tables and the
+Overview ranked lists. Scroll tails retry explicitly after a failed next-page request. Search events
+sort by timestamp with event ID as the unique tie-breaker. Column widths are independent of row
+contents and stay per view in the browser. Verify the scrolling and layout interactions against a
+synthetic multi-page library in Edge.
 
 **Near duplicates.** Rebuild order: (1) stored decisions are matched to current events by natural
 identity (account, kind, item, both `time_s`); a decision whose two events now share an import, or that
