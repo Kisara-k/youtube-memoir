@@ -116,6 +116,26 @@ def test_music_is_a_property_of_the_video(client, library, tmp_path):
     assert [w["platform"] for w in detail["watches"]] == ["youtube", "music", "youtube"]
 
 
+def test_video_table_sorts_by_every_column(client, library, tmp_path):
+    from youtube_memoir.history.importer import import_archive
+    import_archive(library, make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip", watch=[
+        watch_cell(vid(1), BASE, "banana"), watch_cell(vid(1), BASE + 5000, "banana"),
+        watch_cell(vid(2), BASE + 1000, "Apple"), watch_cell(vid(3), BASE + 2000, "cherry")]))
+    import_archive(library, make_archive(tmp_path, "you takeout-20250401T100000Z-1-001.zip", watch=[
+        watch_cell(vid(3), BASE + 3000, "cherry")]))
+
+    def ids(sort, desc):
+        rows = client.get(f"/api/videos?sort={sort}&desc={str(desc).lower()}").json()["rows"]
+        return [r["video_id"] for r in rows]
+    assert ids("video", False) == [vid(2), vid(1), vid(3)]          # Apple, banana, cherry (case ignored)
+    assert ids("video", True) == [vid(3), vid(1), vid(2)]
+    assert ids("first", False) == [vid(1), vid(2), vid(3)]
+    assert ids("last", True) == [vid(1), vid(3), vid(2)]
+    assert ids("accounts", True)[0] == vid(3)
+    assert ids("watches", True)[2] == vid(2)
+    assert "title_key" not in client.get("/api/videos?sort=video").json()["rows"][0]
+
+
 def test_empty_account_selection_matches_nothing(client, library, tmp_path):
     from youtube_memoir.history.importer import import_archive
     import_archive(library, make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip",

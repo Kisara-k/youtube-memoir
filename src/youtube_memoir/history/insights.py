@@ -175,7 +175,15 @@ def heatmap(conn: sqlite3.Connection, f: Filters, kind: str) -> list[dict]:
         FROM events e WHERE {where} GROUP BY weekday, hour""", params)
 
 
-_VIDEO_SORTS = {"watches": "watches", "first": "first_s", "last": "last_s", "accounts": "accounts"}
+_VIDEO_SORTS = {"watches": "watches", "first": "first_s", "last": "last_s", "accounts": "accounts",
+                "video": "title_key"}
+
+# The title a video is shown with: the current catalog title, else the newest Takeout title (the same
+# choice as _decorate_videos), for sorting by name.
+_TITLE_KEY = """coalesce(
+    (SELECT c.title FROM cat.video_current c WHERE c.video_id = e.video_id),
+    (SELECT x.title FROM events x WHERE x.kind = 'watch' AND x.video_id = e.video_id AND x.title IS NOT NULL
+     ORDER BY x.newest_export DESC, x.time_s DESC LIMIT 1))"""
 
 
 def _video_text_filter(f: Filters) -> tuple[str, list]:
@@ -208,12 +216,21 @@ def videos(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: bo
     src = _source(f, video_ids)
     total = conn.execute(f"SELECT count(*) FROM (SELECT video_id FROM {src} WHERE {where} GROUP BY video_id)",
                          params).fetchone()[0]
+    if order == "title_key":
+        # Alphabetical, ignoring case; videos without any title go last in either direction.
+        title_col = f", {_TITLE_KEY} AS title_key"
+        order_by = f"title_key IS NULL, title_key COLLATE NOCASE {direction}"
+    else:
+        title_col = ""
+        order_by = f"{order} {direction}"
     rows = _rows(conn, f"""
         SELECT e.video_id, sum(e.multiplicity) AS watches, min(e.time_s) AS first_s,
-               max(e.time_s) AS last_s, count(DISTINCT e.account_id) AS accounts
+               max(e.time_s) AS last_s, count(DISTINCT e.account_id) AS accounts{title_col}
         FROM {src} WHERE {where}
-        GROUP BY e.video_id ORDER BY {order} {direction}, e.video_id
+        GROUP BY e.video_id ORDER BY {order_by}, e.video_id
         LIMIT ? OFFSET ?""", params + [page_size, (max(page, 1) - 1) * page_size])
+    for r in rows:
+        r.pop("title_key", None)
     _decorate_videos(conn, rows, where, params)
     return {"total": total, "page": page, "page_size": page_size, "rows": rows}
 

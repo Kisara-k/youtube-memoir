@@ -106,7 +106,14 @@ set, 2026-11-26: overview 136 ms (music) and 174 ms (YouTube) against 78 ms unfi
 `account_colors` in the settings table), so they follow the library and its backups. Theme mode,
 accent and surface tone are per browser (`localStorage` `memoir-appearance`), applied as data
 attributes on `<html>` that `tokens.css` resolves; `index.html` applies them before first paint. An
-empty account selection is sent as `accounts=none` and matches nothing.
+empty account selection is sent as `accounts=none` and matches nothing. Table column order is per
+browser too (`memoir-columns-<table>`, `lib/columns.ts`).
+
+**URL state.** Filters, sort, page and search live in the URL. Each user action changes it with one
+`setSearchParams` call: react-router 7 hands a functional update the params of the last render, so a
+second call in the same event overwrites the first (`useSort` sets `sort` and `dir` together). The
+video table sorts by name on the shown title (catalog title, else the newest Takeout title), 81 ms on
+the full data set.
 
 **Near duplicates.** Rebuild order: (1) stored decisions are matched to current events by natural
 identity (account, kind, item, both `time_s`); a decision whose two events now share an import, or that

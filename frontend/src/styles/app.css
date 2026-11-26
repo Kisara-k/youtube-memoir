@@ -170,7 +170,16 @@ table.data td.title-cell { max-width: 0; width: 46%; }
 .cell-video .thumb { width: 72px; height: 40px; flex: none; }
 .cell-video .text { min-width: 0; display: flex; flex-direction: column; }
 .cell-video .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text); }
-.cell-video .c { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); font-size: 12px; }
+.cell-video .c { display: flex; align-items: center; gap: 6px; min-width: 0; height: 18px; color: var(--text-3); font-size: 12px; }
+.cell-video .c-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cell-video .c > :not(.c-text) { flex: none; }
+.badge.mini { height: 16px; padding: 0 5px; gap: 3px; font-size: 10.5px; border-radius: 8px; }
+.badge.mini svg { width: 10px; height: 10px; }
+/* Movable columns: drag a header (or Alt+Left / Alt+Right); a bar shows where it will land. */
+table.data th.col-move { cursor: grab; }
+table.data th.col-move.dragging { opacity: .4; }
+table.data th.drop-before { box-shadow: inset 2px 0 0 var(--accent-text); }
+table.data th.drop-after { box-shadow: inset -2px 0 0 var(--accent-text); }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: var(--sp3); padding: var(--sp3) var(--sp4); font-size: 13px; color: var(--text-2); }
 .toolbar { display: flex; align-items: center; gap: var(--sp2); flex-wrap: wrap; padding: var(--sp3) var(--sp4); }
 

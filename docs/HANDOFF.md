@@ -2,7 +2,7 @@
 updated: 2026-11-26
 branch: main
 commit: see git log (music per video, account toggles, preferences, stable layout)
-history: [2026-11-26-music-per-video-and-display-preferences, 2026-11-26-desktop-shell-and-rust-reviewed, 2026-11-26-download-concurrency, 2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
+history: [2026-11-26-sort-lost-in-url-update, 2026-11-26-music-per-video-and-display-preferences, 2026-11-26-desktop-shell-and-rust-reviewed, 2026-11-26-download-concurrency, 2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
 plan: docs/PLAN.md
 ---
 
@@ -24,7 +24,7 @@ change when the picture changes) and whatever the owner asks next.
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `scripts/verify.ps1` passes (ruff, 55 tests, frontend lint, type check, build).
+- [verified] `scripts/verify.ps1` passes (ruff, 56 tests, frontend lint, type check, build).
 - [verified] AC18 to AC21 (music per video, account toggles, preferences, stable layout): tests,
   browser checks on the test library (port 8766), music query timings on the full library (read-only).
 - [unverified] The owner's own server on port 8765 still runs the previous backend code until restarted.
@@ -40,8 +40,11 @@ change when the picture changes) and whatever the owner asks next.
 - Music is read per video in every insight display (R20); account chips toggle over a full selection,
   `accounts=none` for an empty one (R21); account order and colors in Settings (library settings),
   theme mode, accent presets and surface tones (browser) (R22); fixed-size components keep their size
-  while loading, Overview lists scroll inside their cards and load more (R23). History record
+  while loading, Overview lists scroll inside their cards and load more (N7, was R23). History record
   2026-11-26-music-per-video-and-display-preferences.
+- Table sorting fixed on Videos, Channels and Searches (sort and direction now one URL update); video
+  table sorts by title and moves columns (drag or Alt+arrows, Reset columns); marks inline so rows
+  are even (AC21 to AC23). SPEC additions reviewed by kind. History record 2026-11-26-sort-lost-in-url-update.
 
 ## In progress
 - Nothing.

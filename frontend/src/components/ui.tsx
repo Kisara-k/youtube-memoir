@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Film, History, Inbox } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type ThHTMLAttributes } from 'react'
 import type { Archived } from '../api/types'
 import { blobUrl, fmtNumber, ytThumb } from '../lib/format'
 import { useAccounts } from '../state/queries'
@@ -83,13 +83,16 @@ export function Pager({ page, pageSize, total, onPage, noun = 'items' }: {
   )
 }
 
-export function SortHeader({ label, field, sort, desc, onSort, right = false, title }: {
+/** A sortable column header. A new column sorts descending first (`firstDesc`), text ascending. */
+export function SortHeader({ label, field, sort, desc, onSort, right = false, title, firstDesc = true, thProps }: {
   label: string; field: string; sort: string; desc: boolean; onSort: (field: string, desc: boolean) => void; right?: boolean; title?: string
+  firstDesc?: boolean; thProps?: ThHTMLAttributes<HTMLTableCellElement>
 }) {
   const active = sort === field
   return (
-    <th className={right ? 'r' : ''} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'} title={title}>
-      <button onClick={() => onSort(field, active ? !desc : true)}>
+    <th {...thProps} className={[right ? 'r' : '', thProps?.className ?? ''].join(' ').trim() || undefined}
+      aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'} title={title}>
+      <button onClick={() => onSort(field, active ? !desc : firstDesc)}>
         {label}
         {active && (desc ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />)}
       </button>

@@ -21,6 +21,14 @@ navigation), adapted to a charcoal dark theme and a matching light theme. Tokens
 - After a filter change the previous result stays, dimmed (`.stale`), until the new one arrives.
   Detail pages keep the same item's data the same way, never another item's.
 - Lists of unknown length (tables) may grow downward as they load.
+- Table rows have one height whatever their content: marks (Music, availability, title changed) sit
+  inline at the end of the second line as 16 px badges, never on a line of their own.
+
+## Tables
+- Headers sort on click (numbers and dates descending first, text ascending first).
+- Video table columns move by dragging a header (a 2 px accent bar shows where it lands) or with
+  Alt+Left / Alt+Right on a focused header. No handles or menus; a ghost "Reset columns" button
+  appears in the toolbar only while the order differs from the default.
 
 ## Color roles
 | Role | Dark | Light |

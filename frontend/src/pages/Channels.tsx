@@ -8,15 +8,15 @@ import { ActivityChart } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { Availability, Avatar, Changed, Empty, ErrorBox, LoadingRows, Pager, Ph, SortHeader, Thumb } from '../components/ui'
 import { blobUrl, fmtAgo, fmtDate, fmtNumber } from '../lib/format'
-import { useFilters, useFilterSearch, useParam } from '../state/filters'
+import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { ImageHistory } from './VideoDetail'
 import { keepSameItem, useDebounced } from '../state/queries'
 
 export function Channels() {
   const [filters] = useFilters()
   const search = useFilterSearch()
-  const [sort, setSort] = useParam('sort', 'watches')
-  const [dir, setDir] = useParam('dir', 'desc')
+  const [sort, desc, onSort] = useSort('watches')
+  const dir = desc ? 'desc' : 'asc'
   const [pageS, setPage] = useParam('page', '1')
   const [q, setQ] = useParam('q', '')
   const [text, setText] = useState(q)
@@ -28,7 +28,6 @@ export function Channels() {
     queryFn: () => api.get<Page<ChannelRow>>(`/api/channels${qs(filters, { sort, desc: dir === 'desc', page, q })}`),
     placeholderData: keepPreviousData,
   })
-  const onSort = (field: string, desc: boolean) => { setSort(field); setDir(desc ? 'desc' : 'asc') }
   return (
     <div className="page">
       <PageHead title="Channels" sub={data.data ? `${fmtNumber(data.data.total)} channels in this selection` : <Ph width="12em" />} />

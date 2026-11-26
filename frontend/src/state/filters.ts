@@ -72,7 +72,30 @@ export function accountSelection(filters: Pick<Filters, 'accounts' | 'none'>, al
   }
 }
 
-/** A single URL parameter (page, sort, q) with a default. */
+/**
+ * Table sort (`sort` and `dir` in the URL), changed in one URL update. Two setters called in one
+ * event would lose the first change: react-router hands a functional update the params of the last
+ * render, not the latest ones (react-router 7, `useSearchParams`).
+ */
+export function useSort(fallback: string): [string, boolean, (field: string, desc: boolean) => void] {
+  const [params, setParams] = useSearchParams()
+  const sort = params.get('sort') ?? fallback
+  const desc = params.get('dir') !== 'asc'
+  const set = useCallback((field: string, d: boolean) => {
+    setParams((prev) => {
+      const p = new URLSearchParams(prev)
+      if (field === fallback) p.delete('sort')
+      else p.set('sort', field)
+      if (d) p.delete('dir')
+      else p.set('dir', 'asc')
+      p.delete('page')
+      return p
+    }, { replace: true })
+  }, [fallback, setParams])
+  return [sort, desc, set]
+}
+
+/** A single URL parameter (page, q, view) with a default. Call at most one setter per event (see useSort). */
 export function useParam(name: string, fallback: string): [string, (v: string | null) => void] {
   const [params, setParams] = useSearchParams()
   const value = params.get(name) ?? fallback

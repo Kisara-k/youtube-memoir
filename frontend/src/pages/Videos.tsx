@@ -1,30 +1,34 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Music2, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api, qs } from '../api/client'
 import type { Page, VideoRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { AccountSplit, Availability, Changed, Empty, ErrorBox, LoadingRows, Pager, Ph, SortHeader, Thumb, YearBars } from '../components/ui'
+import { useColumnOrder } from '../lib/columns'
 import { fmtDate, fmtDuration, fmtNumber } from '../lib/format'
-import { useFilters, useFilterSearch, useParam } from '../state/filters'
+import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { useDebounced } from '../state/queries'
+
+type Col = 'video' | 'watches' | 'accounts' | 'first' | 'last' | 'years'
+const COLUMNS: readonly Col[] = ['video', 'watches', 'accounts', 'first', 'last', 'years']
 
 export function Videos() {
   const [filters] = useFilters()
   const search = useFilterSearch()
-  const [sort, setSort] = useParam('sort', 'watches')
-  const [dir, setDir] = useParam('dir', 'desc')
+  const [sort, desc, onSort] = useSort('watches')
   const [pageS, setPage] = useParam('page', '1')
   const [q, setQ] = useParam('q', '')
   const [text, setText] = useState(q)
   const debounced = useDebounced(text)
   useEffect(() => { if (debounced !== q) setQ(debounced) }, [debounced, q, setQ])
+  const columns = useColumnOrder('videos', COLUMNS)
   const page = Number(pageS) || 1
   const pageSize = 50
   const data = useQuery({
-    queryKey: ['videos', filters, sort, dir, page, q],
-    queryFn: () => api.get<Page<VideoRow>>(`/api/videos${qs(filters, { sort, desc: dir === 'desc', page, page_size: pageSize, q })}`),
+    queryKey: ['videos', filters, sort, desc, page, q],
+    queryFn: () => api.get<Page<VideoRow>>(`/api/videos${qs(filters, { sort, desc, page, page_size: pageSize, q })}`),
     placeholderData: keepPreviousData,
   })
   const years = (() => {
@@ -36,7 +40,46 @@ export function Videos() {
     for (let y = Number(list[0]); y <= Number(list[list.length - 1]); y++) out.push(String(y))
     return out
   })()
-  const onSort = (field: string, desc: boolean) => { setSort(field); setDir(desc ? 'desc' : 'asc') }
+
+  const sortable = (id: Col, label: string, extra: { right?: boolean; title?: string; firstDesc?: boolean } = {}) => (
+    <SortHeader key={id} label={label} field={id} sort={sort} desc={desc} onSort={onSort} thProps={columns.headerProps(id)} {...extra} />
+  )
+  const head: Record<Col, ReactNode> = {
+    video: sortable('video', 'Video', { firstDesc: false, title: 'Sort by title' }),
+    watches: sortable('watches', 'Watches', { right: true }),
+    accounts: sortable('accounts', 'Accounts', { title: 'Accounts that watched it' }),
+    first: sortable('first', 'First watched'),
+    last: sortable('last', 'Last watched'),
+    years: (
+      <th key="years" {...columns.headerProps('years')} tabIndex={0} title={years.length ? `${years[0]} to ${years[years.length - 1]}` : undefined}>Per year</th>
+    ),
+  }
+  const cell = (id: Col, v: VideoRow): ReactNode => {
+    switch (id) {
+      case 'video': return (
+        <td key={id} className="title-cell">
+          <Link to={`/videos/${v.video_id}${search}`} className="cell-video">
+            <Thumb videoId={v.video_id} archived={v.archived} />
+            <span className="text">
+              <span className="t" title={v.title ?? undefined}>{v.title ?? <span className="muted">Title unknown ({v.video_id})</span>}</span>
+              {/* Marks sit on the channel line, so every row has the same two lines and height. */}
+              <span className="c">
+                <span className="c-text">{v.channel_name ?? 'Channel unknown'}{v.duration_s ? `, ${fmtDuration(v.duration_s)}` : ''}</span>
+                {v.music && <span className="badge mini" title="Music video: played on YouTube Music at least once"><Music2 aria-hidden="true" />Music</span>}
+                <Availability value={v.availability} />
+                {v.title_changed && <Changed label="Title changed" />}
+              </span>
+            </span>
+          </Link>
+        </td>
+      )
+      case 'watches': return <td key={id} className="r num"><b>{fmtNumber(v.watches)}</b></td>
+      case 'accounts': return <td key={id}><span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><AccountSplit perAccount={v.per_account} /><span className="num muted">{v.accounts}</span></span></td>
+      case 'first': return <td key={id} className="num">{fmtDate(v.first_s)}</td>
+      case 'last': return <td key={id} className="num">{fmtDate(v.last_s)}</td>
+      case 'years': return <td key={id}><YearBars perYear={v.per_year} years={years} /></td>
+    }
+  }
 
   return (
     <div className="page">
@@ -51,6 +94,7 @@ export function Videos() {
           </div>
           <span className="spacer" />
           {data.isFetching && <span className="muted" style={{ fontSize: 12 }}>Updating</span>}
+          {columns.customized && <button className="btn ghost small" onClick={columns.reset} title="Columns can be dragged by their headers">Reset columns</button>}
         </div>
         {data.error && <div style={{ padding: 16 }}><ErrorBox error={data.error} /></div>}
         {!data.data && !data.error && <LoadingRows />}
@@ -59,45 +103,9 @@ export function Videos() {
           <div className={data.isPlaceholderData ? 'stale' : undefined}>
             <div className="table-wrap">
               <table className="data">
-                <thead>
-                  <tr>
-                    <th>Video</th>
-                    <SortHeader label="Watches" field="watches" sort={sort} desc={dir === 'desc'} onSort={onSort} right />
-                    <SortHeader label="Accounts" field="accounts" sort={sort} desc={dir === 'desc'} onSort={onSort} title="Accounts that watched it" />
-                    <SortHeader label="First watched" field="first" sort={sort} desc={dir === 'desc'} onSort={onSort} />
-                    <SortHeader label="Last watched" field="last" sort={sort} desc={dir === 'desc'} onSort={onSort} />
-                    <th title={years.length ? `${years[0]} to ${years[years.length - 1]}` : undefined}>Per year</th>
-                  </tr>
-                </thead>
+                <thead><tr>{columns.order.map((id) => head[id])}</tr></thead>
                 <tbody>
-                  {data.data.rows.map((v) => (
-                    <tr key={v.video_id}>
-                      <td className="title-cell">
-                        <Link to={`/videos/${v.video_id}${search}`} className="cell-video">
-                          <Thumb videoId={v.video_id} archived={v.archived} />
-                          <span className="text">
-                            <span className="t" title={v.title ?? undefined}>{v.title ?? <span className="muted">Title unknown ({v.video_id})</span>}</span>
-                            <span className="c">
-                              {v.channel_name ?? 'Channel unknown'}
-                              {v.duration_s ? `, ${fmtDuration(v.duration_s)}` : ''}
-                            </span>
-                          </span>
-                        </Link>
-                        {(v.music || v.title_changed || !['available', 'unknown'].includes(v.availability)) ? (
-                          <span className="row" style={{ marginTop: 2, marginLeft: 82, gap: 6 }}>
-                            {v.music ? <span className="badge" title="Music video: played on YouTube Music at least once"><Music2 size={11} />&nbsp;Music</span> : null}
-                            <Availability value={v.availability} />
-                            {v.title_changed && <Changed label="Title changed" />}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="r num"><b>{fmtNumber(v.watches)}</b></td>
-                      <td><span className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><AccountSplit perAccount={v.per_account} /><span className="num muted">{v.accounts}</span></span></td>
-                      <td className="num">{fmtDate(v.first_s)}</td>
-                      <td className="num">{fmtDate(v.last_s)}</td>
-                      <td><YearBars perYear={v.per_year} years={years} /></td>
-                    </tr>
-                  ))}
+                  {data.data.rows.map((v) => <tr key={v.video_id}>{columns.order.map((id) => cell(id, v))}</tr>)}
                 </tbody>
               </table>
             </div>

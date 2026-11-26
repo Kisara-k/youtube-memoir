@@ -7,7 +7,7 @@ import { ActivityChart, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { AccountDot, Empty, ErrorBox, LoadingRows, Pager, Ph, SortHeader } from '../components/ui'
 import { fmtDate, fmtDateTime, fmtNumber } from '../lib/format'
-import { useFilters, useParam } from '../state/filters'
+import { useFilters, useParam, useSort } from '../state/filters'
 import { useAccounts, useDebounced } from '../state/queries'
 
 interface ActivityRow { id: number; account_id: number; item_key: string; time_s: number; time_ms: number | null }
@@ -15,8 +15,8 @@ interface ActivityRow { id: number; account_id: number; item_key: string; time_s
 export function Searches() {
   const [filters] = useFilters()
   const [view, setView] = useParam('view', 'terms')
-  const [sort, setSort] = useParam('sort', 'count')
-  const [dir, setDir] = useParam('dir', 'desc')
+  const [sort, desc, onSort] = useSort('count')
+  const dir = desc ? 'desc' : 'asc'
   const [pageS, setPage] = useParam('page', '1')
   const [q, setQ] = useParam('q', '')
   const [text, setText] = useState(q)
@@ -40,7 +40,6 @@ export function Searches() {
     queryFn: () => api.get<SeriesPoint[]>(`/api/timeline${qs(filters, { kind: 'search', granularity })}`),
     placeholderData: keepPreviousData,
   })
-  const onSort = (field: string, desc: boolean) => { setSort(field); setDir(desc ? 'desc' : 'asc') }
   const active = view === 'terms' ? terms : list
 
   return (
@@ -80,7 +79,7 @@ export function Searches() {
               <table className="data">
                 <thead>
                   <tr>
-                    <SortHeader label="Term" field="term" sort={sort} desc={dir === 'desc'} onSort={onSort} />
+                    <SortHeader label="Term" field="term" sort={sort} desc={dir === 'desc'} onSort={onSort} firstDesc={false} />
                     <SortHeader label="Times" field="count" sort={sort} desc={dir === 'desc'} onSort={onSort} right />
                     <th>Accounts</th>
                     <SortHeader label="First searched" field="first" sort={sort} desc={dir === 'desc'} onSort={onSort} />
