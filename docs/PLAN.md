@@ -14,14 +14,14 @@ go in [plans/](plans/README.md); finished ones move to `plans/archive/`. Complet
 | Id | Goal | Covers | Status | Detailed plan |
 |---|---|---|---|---|
 | M1 | Import, deduplicate and explore history with insights; catalog, image archive and rules working against mocked YouTube services | R1-R18, AC1-AC15 | done | none (tasks below) |
-| M2 | Manual downloads with progress; live verification with an API key: oEmbed codes, banner field, avatar URL changes, image rate limits; full data set import and timing | R10-R13, R19, N2 | done | none (tasks below) |
+| M2 | Manual downloads with progress; live verification with an API key: oEmbed codes, banner field, image rate limits (avatar URL changes moved to I1); full data set import and timing | R10-R13, R19, N2 | done | none (tasks below) |
 
 Status: `planned`, `active`, `done`. Each milestone leaves the repository working and demonstrable.
 
 ## Milestone M2 (done)
 - [x] T9 Manual downloads: remove the scheduler and automatic jobs; saved selections (rules plus scope), plan, start, stop and resume; persisted progress - needs: -; done when: AC16 passes; verify: `uv run pytest tests/test_downloads.py tests/test_api.py`
 - [x] T10 Downloads page with live progress, navigation percentage, one-off downloads from a video page; `api-key` CLI and Test key button - needs: T9; done when: AC17 passes; verify: browser check with a real image download
-- [x] T11 Image rate check on the subset; four requests in flight - needs: T9; verify: job results (see history record 2026-11-26-m2-live-checks)
+- [x] T11 Image rate check on the subset; four requests in flight (now 12 by default, D8) - needs: T9; verify: job results (see history record 2026-11-26-m2-live-checks)
 - [x] T12 Details download on the subset with the owner's key: oEmbed codes, banner field, quota use; channel images at full size - needs: key in `.env`; verify: job results and catalog queries, recorded in the M2 history record
 - [x] T13 Import all archives into the default library and time the full data set; fix what misses N2 - needs: the owner's go-ahead (given); verify: totals against independent counts, HTTP timings (history record 2026-11-26-full-dataset-performance). Heavy downloads stay with the owner; only one-video downloads were run.
 

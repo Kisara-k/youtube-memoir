@@ -2,7 +2,7 @@
 updated: 2026-11-26
 branch: main
 commit: see git log (full data set import and insight indexes)
-history: [2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
+history: [2026-11-26-desktop-shell-and-rust-reviewed, 2026-11-26-download-concurrency, 2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
 plan: docs/PLAN.md
 ---
 
@@ -24,7 +24,7 @@ change when the picture changes) and whatever the owner asks next.
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `scripts/verify.ps1` passes (ruff, 49 tests, frontend lint, type check, build).
+- [verified] `scripts/verify.ps1` passes (ruff, 52 tests, frontend lint, type check, build).
 - [verified] Default library (`%LOCALAPPDATA%\YouTube Memoir`) holds all eight archives: 60,232
   watches, 15,038 searches, 36,053 videos, 7 accounts with history, matching independent counts.
 - [verified] Full data set over HTTP: overview 144 ms, video table 129 ms, video page 41 ms.
@@ -38,6 +38,7 @@ change when the picture changes) and whatever the owner asks next.
 - Parallel downloads: details 8 and images 12 requests at once by default, set per download on the
   Downloads page (`workers` in the saved selection); API retries with back-off; 64-connection pool,
   10 s download timeout. See history record 2026-11-26-download-concurrency.
+- Reviewed Tauri and a Rust backend: not adopted (history record 2026-11-26-desktop-shell-and-rust-reviewed).
 
 ## In progress
 - Nothing.

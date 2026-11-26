@@ -152,7 +152,7 @@ current item), written at most every 0.4 s and polled by the interface every sec
 - Security: loopback binding only; `TrustedHostMiddleware` (127.0.0.1, localhost); every
   state-changing request must carry the `X-Memoir` header, which cross-site pages cannot send without
   a CORS preflight that the server refuses; key in the git-ignored `.env`; uploads written only inside
-  the library.
+  the library. These stop web pages, not other programs on the PC (no per-launch token).
 - Concurrency: one uvicorn worker. One writer per database file (a lock per file, `BEGIN IMMEDIATE`,
   `busy_timeout`); readers use their own connections in WAL mode. Network calls never run inside a
   transaction: catalog and media jobs commit per batch, so interrupted jobs resume cleanly. A library
@@ -180,7 +180,7 @@ Vite on port 5173 with `/api` proxied to the server on 8765. No packaging beyond
 ## Significant design decisions
 | Id | Decision | Status | History record |
 |---|---|---|---|
-| D1 | Local FastAPI + SQLite server with React/Vite frontend; nothing hosted | accepted | 2026-11-26-stack-and-hosting |
+| D1 | Local FastAPI + SQLite server with React/Vite frontend; nothing hosted; Tauri and a Rust backend reviewed, not adopted | accepted | 2026-11-26-stack-and-hosting, 2026-11-26-desktop-shell-and-rust-reviewed |
 | D2 | Observations plus derived events; multiplicity = max per import; union of exports; near-duplicate pairing with review | accepted | 2026-11-26-event-identity-and-deduplication |
 | D3 | HTML converted to Takeout JSON records first, accepting all activity types | accepted | 2026-11-26-html-conversion |
 | D4 | Insert-on-change versioned details split by rate of change; never delete; 30-day default recheck age | accepted | 2026-11-26-versioned-catalog |
@@ -190,7 +190,8 @@ Vite on port 5173 with `/api` proxied to the server on 8765. No packaging beyond
 | D8 | Downloads run several requests at once (details 8, images 12 by default), set per download | accepted | 2026-11-26-download-concurrency |
 
 ## Risks and open questions
-- oEmbed status codes for private and deleted videos are unconfirmed (see SPEC open questions).
-- The banner URL field is deprecated; banner archiving may not work.
-- YouTube may throttle bulk image requests; the media job backs off and resumes.
+- oEmbed cannot tell deleted from terminated videos (both 404); 403 means private.
+- The banner URL field is deprecated; it still works (full size with `=s0`) but may stop.
+- YouTube may throttle bulk requests; downloads back off and retry, and resume when started again.
+- Whether channel picture URLs change with the picture is open (PLAN I1).
 - Takeout formats change without notice; the reader fails loudly with record numbers.
