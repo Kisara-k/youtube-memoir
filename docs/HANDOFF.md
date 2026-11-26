@@ -1,7 +1,7 @@
 ﻿---
 updated: 2026-11-26
 branch: main
-commit: 'HEAD^{/^Let library results scroll with the page}'
+commit: 'HEAD^{/^Tint scrollbars with the active accent}'
 history: [2026-11-26-continuous-library-pages, 2026-11-26-account-drop-order, 2026-11-26-library-tables-and-compact-controls, 2026-11-26-custom-appearance-colors, 2026-11-26-resizable-columns, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
@@ -29,6 +29,7 @@ change when the picture changes) and whatever the owner asks next.
 - [verified] AC25 passed in Edge with the synthetic multi-page library. See the [shared tables record](history/records/2026-11-26-library-tables-and-compact-controls.md).
 - [verified] Account drops display the new order in the first frame, with rollback on save error. See the [drop timing record](history/records/2026-11-26-account-drop-order.md).
 - [verified] AC26 passed in Edge with synthetic data. See the [document scrolling record](history/records/2026-11-26-continuous-library-pages.md).
+- [verified] Edge at 1024 and 1600 px applied preset and custom accents to the scroll thumbs on the document and ranked lists, with a 5 px transparent track.
 - [verified] AC18 to AC21 (music per video, account toggles, preferences, stable layout): tests,
   browser checks on the test library (port 8766), music query timings on the full library (read-only).
 - [unverified] The owner's own server on port 8765 still runs the previous backend code until restarted.

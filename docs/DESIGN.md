@@ -16,8 +16,9 @@ dark and light themes. Tokens live in
   stacks at narrow desktop widths. List cards show ten 42 px rows with 2 px gaps and fixed headings.
   Ranked lists fetch 25 more rows near the end. The Accounts card uses the same inline metadata,
   right-aligned count and full-height proportional watch fill as the other ranked lists.
-  Chromium scrollbars use a 5 px track with a slim thumb, a transparent background and no arrows. Ranked
-  fills and headings end before the scrollbar gutter.
+  Chromium scrollbars use a 5 px track with a slim thumb, a transparent background and no arrows.
+  The thumb blends the active accent text color into the card surface, with the full accent text
+  color on hover. Ranked fills and headings end before the scrollbar gutter.
 - Account rows use a transparent grip. The dragged row retains its proportional hover fill. The current color
   swatch opens circular presets and saved colors, a selection ring, a plus button and move buttons.
   The same row controls appear in Settings.

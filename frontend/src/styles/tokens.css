@@ -15,6 +15,7 @@
   --accent: #426778;
   --accent-hover: color-mix(in srgb, var(--accent) 90%, var(--page));
   --accent-text: #adc1c9;
+  --scroll-thumb: color-mix(in srgb, var(--accent-text) 80%, var(--card));
   --on-accent: #ffffff;
   --warn: #f0b44c;
   --danger: #f07a7a;
