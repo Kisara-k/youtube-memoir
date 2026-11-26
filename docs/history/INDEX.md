@@ -4,6 +4,7 @@ One line per record in `records/`, oldest first. Format and rules: [README.md](R
 Read this first, then open only the records you need.
 
 <!-- history-index:start -->
+- 2026-11-26 | finding | [Account order snapped back after a drop](records/2026-11-26-account-drop-order.md) - Drag transforms cleared before the settings query published its optimistic order. The card now places rows in the drop render [tags: ui, bug]
 - 2026-11-26 | decision | [API key in the project's .env file, not the Credential Manager](records/2026-11-26-api-key-in-dotenv.md) - The app reads YOUTUBE_DATA_API_V3_KEY from the git-ignored .env; the Windows Credential Manager and keyring are dropped [tags: security, catalog]
 - 2026-11-26 | decision | [Custom appearance and account colors](records/2026-11-26-custom-appearance-colors.md) - A shared picker adds custom accent, surface tint and account colors. Overview Accounts uses the same proportional fill as the ranked lists [tags: ui, settings]
 - 2026-11-26 | decision | [Tauri shell and Rust backend reviewed, not adopted](records/2026-11-26-desktop-shell-and-rust-reviewed.md) - The local server in a browser stays; Tauri would mainly remove the open port, and a Rust backend would not speed up the parts that take time [tags: architecture, stack, performance, security]

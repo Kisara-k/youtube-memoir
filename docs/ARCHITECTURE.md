@@ -114,7 +114,9 @@ browser too (`memoir-columns-<table>`, `lib/columns.ts`).
 `AccountsCard` is shared by Overview and Settings. It joins filtered activity by account ID onto the
 full library order. dnd-kit 6/10 handles in-place vertical sorting with pointer and keyboard sensors.
 Account changes use the existing settings endpoint and optimistically update the shared settings
-query, with one account write in flight and field-level rollback. The swatch picker uses native
+query, with one account write in flight and field-level rollback. The account card applies a pending
+order in the drag-end render so the drag preview and saved row order meet without an intervening
+frame. It releases that order when the settings query settles or the save fails. The swatch picker uses native
 popover dismissal and focus recovery. Accent, surface and account pickers share a `react-colorful`
 5.7 editor. Add color stores a normalized, deduplicated seed in the browser palette and applies it to
 the active role. The selected custom color remains available even if it predates the saved palette.

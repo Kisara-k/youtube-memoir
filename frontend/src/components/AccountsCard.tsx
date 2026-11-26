@@ -6,7 +6,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities'
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, GripVertical, RotateCcw } from 'lucide-react'
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Account, AccountColor, Overview, Settings } from '../api/types'
 import { fmtDay, fmtNumber, plural, seriesColor } from '../lib/format'
@@ -97,9 +97,13 @@ function AccountRow({ account, setting, color, editable, index, count, onMove, o
 
 export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: boolean } }) {
   const accountQuery = useAccounts()
-  const { accounts, settingFor, colorFor } = accountQuery
+  const { accounts: storedAccounts, settingFor, colorFor } = accountQuery
   const settings = useSettings()
   const qc = useQueryClient()
+  const [pendingOrder, setPendingOrder] = useState<number[]>()
+  const positions = new Map(pendingOrder?.map((id, index) => [id, index]))
+  const rank = (id: number) => positions.get(id) ?? positions.size + id
+  const accounts = pendingOrder ? [...storedAccounts].sort((a, b) => rank(a.id) - rank(b.id)) : storedAccounts
   const isSaving = useIsMutating({ mutationKey: SAVE_KEY }) > 0
   const save = useMutation({
     mutationKey: SAVE_KEY,
@@ -118,21 +122,29 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
       })
     },
     onError: (_error, patch, previous) => {
-      if (!previous) return
-      qc.setQueryData<Settings>(SETTINGS_KEY, (current) => current && {
-        ...current,
-        ...(patch.account_order ? { account_order: previous.account_order } : {}),
-        ...(patch.account_colors ? { account_colors: previous.account_colors } : {}),
-      })
+      if (previous) {
+        qc.setQueryData<Settings>(SETTINGS_KEY, (current) => current && {
+          ...current,
+          ...(patch.account_order ? { account_order: previous.account_order } : {}),
+          ...(patch.account_colors ? { account_colors: previous.account_colors } : {}),
+        })
+      }
+      setPendingOrder(undefined)
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: SETTINGS_KEY }),
+    onSettled: async () => {
+      await qc.invalidateQueries({ queryKey: SETTINGS_KEY })
+      setPendingOrder(undefined)
+    },
   })
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   const edit = (patch: AccountPatch) => {
-    if (settings.data && !qc.isMutating({ mutationKey: SAVE_KEY })) save.mutate(patch)
+    if (!settings.data || qc.isMutating({ mutationKey: SAVE_KEY })) return
+    // The drag preview is removed in this render, before the query cache notifies its subscribers.
+    if (patch.account_order) setPendingOrder(patch.account_order)
+    save.mutate(patch)
   }
   const ids = accounts.map((account) => account.id)
   const move = (from: number, to: number) => {
