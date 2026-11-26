@@ -79,6 +79,6 @@ export function blobUrl(sha: string): string {
   return `/api/blobs/${sha}`
 }
 
-export function ytThumb(videoId: string, size: 'mqdefault' | 'hqdefault' | 'maxresdefault' = 'mqdefault'): string {
+export function ytThumb(videoId: string, size: 'mqdefault' | 'hqdefault' | 'maxresdefault' | '1' | '2' | '3' = 'mqdefault'): string {
   return `https://i.ytimg.com/vi/${videoId}/${size}.jpg`
 }

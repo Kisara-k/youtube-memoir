@@ -10,6 +10,7 @@ import { blobUrl, fmtAgo, fmtBytes, fmtDate, fmtDateTime, fmtDuration, fmtNumber
 import { useFilters, useFilterSearch } from '../state/filters'
 
 const SLOT_LABEL: Record<string, string> = { main: 'Thumbnail', frame1: 'Frame 1', frame2: 'Frame 2', frame3: 'Frame 3' }
+const PREVIEW_SLOTS = ['frame1', 'frame2', 'frame3'] as const
 
 const STATUS_LABEL: Record<string, string> = {
   available: 'Available', private: 'Private', unavailable: 'Unavailable', restricted: 'Restricted', unknown: 'Unknown',
@@ -109,7 +110,7 @@ export function VideoDetail() {
       <section className="card">
         <div className="detail-hero">
           <Thumb videoId={videoId} archived={d.archived} size="maxresdefault" alt={title} />
-          <div>
+          <div className="detail-hero-content">
             <div className="row" style={{ gap: 8, marginBottom: 6 }}>
               {channelId ? <Link to={`/channels/${channelId}${search}`} className="secondary">{channelName ?? channelId}</Link> : <span className="muted">{channelName ?? 'Channel unknown'}</span>}
               <Availability value={cur.availability ?? 'unknown'} />
@@ -126,6 +127,11 @@ export function VideoDetail() {
               {cur.view_count != null && <div><dt>Views on YouTube</dt><dd className="num">{fmtNumber(cur.view_count)}</dd></div>}
               <div><dt>Details fetched</dt><dd>{fmtAgo(d.catalog.entity?.last_fetched)}</dd></div>
             </dl>
+            <div className="video-previews" role="group" aria-label="Video preview frames">
+              {PREVIEW_SLOTS.map((slot) => (
+                <Thumb key={slot} videoId={videoId} archived={d.archived} slot={slot} alt={SLOT_LABEL[slot]} />
+              ))}
+            </div>
           </div>
         </div>
       </section>

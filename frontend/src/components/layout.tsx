@@ -1,6 +1,6 @@
 import { BarChart3, Download, FileInput, GitMerge, ListVideo, Moon, Search, Settings, Sun, Tv } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import type { Platform } from '../api/types'
 import { setAppearance, useResolvedTheme } from '../lib/appearance'
 import { accountSelection, useFilters, useFilterSearch } from '../state/filters'
@@ -26,6 +26,13 @@ function NavItem({ to, icon, children, badge, keep }: { to: string; icon: ReactN
 }
 
 export function Shell() {
+  const { pathname } = useLocation()
+  const navigation = useNavigationType()
+  const previousPath = useRef(pathname)
+  useLayoutEffect(() => {
+    if (previousPath.current !== pathname && navigation !== 'POP') window.scrollTo(0, 0)
+    previousPath.current = pathname
+  }, [pathname, navigation])
   const theme = useResolvedTheme()
   const toggle = () => setAppearance({ mode: theme === 'dark' ? 'light' : 'dark' })
   const status = useStatus()
@@ -86,6 +93,17 @@ const PRESETS: { label: string; days: number | null }[] = [
 
 /** Shared filters: accounts, period, platform and ads, in one row above the content. */
 export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
+  const bar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const node = bar.current
+    const page = node?.closest<HTMLElement>('.page')
+    if (!node || !page) return
+    const updateHeight = () => page.style.setProperty('--filterbar-height', `${node.offsetHeight}px`)
+    updateHeight()
+    const observer = new ResizeObserver(updateHeight)
+    observer.observe(node)
+    return () => { observer.disconnect(); page.style.removeProperty('--filterbar-height') }
+  }, [])
   const [filters, update] = useFilters()
   const { accounts, colorFor } = useAccounts()
   const status = useStatus()
@@ -105,7 +123,7 @@ export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
   }
   const selection = accountSelection(filters, accounts.map((a) => a.id))
   return (
-    <div className="filterbar" role="search" aria-label="Filters">
+    <div className="filterbar" ref={bar} role="search" aria-label="Filters">
       <div className="group accounts" role="group" aria-label="Accounts">
         <span className="label">Accounts</span>
         <button className="chip" aria-pressed={selection.all} onClick={() => update(selection.toggleAll())}

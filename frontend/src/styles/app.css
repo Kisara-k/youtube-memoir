@@ -22,8 +22,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   * { scrollbar-width: thin; scrollbar-color: var(--text-3) transparent; }
   @supports selector(::-webkit-scrollbar) {
     * { scrollbar-width: auto; scrollbar-color: auto; }
-    ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--text-3); border: 1px solid transparent; background-clip: padding-box; border-radius: 8px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--text-3); border: 1px solid transparent; background-clip: padding-box; border-radius: 5px; }
     ::-webkit-scrollbar-thumb:hover { background-color: var(--text-2); }
     ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
     ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
@@ -223,23 +223,24 @@ table.data .col-resize {
 table.data .col-resize::after {
   content: ''; position: absolute; top: 25%; bottom: 25%; right: 3px; width: 1px; background: var(--hairline);
 }
-table.data .col-resize:hover::after, table.data .col-resize.active::after { top: 0; bottom: 0; width: 2px; right: 2px; background: var(--accent-text); }
-table.data.sized { table-layout: fixed; min-width: 0; }
-table.data.sized th { overflow: hidden; text-overflow: ellipsis; }
-table.data.sized td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-table.data.sized td.title-cell { max-width: none; width: auto; }
+table.data .col-resize.start { left: 0; right: auto; }
+table.data .col-resize.start::after { content: none; }
+table.data .col-resize:hover::after, table.data .col-resize.active::after { content: ''; top: 0; bottom: 0; width: 2px; right: 2px; background: var(--accent-text); }
+table.data .col-resize.start:is(:hover, .active)::after { left: 2px; right: auto; }
 table.data.resizing, table.data.resizing * { cursor: col-resize !important; user-select: none; }
-.library-scroll { max-height: min(66vh, 760px); overflow: auto; scrollbar-gutter: stable; scroll-padding-top: 36px; }
 .library-loading { min-height: min(66vh, 760px); }
-.library-scroll:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
-table.library-table { table-layout: fixed; min-width: 750px; }
-table.library-table.sized { min-width: 0; }
-table.library-table th { z-index: 2; }
+.library-card { scroll-margin-block-start: var(--filterbar-height, 0px); }
+table.library-table { table-layout: fixed; }
+table.library-table th { z-index: 2; top: var(--filterbar-height, 0px); }
+table.library-table :is(th, td) { scroll-margin-block-start: calc(var(--filterbar-height, 0px) + 44px); }
 table.library-table th, table.library-table td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 table.library-table th button { max-width: 100%; overflow: hidden; }
 table.library-table th button > span { overflow: hidden; text-overflow: ellipsis; }
 table.library-table th svg { flex: none; }
 table.library-table td.title-cell { width: auto; max-width: none; }
+@media (max-width: 1100px) {
+  table.library-table th { height: 44px; white-space: normal; line-height: 1.15; }
+}
 .library-search { display: inline-flex; align-items: center; position: relative; max-width: 100%; }
 .library-search > svg { position: absolute; inset-inline-start: 9px; color: var(--text-3); pointer-events: none; }
 .library-search .input { padding-inline-start: 30px; max-width: 100%; }
@@ -310,6 +311,12 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 /* Detail pages ----------------------------------------------------------------------------- */
 .detail-hero { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: var(--sp4); align-items: start; }
 .detail-hero .thumb { width: 100%; }
+.detail-hero-content { display: flex; flex-direction: column; align-self: stretch; min-width: 0; }
+.detail-hero-content .facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); margin-bottom: var(--sp2); }
+.video-previews {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp2);
+  width: min(100%, 540px); align-self: end; margin-block-start: auto;
+}
 .detail-hero h1 { font-size: 20px; margin: 0 0 4px; line-height: 1.3; font-weight: 600; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp2) var(--sp4); margin-top: var(--sp3); }
 .facts div { display: flex; flex-direction: column; }
@@ -327,6 +334,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .changed { color: var(--warn); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
 .changed svg { width: 13px; height: 13px; }
 @media (max-width: 1100px) { .detail-hero { grid-template-columns: 260px minmax(0, 1fr); } }
+@media (max-width: 780px) { .detail-hero { grid-template-columns: minmax(0, 1fr); } }
 
 /* Imports / jobs --------------------------------------------------------------------------- */
 .drop {
@@ -360,11 +368,12 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .accounts-card .card-head .hint { color: var(--text-2); }
 .account-row { gap: var(--sp1); }
 .accounts-card:not(.with-stats) .account-row:hover, .accounts-card:not(.with-stats) .account-row:focus-within { background: var(--raised); }
-.account-row[data-dragging] { z-index: 2; background: var(--raised-hover); box-shadow: inset 0 0 0 2px var(--accent-text); }
-.account-row[data-dragging] .fill { opacity: .65; }
+.account-row[data-dragging] { z-index: 2; }
+.account-row[data-dragging] .fill { background: var(--raised-hover); }
 .account-list .rank-head { z-index: 3; }
 .account-placeholder { padding-inline-start: var(--sp4); }
 .account-grip { cursor: grab; touch-action: none; }
+.btn.account-grip:is(:hover, :active) { background: transparent; }
 .account-grip[aria-disabled="true"], .account-color[aria-disabled="true"] { opacity: .5; cursor: default; }
 .account-row[data-dragging] .account-grip, .account-grip:active { cursor: grabbing; }
 .account-grip:focus-visible, .account-color:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-text); }

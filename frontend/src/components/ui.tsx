@@ -9,17 +9,22 @@ export function AccountDot({ id }: { id: number }) {
   return <span className="dot" style={{ background: colorFor(id) }} aria-hidden="true" />
 }
 
+const FRAME_VARIANT = { frame1: '1', frame2: '2', frame3: '3' } as const
+
 /** Archived image when present, otherwise YouTube's own image, otherwise a placeholder. */
-export function Thumb({ videoId, archived, size = 'mqdefault', className = '', alt = '' }: {
+export function Thumb({ videoId, archived, slot = 'main', size = 'mqdefault', className = '', alt = '' }: {
+  slot?: 'main' | keyof typeof FRAME_VARIANT
   videoId: string; archived?: Archived; size?: 'mqdefault' | 'hqdefault' | 'maxresdefault'; className?: string; alt?: string
 }) {
-  const [failed, setFailed] = useState(false)
-  const local = archived?.main
-  const src = local ? blobUrl(local) : ytThumb(videoId, size)
+  const [failedSources, setFailedSources] = useState<string[]>([])
+  const local = archived?.[slot]
+  const remote = ytThumb(videoId, slot === 'main' ? size : FRAME_VARIANT[slot])
+  const localSrc = local ? blobUrl(local) : undefined
+  const src = [localSrc, remote].find((url) => url && !failedSources.includes(url))
   return (
     <div className={`thumb ${className}`}>
-      {!failed && <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />}
-      {failed && <div className="ph"><Film aria-hidden="true" /></div>}
+      {src ? <img key={src} src={src} alt={alt} loading="lazy" onError={() => setFailedSources((failed) => [...failed, src])} />
+        : <div className="ph" role={alt ? 'img' : undefined} aria-label={alt ? `${alt} unavailable` : undefined}><Film aria-hidden="true" /></div>}
     </div>
   )
 }

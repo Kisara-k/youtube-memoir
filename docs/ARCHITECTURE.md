@@ -130,10 +130,13 @@ the full data set.
 
 **Library browsing.** `LibraryTable` uses `useColumnLayout` for Videos, Channels, Search terms,
 and Search activity. A shared infinite query and `ScrollMore` observer drive those tables and the
-Overview ranked lists. Scroll tails retry explicitly after a failed next-page request. Search events
+Overview ranked lists. The library observer uses the document viewport. Ranked lists supply their
+own scroll roots. Scroll tails retry explicitly after a failed next-page request. Search events
 sort by timestamp with event ID as the unique tie-breaker. Column widths are independent of row
-contents and stay per view in the browser. Verify the scrolling and layout interactions against a
-synthetic multi-page library in Edge.
+contents and stay per view in the browser. Persisted widths are fitted to the table's measured
+width, and an interior resize transfers space between adjacent columns. Video detail previews use
+the current `frame1`, `frame2` and `frame3` images from the archive or the numbered YouTube stills.
+Verify the scrolling and layout interactions against a synthetic multi-page library in Edge.
 
 **Near duplicates.** Rebuild order: (1) stored decisions are matched to current events by natural
 identity (account, kind, item, both `time_s`); a decision whose two events now share an import, or that

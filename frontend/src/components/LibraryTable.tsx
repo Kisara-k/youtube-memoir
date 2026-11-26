@@ -1,8 +1,8 @@
 import { Search } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useColumnLayout } from '../lib/columns'
 import { useParam } from '../state/filters'
-import { useScrollBox, type Paging } from '../state/paging'
+import type { Paging } from '../state/paging'
 import { ScrollMore } from './ScrollMore'
 import { Empty, ErrorBox, LoadingRows, SortHeader } from './ui'
 
@@ -39,12 +39,21 @@ export function LibraryTable<T>({ name, label, columns, paging, rowKey, sorting,
   sorting?: [string, boolean, (field: string, desc: boolean) => void]; toolbar: ReactNode; emptyTitle: string; emptyText?: string
 }) {
   const layout = useColumnLayout(name, columns.map((column) => column.id))
-  const box = useScrollBox(paging.resetKey, paging.isPlaceholderData)
+  const section = useRef<HTMLElement>(null)
+  const resultKey = useRef(paging.resetKey)
+  useEffect(() => {
+    if (paging.isPlaceholderData || resultKey.current === paging.resetKey) return
+    resultKey.current = paging.resetKey
+    const card = section.current
+    if (!card) return
+    const top = parseFloat(getComputedStyle(card).getPropertyValue('--filterbar-height')) || 0
+    if (card.getBoundingClientRect().top < top) card.scrollIntoView({ block: 'start' })
+  }, [paging.resetKey, paging.isPlaceholderData])
   const byId = new Map(columns.map((column) => [column.id, column]))
   const ordered = layout.order.map((id) => byId.get(id)!)
   const [sort, desc, onSort] = sorting ?? []
 
-  return <section className="card flush" aria-label={label}>
+  return <section className="card flush library-card" ref={section} aria-label={label}>
     <div className="toolbar">
       {toolbar}
       {layout.customized && <button className="btn ghost small reset-columns" type="button" onClick={layout.reset}>Reset columns</button>}
@@ -53,9 +62,9 @@ export function LibraryTable<T>({ name, label, columns, paging, rowKey, sorting,
     {!paging.rows && !paging.error && <div className="library-loading"><LoadingRows /></div>}
     {paging.rows?.length === 0 && <Empty title={emptyTitle}>{emptyText}</Empty>}
     {paging.rows && paging.rows.length > 0 && (
-      <div className={`table-wrap library-scroll${paging.isPlaceholderData ? ' stale' : ''}`} ref={box} tabIndex={0}
+      <div className={paging.isPlaceholderData ? 'stale' : undefined}
         role="region" aria-label={`${label} results`} aria-busy={paging.isPlaceholderData}>
-        <table {...layout.tableProps('data library-table')}>
+        <table ref={layout.tableRef} {...layout.tableProps('data library-table')}>
           <thead><tr>{ordered.map((column) => {
             const props = layout.headerProps(column.id)
             const thProps = { ...props, style: props.style ?? { width: `${column.width}%` } }
@@ -73,7 +82,7 @@ export function LibraryTable<T>({ name, label, columns, paging, rowKey, sorting,
             <td key={column.id} className={[column.cellClass, column.right ? 'r' : ''].filter(Boolean).join(' ')}>{column.cell(row)}</td>
           ))}</tr>)}</tbody>
         </table>
-        <ScrollMore paging={paging} box={box} />
+        <ScrollMore paging={paging} />
       </div>
     )}
   </section>

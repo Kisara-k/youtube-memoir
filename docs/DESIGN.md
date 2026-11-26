@@ -16,9 +16,9 @@ dark and light themes. Tokens live in
   stacks at narrow desktop widths. List cards show ten 42 px rows with 2 px gaps and fixed headings.
   Ranked lists fetch 25 more rows near the end. The Accounts card uses the same inline metadata,
   right-aligned count and full-height proportional watch fill as the other ranked lists.
-  Scrollbars use a thin thumb on a transparent track, with no arrow buttons in Chromium. Ranked
+  Chromium scrollbars use a 5 px track with a slim thumb, a transparent background and no arrows. Ranked
   fills and headings end before the scrollbar gutter.
-- Account rows use a dedicated grip with a raised, accent-outlined drag state. The current color
+- Account rows use a transparent grip. The dragged row retains its proportional hover fill. The current color
   swatch opens circular presets and saved colors, a selection ring, a plus button and move buttons.
   The same row controls appear in Settings.
 
@@ -28,7 +28,7 @@ dark and light themes. Tokens live in
   charts reserve their plot height and legend row; the heatmap grid is drawn in every state.
 - After a filter change the previous result stays, dimmed (`.stale`), until the new one arrives.
   Detail pages keep the same item's data the same way, never another item's.
-- Library tables append rows inside a bounded scroll region with a sticky header. Account rename
+- Library tables append rows in the document flow, with column headers sticky beneath the filter bar. Account rename
   holds its row and column sizes through editing, errors and saving.
 - Table rows have one height whatever their content: marks (Music, availability, title changed) sit
   inline at the end of the second line as 16 px badges, never on a line of their own.
@@ -38,11 +38,11 @@ dark and light themes. Tokens live in
 - Library result columns move by dragging a header (a 2 px accent bar shows where it lands) or with
   Alt+Left / Alt+Right on a focused header. No handles or menus; a ghost "Reset columns" button
   appears in the toolbar only while the order or widths differ from the default.
-- Columns resize by dragging a header's right edge (a 7 px hit area; a short hairline at rest, a full
-  2 px accent line on hover or while dragging) or Alt+Shift+Left / Alt+Shift+Right (16 px steps),
-  minimum 56 px. Until the first resize the table fills its card; the first resize fixes every column
-  at its current width (fixed table layout), so only the dragged edge moves and the table may scroll
-  sideways or end short of the card. Cells clip with an ellipsis.
+- Columns resize by dragging an interior header edge or with Alt+Shift+Left / Alt+Shift+Right
+  (16 px steps). Space transfers between the two neighbors and the table stays fitted. The preferred
+  column floor is 56 px. Cells clip with an ellipsis and long headers can wrap on narrow desktop.
+- The video hero has a lower-right row of three 16:9 stills. It preserves those three positions when
+  an image fails and fits the strip to the width beside the main thumbnail.
 
 ## Color roles
 | Role | Dark | Light |

@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type TableHTMLAttributes, type ThHTMLAttributes } from 'react'
+import { createElement, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type TableHTMLAttributes, type ThHTMLAttributes } from 'react'
 
 const MIN_WIDTH = 56
 const KEY_STEP = 16
@@ -23,10 +23,9 @@ function save(key: string, value: unknown, keep: boolean) {
  * User-arranged table columns, kept in this browser.
  * - Order (`memoir-columns-<table>`): drag a header onto another, or Alt+Left / Alt+Right on a
  *   focused header.
- * - Widths (`memoir-colwidths-<table>`): drag the right edge of a header, or Alt+Shift+Left /
- *   Alt+Shift+Right. Until a column is resized the table fills its card; the first resize fixes
- *   every column at its current width, so only the dragged edge moves (the table may then scroll
- *   sideways or end short of the card's edge).
+ * - Widths (`memoir-colwidths-<table>`): drag a header boundary, or use Alt+Shift+Left / Right.
+ *   The boundary transfers space between adjacent columns. Saved pixel widths are projected
+ *   onto the available width, including older layouts that could overflow.
  */
 export function useColumnLayout<T extends string>(table: string, defaults: readonly T[]) {
   const orderKey = `memoir-columns-${table}`
@@ -42,7 +41,7 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
     const out: Partial<Record<T, number>> = {}
     for (const id of defaults) {
       const w = saved[id]
-      if (typeof w === 'number' && Number.isFinite(w)) out[id] = Math.max(MIN_WIDTH, Math.round(w))
+      if (typeof w === 'number' && Number.isFinite(w)) out[id] = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, w))
     }
     return Object.keys(out).length ? out : null
   })
@@ -50,10 +49,21 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
   useEffect(() => save(orderKey, order, reordered), [orderKey, order, reordered])
   useEffect(() => save(widthKey, widths, widths !== null), [widthKey, widths])
 
+  const [tableNode, setTableNode] = useState<HTMLTableElement | null>(null)
+  const [available, setAvailable] = useState(0)
+  useLayoutEffect(() => {
+    if (!tableNode) return
+    const measure = () => setAvailable(tableNode.getBoundingClientRect().width)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(tableNode)
+    return () => observer.disconnect()
+  }, [tableNode])
+
   const [dragging, setDragging] = useState<T | null>(null)
   const [drop, setDrop] = useState<{ id: T; after: boolean } | null>(null)
   const [resizing, setResizing] = useState<T | null>(null)
-  const resize = useRef<{ id: T; startX: number; startW: number } | null>(null)
+  const resize = useRef<{ id: T; startX: number; base: Partial<Record<T, number>> } | null>(null)
 
   const move = (id: T, target: T, after: boolean) => {
     if (id === target) return
@@ -68,24 +78,40 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
     return e.clientX > r.left + r.width / 2
   }
 
-  /** Current widths, measuring the rendered headers the first time so nothing jumps. */
+  /** Use rendered widths so a boundary tracks the pointer after the viewport changes. */
   const current = (row: Element | null): Partial<Record<T, number>> => {
-    if (widths) return widths
     const out: Partial<Record<T, number>> = {}
     row?.querySelectorAll<HTMLElement>('th[data-col]').forEach((th) => {
-      // Round up: a header sized to its text would otherwise lose a fraction and show an ellipsis.
-      out[th.dataset.col as T] = Math.ceil(th.getBoundingClientRect().width)
+      out[th.dataset.col as T] = th.getBoundingClientRect().width
     })
     return out
   }
-  const setWidth = (base: Partial<Record<T, number>>, id: T, w: number) =>
-    setWidths({ ...base, [id]: Math.max(MIN_WIDTH, Math.round(w)) })
+  const isLast = (id: T) => id === order.at(-1)
+  const resizeBy = (base: Partial<Record<T, number>>, id: T, delta: number) => {
+    const neighbor = order[order.indexOf(id) + (isLast(id) ? -1 : 1)]
+    const start = base[id]
+    const adjacent = base[neighbor]
+    if (start === undefined || adjacent === undefined) return
+    const total = start + adjacent
+    const min = Math.min(MIN_WIDTH, total / 2, start, adjacent)
+    const next = Math.min(total - min, Math.max(min, start + delta))
+    if (next !== start || widths) setWidths({ ...base, [id]: next, [neighbor]: total - next })
+  }
+
+  // Give each column a floor, then distribute the remaining room by the saved widths.
+  const floor = Math.min(MIN_WIDTH, available / order.length)
+  const weight = (id: T) => Math.max(0, (widths?.[id] ?? 120) - MIN_WIDTH)
+  const weightTotal = order.reduce((sum, id) => sum + weight(id), 0)
+  const fittedWidth = (id: T) => {
+    const fraction = weightTotal ? weight(id) / weightTotal : 1 / order.length
+    return `${(available ? (floor + (available - order.length * floor) * fraction) / available : fraction) * 100}%`
+  }
 
   const headerProps = (id: T): ThHTMLAttributes<HTMLTableCellElement> & { 'data-col': string } => ({
     'data-col': id,
     draggable: resizing === null,
     'aria-keyshortcuts': 'Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight',
-    style: widths ? { width: widths[id] ?? 120 } : undefined,
+    style: widths ? { width: fittedWidth(id) } : undefined,
     className: ['col-move', dragging === id ? 'dragging' : '', drop?.id === id ? (drop.after ? 'drop-after' : 'drop-before') : ''].join(' ').trim(),
     onDragStart: (e) => {
       if (resize.current) { e.preventDefault(); return }
@@ -105,7 +131,7 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
       e.preventDefault()
       if (e.shiftKey) {
         const base = current(e.currentTarget.parentElement)
-        setWidth(base, id, (base[id] ?? 120) + (e.key === 'ArrowRight' ? KEY_STEP : -KEY_STEP))
+        resizeBy(base, id, e.key === 'ArrowRight' ? KEY_STEP : -KEY_STEP)
         return
       }
       const i = order.indexOf(id)
@@ -118,26 +144,23 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
     },
   })
 
-  /** The drag handle on a header's right edge. Pointer only; the keyboard uses Alt+Shift+arrows. */
+  /** The last column resizes from its left edge so the outer table boundary stays fixed. */
   const resizer = (id: T): ReactNode => createElement('span', {
-    className: ['col-resize', resizing === id ? 'active' : ''].join(' ').trim(),
+    className: ['col-resize', isLast(id) ? 'start' : '', resizing === id ? 'active' : ''].join(' ').trim(),
     'aria-hidden': true,
     onPointerDown: (e: PointerEvent<HTMLSpanElement>) => {
       if (e.button !== 0) return
       e.preventDefault()
       e.stopPropagation()
       const th = e.currentTarget.parentElement
-      const base = current(th?.parentElement ?? null)
-      if (!widths) setWidths(base)
-      resize.current = { id, startX: e.clientX, startW: base[id] ?? th?.getBoundingClientRect().width ?? 120 }
+      resize.current = { id, startX: e.clientX, base: current(th?.parentElement ?? null) }
       e.currentTarget.setPointerCapture(e.pointerId)
       setResizing(id)
     },
     onPointerMove: (e: PointerEvent<HTMLSpanElement>) => {
       const r = resize.current
       if (!r) return
-      const w = Math.max(MIN_WIDTH, Math.round(r.startW + e.clientX - r.startX))
-      setWidths((ws) => (ws && ws[r.id] === w ? ws : { ...ws, [r.id]: w }))
+      resizeBy(r.base, r.id, (e.clientX - r.startX) * (isLast(r.id) ? -1 : 1))
     },
     onPointerUp: () => { resize.current = null; setResizing(null) },
     onPointerCancel: () => { resize.current = null; setResizing(null) },
@@ -145,15 +168,13 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
     onClick: (e: { stopPropagation: () => void }) => e.stopPropagation(),
   })
 
-  const tableProps = (className: string): TableHTMLAttributes<HTMLTableElement> => {
-    if (!widths) return { className }
-    const total = order.reduce((sum, id) => sum + (widths[id] ?? 120), 0)
-    const style: CSSProperties = { width: total }
-    return { className: [className, 'sized', resizing ? 'resizing' : ''].join(' ').trim(), style }
-  }
+  const tableProps = (className: string): TableHTMLAttributes<HTMLTableElement> => ({
+    className: resizing ? `${className} resizing` : className,
+  })
 
   return {
     order,
+    tableRef: setTableNode,
     headerProps,
     resizer,
     tableProps,
