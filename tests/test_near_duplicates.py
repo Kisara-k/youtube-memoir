@@ -16,17 +16,18 @@ def test_auto_merge_and_review(library, tmp_path):
     a = make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip", channel=CH,
                      watch=common + [watch_cell(vid(50), BASE + 1000), watch_cell(vid(51), BASE + 2000)])
     b = make_archive(tmp_path, "me takeout-20250501T100000Z-1-001.zip", channel=CH,
-                     watch=common + [watch_cell(vid(50), BASE + 1004), watch_cell(vid(51), BASE + 2300)])
+                     watch=common + [watch_cell(vid(50), BASE + 1004), watch_cell(vid(51), BASE + 2000 + 1800)])
     import_archive(library, a)
     import_archive(library, b)
     pairs = _pairs(library)
+    # Defaults: merged automatically up to 10 min, offered for review up to 2 h.
     assert [(p["item_key"], p["distance"], p["status"]) for p in pairs] == [
-        (vid(50), 4, "auto"), (vid(51), 300, "pending")]
+        (vid(50), 4, "auto"), (vid(51), 1800, "pending")]
     # 10 common + vid50 merged into one + vid51 still counted twice until reviewed.
     assert totals(library) == 13
 
     acc = library.history.read().execute("SELECT id FROM accounts").fetchone()[0]
-    decide_pair(library, acc, "watch", vid(51), BASE + 2000, BASE + 2300, "merge")
+    decide_pair(library, acc, "watch", vid(51), BASE + 2000, BASE + 3800, "merge")
     assert totals(library) == 12
     # Undo the automatic merge: keep both. Survives rebuilds.
     decide_pair(library, acc, "watch", vid(50), BASE + 1000, BASE + 1004, "keep")

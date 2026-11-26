@@ -19,8 +19,8 @@ ENV_LIBRARY = "MEMOIR_LIBRARY"
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "display_timezone": None,          # IANA name; None means the machine's zone
-    "near_auto_seconds": 10,
-    "near_review_seconds": 600,
+    "near_auto_seconds": 600,          # history record 2026-11-26-duplicate-windows
+    "near_review_seconds": 7200,
     "refresh_days": 30,                # default age for "older than N days" downloads
     "daily_quota": 10000,
     "extra_tz_offsets": {},            # abbreviation -> minutes east of UTC

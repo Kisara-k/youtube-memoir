@@ -5,7 +5,7 @@ import { api } from '../api/client'
 import type { NearPair, Settings } from '../api/types'
 import { PageHead } from '../components/layout'
 import { AccountDot, Empty, ErrorBox, LoadingRows } from '../components/ui'
-import { fmtDateTime } from '../lib/format'
+import { fmtDateTime, fmtSpan } from '../lib/format'
 
 const STATUS: Record<NearPair['status'], { label: string; cls: string }> = {
   pending: { label: 'Needs review', cls: 'accent' },
@@ -30,15 +30,15 @@ export function Review() {
     }),
     onSuccess: () => qc.invalidateQueries(),
   })
-  const auto = settings.data?.near_auto_seconds ?? 10
-  const review = settings.data?.near_review_seconds ?? 600
+  const auto = settings.data?.near_auto_seconds ?? 600
+  const review = settings.data?.near_review_seconds ?? 7200
   const pending = (pairs.data ?? []).filter((p) => p.status === 'pending')
   const done = (pairs.data ?? []).filter((p) => p.status !== 'pending')
 
   return (
     <div className="page">
       <PageHead title="Duplicate review"
-        sub={`When two exports of one account show the same video a few seconds apart and neither export has the other's entry, it is probably one watch re-timed by Google. Up to ${auto} s apart they are merged automatically; up to ${Math.round(review / 60)} min apart you decide.`} />
+        sub={`When two exports of one account show the same video close together and neither export has the other's entry, it is probably one watch re-timed by Google. Up to ${fmtSpan(auto)} apart they are merged automatically; up to ${fmtSpan(review)} apart you decide.`} />
       {pairs.error && <ErrorBox error={pairs.error} />}
       {decide.error && <ErrorBox error={decide.error} />}
       <section className="card flush" aria-label="Pairs to review">

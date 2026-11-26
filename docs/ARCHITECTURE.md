@@ -101,8 +101,8 @@ no longer finds both events, is kept but flagged stale and not applied; applied 
 decisions remove their events from the pool. (2) Remaining candidates: same account, kind and item,
 multiplicity 1, no import in common, and each event's time inside the covered period (per import and
 kind) of at least one import containing the other. (3) Candidates are sorted by (distance, earlier
-time, later time) and matched greedily one-to-one. Up to 10 s: merged automatically; over 10 s up to
-10 min: pending review. The surviving event is the one with millisecond precision, otherwise the one
+time, later time) and matched greedily one-to-one. Up to 10 min: merged automatically; over 10 min up
+to 2 h: pending review (defaults; both are settings). The surviving event is the one with millisecond precision, otherwise the one
 from the newest export. Merged events stay stored with `merged_into` set and are excluded from
 insights. Known limitation: an identity with multiplicity above 1 is never paired.
 
