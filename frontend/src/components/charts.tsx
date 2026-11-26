@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { HeatCell, SeriesPoint } from '../api/types'
+import { axisTicks, labelWidth, weekRange } from '../lib/axisTicks'
 import { fmtCompact, fmtNumber } from '../lib/format'
 import { useAccounts } from '../state/queries'
 
@@ -52,6 +53,16 @@ function fillPeriods(present: string[], g: Granularity): string[] {
     while (d <= end && out.length < 20000) {
       out.push(d.toISOString().slice(0, 10))
       d.setUTCDate(d.getUTCDate() + 1)
+    }
+    return out
+  }
+  if (g === 'week') {
+    const out = []
+    const [fy, fw] = first.split('-W').map(Number)
+    const [ly, lw] = last.split('-W').map(Number)
+    for (let y = fy; y <= ly; y++) {
+      const [w0, w1] = weekRange(y)
+      for (let w = y === fy ? fw : w0; w <= (y === ly ? lw : w1); w++) out.push(`${y}-W${String(w).padStart(2, '0')}`)
     }
     return out
   }
@@ -114,7 +125,10 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
   const band = plotW / periods.length
   const barW = Math.max(1, Math.min(24, band * 0.7))
   const y = (v: number) => plotH - (v / top) * plotH
-  const labelEvery = Math.ceil(periods.length / 8)
+  // Calendar-aligned labels; one that would run past either edge of the chart is left out.
+  const xTicks = axisTicks(periods, granularity, band)
+    .map((t) => ({ ...t, x: padL + band * t.index + band / 2 }))
+    .filter((t) => t.x - labelWidth(t.label) / 2 >= 0 && t.x + labelWidth(t.label) / 2 <= W)
   const gap = barW >= 6 ? 2 : 0
 
   const onMove = (e: React.MouseEvent) => {
@@ -136,9 +150,9 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
         </g>
         <g className="axis">
           {ticks.map((t) => <text key={t} x={padL - 8} y={y(t) + 4} textAnchor="end">{fmtCompact(t)}</text>)}
-          {periods.map((p, i) => (i % labelEvery === 0 ? (
-            <text key={p} x={padL + band * i + band / 2} y={height - 4} textAnchor="middle">{periodLabel(p, granularity)}</text>
-          ) : null))}
+          {xTicks.map((t) => (
+            <text key={periods[t.index]} x={t.x} y={height - 4} textAnchor="middle">{t.label}</text>
+          ))}
         </g>
         {hover && <rect className="hover-band" x={padL + band * hover.i} y={0} width={band} height={plotH} />}
         {periods.map((p, i) => {
