@@ -1,8 +1,8 @@
 ﻿---
 updated: 2026-11-26
 branch: main
-commit: see git log (music per video, account toggles, preferences, stable layout)
-history: [2026-11-26-resizable-columns, 2026-11-26-sort-lost-in-url-update, 2026-11-26-music-per-video-and-display-preferences, 2026-11-26-desktop-shell-and-rust-reviewed, 2026-11-26-download-concurrency, 2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
+commit: 'HEAD^{/^Make account order and colors editable from Overview}'
+history: [2026-11-26-overview-account-controls, 2026-11-26-resizable-columns, 2026-11-26-music-per-video-and-display-preferences, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -24,7 +24,8 @@ change when the picture changes) and whatever the owner asks next.
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `scripts/verify.ps1` passes (ruff, 56 tests, frontend lint, type check, build).
+- [verified] `pwsh -NoProfile -File scripts/verify.ps1` passes (ruff, 56 tests, frontend lint, type check, build).
+- [verified] AC22 passed in Edge with a synthetic library. See the [Overview record](history/records/2026-11-26-overview-account-controls.md) for browser checks.
 - [verified] AC18 to AC21 (music per video, account toggles, preferences, stable layout): tests,
   browser checks on the test library (port 8766), music query timings on the full library (read-only).
 - [unverified] The owner's own server on port 8765 still runs the previous backend code until restarted.
@@ -54,9 +55,11 @@ change when the picture changes) and whatever the owner asks next.
 ## Working tree
 - Branch `main`. `.library/` is the git-ignored test library (subset, with details and some images).
   The default library has one video's details and images from the validation run.
+- `Youtube Data.zip` was already untracked and stays outside this commit.
 
 ## Next steps
-1. Restart the server on the default library so the new backend code is live.
+1. Reload the running Memoir tab to pick up the new frontend bundle. Restart the default-library
+   server to pick up any previous backend changes it has not loaded yet.
 2. I1 when the owner asks (approach in PLAN.md).
 
 ## Blockers and open questions
@@ -67,7 +70,7 @@ change when the picture changes) and whatever the owner asks next.
 
 ## Run and verify
 Commands are listed under Commands in [../AGENTS.md](../AGENTS.md); they are not repeated here.
-Last verification run: `powershell -NoProfile -File scripts/verify.ps1`, all checks passed (2026-11-26).
+Last verification run: `pwsh -NoProfile -File scripts/verify.ps1`, all checks passed (2026-11-26, `dfdca36`).
 
 ## Gotchas
 - The server loads code at start: restart it after backend changes.

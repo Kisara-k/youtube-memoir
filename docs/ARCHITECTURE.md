@@ -109,6 +109,13 @@ attributes on `<html>` that `tokens.css` resolves; `index.html` applies them bef
 empty account selection is sent as `accounts=none` and matches nothing. Table column order is per
 browser too (`memoir-columns-<table>`, `lib/columns.ts`).
 
+`AccountsCard` is shared by Overview and Settings. It joins filtered activity by account ID onto the
+full library order. dnd-kit 6/10 handles in-place vertical sorting with pointer and keyboard sensors.
+Account changes use the existing settings endpoint and optimistically update the shared settings
+query, with one account write in flight and field-level rollback. The swatch picker uses native
+popover dismissal and focus recovery. Verify AC22 with the production build and a synthetic library
+in Edge.
+
 **URL state.** Filters, sort, page and search live in the URL. Each user action changes it with one
 `setSearchParams` call: react-router 7 hands a functional update the params of the last render, so a
 second call in the same event overwrites the first (`useSort` sets `sort` and `dir` together). The

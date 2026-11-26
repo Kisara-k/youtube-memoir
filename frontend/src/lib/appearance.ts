@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react'
  * applies the saved values before first paint; keep its inline script in step with apply().
  */
 export type Mode = 'system' | 'dark' | 'light'
-export type Accent = 'indigo' | 'blue' | 'teal' | 'green' | 'orange' | 'rose' | 'violet' | 'slate'
+export type Accent = 'tempo' | 'indigo' | 'blue' | 'teal' | 'green' | 'orange' | 'rose' | 'violet' | 'slate'
 export type Surface = 'neutral' | 'cool' | 'warm'
 
 export interface Appearance {
@@ -17,6 +17,7 @@ export interface Appearance {
 
 /** Presets; `swatch` previews each one (the dark-mode --accent from tokens.css). */
 export const ACCENTS: { value: Accent; label: string; swatch: string }[] = [
+  { value: 'tempo', label: 'Tempo', swatch: '#426778' },
   { value: 'indigo', label: 'Indigo', swatch: '#5b5bf0' }, { value: 'blue', label: 'Blue', swatch: '#2f6fdf' },
   { value: 'teal', label: 'Teal', swatch: '#0b7d72' }, { value: 'green', label: 'Green', swatch: '#2a7d38' },
   { value: 'orange', label: 'Orange', swatch: '#b94f0c' }, { value: 'rose', label: 'Rose', swatch: '#d0335e' },
@@ -25,7 +26,7 @@ export const ACCENTS: { value: Accent; label: string; swatch: string }[] = [
 export const SURFACES: { value: Surface; label: string }[] = [
   { value: 'neutral', label: 'Neutral' }, { value: 'cool', label: 'Cool' }, { value: 'warm', label: 'Warm' },
 ]
-export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', accent: 'indigo', surface: 'neutral' }
+export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', accent: 'tempo', surface: 'neutral' }
 
 const KEY = 'memoir-appearance'
 const LEGACY_KEY = 'memoir-theme'
@@ -37,7 +38,7 @@ function load(): Appearance {
     const a = { ...DEFAULT_APPEARANCE, ...(legacy ? { mode: legacy } : {}), ...(saved ?? {}) }
     return {
       mode: (['system', 'dark', 'light'] as Mode[]).includes(a.mode) ? a.mode : 'system',
-      accent: ACCENTS.some((x) => x.value === a.accent) ? a.accent : 'indigo',
+      accent: ACCENTS.some((x) => x.value === a.accent) ? a.accent : DEFAULT_APPEARANCE.accent,
       surface: SURFACES.some((x) => x.value === a.surface) ? a.surface : 'neutral',
     }
   } catch {

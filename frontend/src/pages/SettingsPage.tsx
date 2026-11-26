@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Check, KeyRound, RotateCcw } from 'lucide-react'
+import { Check, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Settings, Status } from '../api/types'
+import { AccountsCard } from '../components/AccountsCard'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import { ACCENTS, setAppearance, SURFACES, useAppearance, type Mode } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
-import { useAccounts } from '../state/queries'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
   const qc = useQueryClient()
@@ -38,6 +38,8 @@ function ApiKeyCard({ settings }: { settings: Settings }) {
   )
 }
 
+const PREFERENCE_FIELDS = ['display_timezone', 'refresh_days', 'daily_quota', 'near_auto_seconds', 'near_review_seconds'] as const
+
 function PreferencesCard({ settings }: { settings: Settings }) {
   const qc = useQueryClient()
   const [form, setForm] = useState(settings)
@@ -47,7 +49,7 @@ function PreferencesCard({ settings }: { settings: Settings }) {
   })
   const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? []
   const changed: Partial<Settings> = {}
-  for (const k of ['display_timezone', 'refresh_days', 'daily_quota', 'near_auto_seconds', 'near_review_seconds'] as const) {
+  for (const k of PREFERENCE_FIELDS) {
     if (form[k] !== settings[k]) (changed as Record<string, unknown>)[k] = form[k]
   }
   return (
@@ -124,54 +126,6 @@ function AppearanceCard() {
   )
 }
 
-/** Account order (filters, legends, charts) and series colors; stored with the library. */
-function AccountsCard({ settings }: { settings: Settings }) {
-  const qc = useQueryClient()
-  const { accounts, slotFor } = useAccounts()
-  const save = useMutation({
-    mutationFn: (patch: Partial<Settings>) => api.patch<Settings>('/api/settings', patch),
-    // Apply at once; the server's answer (or a refetch after an error) settles it.
-    onMutate: (patch) => qc.setQueryData<Settings>(['settings'], (s) => (s ? { ...s, ...patch } : s)),
-    onSuccess: (s) => qc.setQueryData(['settings'], s),
-    onError: () => qc.invalidateQueries({ queryKey: ['settings'] }),
-  })
-  const move = (i: number, by: number) => {
-    const ids = accounts.map((x) => x.id)
-    ;[ids[i], ids[i + by]] = [ids[i + by], ids[i]]
-    save.mutate({ account_order: ids })
-  }
-  const custom = settings.account_order.length > 0 || Object.keys(settings.account_colors).length > 0
-  return (
-    <section className="card" aria-label="Accounts">
-      <div className="card-head">
-        <h2>Accounts</h2>
-        <button className="btn ghost small" disabled={!custom || save.isPending} onClick={() => save.mutate({ account_order: [], account_colors: {} })}>
-          <RotateCcw />Reset order and colors
-        </button>
-      </div>
-      <p className="secondary" style={{ marginTop: 0 }}>The order used in filters, charts and legends, and each account's color.</p>
-      {!accounts.length && <p className="muted">No accounts yet.</p>}
-      <ol className="acct-list">
-        {accounts.map((x, i) => (
-          <li key={x.id}>
-            <span className="dot" style={{ background: `var(--s${slotFor(x.id)})` }} />
-            <span className="acct-name">{x.label}</span>
-            <div className="swatches small" role="radiogroup" aria-label={`Color of ${x.label}`}>
-              {Array.from({ length: 8 }, (_, s) => s + 1).map((s) => (
-                <button key={s} role="radio" aria-checked={slotFor(x.id) === s} className="swatch" aria-label={`Color ${s}`}
-                  style={{ background: `var(--s${s})` }} onClick={() => save.mutate({ account_colors: { ...settings.account_colors, [x.id]: s } })} />
-              ))}
-            </div>
-            <button className="btn icon small ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${x.label} up`}><ArrowUp /></button>
-            <button className="btn icon small ghost" disabled={i === accounts.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${x.label} down`}><ArrowDown /></button>
-          </li>
-        ))}
-      </ol>
-      {save.error && <ErrorBox error={save.error} />}
-    </section>
-  )
-}
-
 function LibraryCard({ status }: { status: Status }) {
   const qc = useQueryClient()
   const [thumbs, setThumbs] = useState(false)
@@ -206,12 +160,12 @@ export function SettingsPage() {
         <div className="grid-2" style={{ alignItems: 'start' }}>
           <div className="stack">
             <AppearanceCard />
-            <AccountsCard settings={settings.data} />
+            <AccountsCard />
             <ApiKeyCard settings={settings.data} />
             {status.data && <LibraryCard status={status.data} />}
           </div>
           <div className="stack">
-            <PreferencesCard key={JSON.stringify(settings.data)} settings={settings.data} />
+            <PreferencesCard key={JSON.stringify(PREFERENCE_FIELDS.map((field) => settings.data?.[field]))} settings={settings.data} />
             <section className="card" aria-label="Jobs"><div className="card-head"><h2>Jobs</h2></div><JobsPanel limit={10} /></section>
           </div>
         </div>

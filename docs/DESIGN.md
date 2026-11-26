@@ -2,7 +2,8 @@
 
 Visual direction and tokens for the web interface. Reference-grounded: derived from captured
 analytics dashboards (KPI strip plus chart card, ranked lists with proportional bars, sidebar
-navigation), adapted to a charcoal dark theme and a matching light theme. Tokens live in
+navigation). Tempo's blue-gray accent, neutral surfaces and calendar swatches inform the current
+dark and light themes. Tokens live in
 `frontend/src/styles/tokens.css`; components use only those variables.
 
 ## Layout
@@ -10,9 +11,14 @@ navigation), adapted to a charcoal dark theme and a matching light theme. Tokens
   24 px page padding; a sticky filter bar at the top of insight pages: account chips on a row of their
   own (height reserved before they load), then period, platform and ads.
 - Regions are separated by surface shade and spacing: cards on the page plane, 12 px gaps, no outlines.
-- Overview: one card holding the KPI strip and the main activity chart; below, a two-column grid of
-  ranked-list cards and the weekday-by-hour pattern. Each list card is ten rows high and scrolls inside
-  the card (header row pinned), loading 25 more rows shortly before the end.
+- Overview: up to 1520 px of content width. The KPI and activity card sits above the lists and the
+  weekday-by-hour pattern. The two-column grid gives Videos and Accounts the larger tracks, then
+  stacks at narrow desktop widths. List cards show ten 42 px rows with 2 px gaps and fixed headings.
+  Ranked lists fetch 25 more rows near the end. Accounts shows dates under the name and aligns
+  searches and watches in separate columns, with a short proportional bar below the watch count.
+- Account rows use a dedicated grip with a raised, accent-outlined drag state. The current color
+  swatch opens a compact panel of named colors, a check on the current color, and move buttons.
+  The same row controls appear in Settings.
 
 ## Stable layout
 - A component whose size is known never changes it while loading or refiltering. Text still loading is
@@ -38,27 +44,29 @@ navigation), adapted to a charcoal dark theme and a matching light theme. Tokens
 ## Color roles
 | Role | Dark | Light |
 |---|---|---|
-| Page plane | `#141414` | `#f4f4f5` |
-| Card surface | `#1c1c1c` | `#ffffff` |
-| Raised / selected / hover | `#262626` | `#f0f0f2` |
-| List bar (proportional fill) | `#2a2a2d` | `#ececf3` |
-| Hairline / gridline | `#2a2a2a` | `#e4e4e7` |
-| Text primary | `#ececec` | `#18181b` |
-| Text secondary | `#a3a3a3` | `#52525b` |
-| Text muted | `#8a8a8a` | `#71717a` |
-| Accent (primary button) | `#5b5bf0` | `#4f46e5` |
-| Accent text, focus ring | `#8b8ff8` | `#4338ca` |
+| Page plane | `#101112` | `#f4f6f7` |
+| Card surface | `#151617` | `#ffffff` |
+| Raised / selected | `#1b1c1e` | `#f7f8f9` |
+| Hover | `#222326` | `#e9edef` |
+| List bar / account row | `#202123` | `#edf0f2` |
+| Hairline / gridline | `#2a2b2e` | `#dce1e4` |
+| Text primary | `#f2f2f2` | `#20272c` |
+| Text secondary | `#b7b8bb` | `#4e5961` |
+| Text muted | `#8a8d92` | `#626d75` |
+| Accent (primary button) | `#426778` | `#3e7185` |
+| Accent text, focus ring | `#adc1c9` | `#274d5d` |
 | Warning / danger text | `#f0b44c` / `#f07a7a` | `#a16207` / `#b91c1c` |
 
-Customization (Settings): theme mode (match system, light, dark); eight accent presets (indigo default,
-blue, teal, green, orange, rose, violet, slate), each with a dark and a light `--accent` that carries
+Customization (Settings): theme mode (match system, light, dark); nine accent presets (Tempo default,
+indigo, blue, teal, green, orange, rose, violet, slate), each with a dark and a light `--accent` that carries
 white text at 4.5:1 or more and an `--accent-text` for text and focus rings; surface tones neutral
 (default, the table above), cool and warm, each a full set of plane, card, raised, bar, hairline and
 input colors. Hover shades are derived with `color-mix`. Presets only, no free color input, so every
 combination keeps its contrast.
 
-Data colors: the validated eight-slot categorical palette (dark steps on dark, light steps on light),
-one slot per account: by account id order unless the user picks one; a single series uses slot 1.
+Data colors: Sky, Tangerine, Peacock, Gold, Flamingo, Basil, Lavender and Tomato, in that slot order.
+Dark surfaces use brighter swatches and light surfaces use deeper values. The default slot is derived
+from account ID order, and a single aggregate series uses slot 1.
 Accounts appear in the user's chosen order in filters, stacks, legends and the accounts card. Magnitude (weekday by
 hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch beside it does.
 
@@ -69,7 +77,7 @@ hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch
 
 ## Shape and spacing
 - Spacing scale 4, 8, 12, 16, 24, 32. Card radius 8 px, controls 6 px, list bars and chart data-ends 4 px.
-- Controls 30 px high; table and list rows 34 px; inputs have a shaded fill and one muted border.
+- Controls 30 px high; table rows 34 px; inputs have a shaded fill and one muted border.
 - Buttons: primary filled accent; secondary shaded (`raised`) with hover one step lighter; ghost for
   utility actions. Focus: 2 px accent ring with 2 px offset.
 

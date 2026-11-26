@@ -4,12 +4,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { api, qs } from '../api/client'
 import type { ChannelRow, Filters, HeatCell, Overview as OverviewData, Page, SearchRow, SeriesPoint, VideoRow } from '../api/types'
+import { AccountsCard } from '../components/AccountsCard'
 import { ActivityChart, Heatmap, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
-import { Avatar, Empty, ErrorBox, Ph, Skeleton } from '../components/ui'
-import { blobUrl, fmtDay, fmtNumber, ytThumb } from '../lib/format'
+import { Avatar, Empty, ErrorBox, Ph, Skeleton, Thumb } from '../components/ui'
+import { blobUrl, fmtDay, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch } from '../state/filters'
-import { useAccounts, useStatus } from '../state/queries'
+import { useStatus } from '../state/queries'
 
 type Metric = 'watch' | 'search'
 
@@ -76,10 +77,9 @@ export function Overview() {
   const tv = topVideos.data?.pages.flatMap((p) => p.rows)
   const tc = topChannels.data?.pages.flatMap((p) => p.rows)
   const ts = topSearches.data?.pages.flatMap((p) => p.rows)
-  const { colorFor, positionOf } = useAccounts()
   const resetKey = JSON.stringify(filters)
-  const nextPage = (q: { isFetchingNextPage: boolean; hasNextPage: boolean; fetchNextPage: () => unknown }) => () => {
-    if (q.hasNextPage && !q.isFetchingNextPage) q.fetchNextPage()
+  const nextPage = (q: { isFetchingNextPage: boolean; isPlaceholderData: boolean; hasNextPage: boolean; fetchNextPage: () => unknown }) => () => {
+    if (q.hasNextPage && !q.isFetchingNextPage && !q.isPlaceholderData) q.fetchNextPage()
   }
 
   if (status.data && status.data.accounts === 0) {
@@ -113,11 +113,8 @@ export function Overview() {
       <div className="note">{k.note === undefined ? <Ph width="7em" /> : k.note || ' '}</div>
     </>
   )
-  const perAccount = overview.data ? [...overview.data.per_account].sort((a, b) => positionOf(a.account_id) - positionOf(b.account_id)) : undefined
-  const maxAccount = Math.max(1, ...(perAccount ?? []).map((x) => x.watches))
-
   return (
-    <div className="page">
+    <div className="page overview-page">
       <PageHead title="Overview" sub={status.data ? `${status.data.accounts} accounts, times in ${status.data.timezone}` : <Ph width="16em" />} />
       <FilterBar />
       {overview.error && <ErrorBox error={overview.error} />}
@@ -145,7 +142,7 @@ export function Overview() {
         </div>
       </section>
 
-      <div className="grid-2">
+      <div className="overview-lists">
         <section className="card" aria-label="Top videos">
           <div className="card-head"><h2>Most watched videos</h2><Link className="hint" to={`/videos${search}`}>All videos</Link></div>
           <RankList label="Most watched videos" head="Video" value="Watches" rows={tv?.length} stale={topVideos.isPlaceholderData}
@@ -153,7 +150,7 @@ export function Overview() {
             {tv?.map((v) => (
               <Link key={v.video_id} to={`/videos/${v.video_id}${search}`} className="rank-row">
                 <span className="fill" style={{ width: `${(v.watches / tv[0].watches) * 100}%` }} />
-                <img className="thumb-xs" src={v.archived?.main ? blobUrl(v.archived.main) : ytThumb(v.video_id)} alt="" loading="lazy" />
+                <Thumb videoId={v.video_id} archived={v.archived} className="thumb-xs" />
                 <span className="label" title={v.title ?? v.video_id}>{v.title ?? v.video_id}</span>
                 <span className="value">{fmtNumber(v.watches)}</span>
               </Link>
@@ -168,8 +165,8 @@ export function Overview() {
               <Link key={c.channel_id} to={`/channels/${c.channel_id}${search}`} className="rank-row">
                 <span className="fill" style={{ width: `${(c.watches / tc[0].watches) * 100}%` }} />
                 <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
-                <span className="label">{c.name ?? c.channel_id}</span>
-                <span className="muted num" style={{ fontSize: 12 }}>{fmtNumber(c.videos)} videos</span>
+                <span className="label" title={c.name ?? c.channel_id}>{c.name ?? c.channel_id}</span>
+                <span className="muted num rank-meta">{plural(c.videos, 'video')}</span>
                 <span className="value">{fmtNumber(c.watches)}</span>
               </Link>
             ))}
@@ -182,27 +179,13 @@ export function Overview() {
             {ts?.map((s) => (
               <Link key={s.term} to={`/searches?q=${encodeURIComponent(s.term)}`} className="rank-row">
                 <span className="fill" style={{ width: `${(s.count / ts[0].count) * 100}%` }} />
-                <span className="label">{s.term}</span>
+                <span className="label" title={s.term}>{s.term}</span>
                 <span className="value">{fmtNumber(s.count)}</span>
               </Link>
             ))}
           </RankList>
         </section>
-        <section className="card" aria-label="Accounts">
-          <div className="card-head"><h2>Accounts</h2><span className="hint">Watches and searches in this selection</span></div>
-          <RankList label="Accounts" head="Account" value="Watches" rows={perAccount?.length} stale={overview.isPlaceholderData}
-            resetKey={resetKey} emptyText="No accounts selected.">
-            {perAccount?.map((a) => (
-              <div key={a.account_id} className="rank-row">
-                <span className="fill" style={{ width: `${(a.watches / maxAccount) * 100}%` }} />
-                <span className="dot" style={{ background: colorFor(a.account_id) }} />
-                <span className="label">{a.label}</span>
-                <span className="muted num" style={{ fontSize: 12 }}>{fmtNumber(a.searches)} searches, {fmtDay(a.first_day)} to {fmtDay(a.last_day)}</span>
-                <span className="value">{fmtNumber(a.watches)}</span>
-              </div>
-            ))}
-          </RankList>
-        </section>
+        <AccountsCard stats={{ data: overview.data?.per_account, stale: overview.isPlaceholderData }} />
       </div>
       <section className="card" aria-label="Weekday and hour">
         <div className="card-head"><h2>When you {metric === 'watch' ? 'watch' : 'search'}</h2><span className="hint">Weekday by hour, {status.data?.timezone ?? <Ph width="8em" />}</span></div>
