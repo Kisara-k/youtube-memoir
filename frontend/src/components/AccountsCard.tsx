@@ -8,9 +8,10 @@ import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-quer
 import { ArrowDown, ArrowUp, Check, GripVertical, RotateCcw } from 'lucide-react'
 import { useId, useRef } from 'react'
 import { api } from '../api/client'
-import type { Account, Overview, Settings } from '../api/types'
-import { fmtDay, fmtNumber, seriesColor } from '../lib/format'
+import type { Account, AccountColor, Overview, Settings } from '../api/types'
+import { fmtDay, fmtNumber, plural, seriesColor } from '../lib/format'
 import { useAccounts, useSettings } from '../state/queries'
+import { CustomColorPicker } from './CustomColorPicker'
 import { ErrorBox, Ph } from './ui'
 
 const PALETTE = ['Sky', 'Tangerine', 'Peacock', 'Gold', 'Flamingo', 'Basil', 'Lavender', 'Tomato']
@@ -26,9 +27,9 @@ const sortableHits: CollisionDetection = (args) => {
   return args.pointerCoordinates ? rectIntersection(args) : closestCenter(args)
 }
 
-function AccountRow({ account, slot, editable, index, count, onMove, onColor, activity, maxWatches, showStats, loadingStats, stale }: {
-  account: Account; slot: number; editable: boolean; index: number; count: number
-  onMove: (from: number, to: number) => void; onColor: (slot: number) => void
+function AccountRow({ account, setting, color, editable, index, count, onMove, onColor, activity, maxWatches, showStats, loadingStats, stale }: {
+  account: Account; setting: AccountColor; color: string; editable: boolean; index: number; count: number
+  onMove: (from: number, to: number) => void; onColor: (color: AccountColor) => void
   activity?: Activity; maxWatches: number; showStats: boolean; loadingStats?: boolean; stale?: boolean
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
@@ -37,53 +38,58 @@ function AccountRow({ account, slot, editable, index, count, onMove, onColor, ac
   const pickerId = useId()
   const anchor = `--account-${pickerId.replace(/[^\w-]/g, '')}`
   const picker = useRef<HTMLDivElement>(null)
+  const swatch = useRef<HTMLButtonElement>(null)
   const translation = transform && CSS.Translate.toString({ ...transform, x: 0 })
   const watchShare = (activity?.watches ?? 0) / maxWatches
+  const preset = typeof setting === 'number'
   const date = activity?.first_day && activity.last_day
     ? `${fmtDay(activity.first_day)}${activity.last_day === activity.first_day ? '' : ` to ${fmtDay(activity.last_day)}`}`
     : 'No matching activity'
 
   return (
-    <li ref={setNodeRef} className="account-row" data-dragging={isDragging || undefined}
+    <li ref={setNodeRef} className="rank-row account-row" data-dragging={isDragging || undefined}
       style={{ transform: translation ?? undefined, transition }}>
+      {showStats && <span className={`fill${stale ? ' stale' : ''}`} style={{ width: `${watchShare * 100}%` }} aria-hidden="true" />}
       <button type="button" ref={setActivatorNodeRef} className="btn ghost icon account-grip"
         {...attributes} {...listeners} aria-label={`Reorder ${account.label}`}>
         <GripVertical aria-hidden="true" />
       </button>
-      <button type="button" className="btn ghost icon account-color" popoverTarget={pickerId} style={{ anchorName: anchor }}
-        aria-label={`Account options for ${account.label}, ${PALETTE[slot - 1]}`} aria-disabled={!editable}
+      <button ref={swatch} type="button" className="btn ghost icon account-color" popoverTarget={pickerId} style={{ anchorName: anchor }}
+        aria-label={`Account options for ${account.label}, ${preset ? PALETTE[setting - 1] : setting}`} aria-disabled={!editable}
         onClick={(event) => { if (!editable) event.preventDefault() }}>
-        <span className="account-sample" style={{ background: seriesColor(slot - 1) }} />
+        <span className="account-sample" style={{ background: color }} />
       </button>
-      <div className="account-identity">
-        <span className="account-name" title={account.label}>{account.label}</span>
-        {showStats && <span className={`account-date${stale ? ' stale' : ''}`} title={loadingStats ? undefined : date}>
-          {loadingStats ? <Ph width="10em" /> : date}
-        </span>}
-      </div>
+      <span className="label account-name" title={account.label}>{account.label}</span>
       {showStats && <>
-        <span className={`account-stat num${stale ? ' stale' : ''}`}><span className="sr-only">Searches </span>{loadingStats ? <Ph width="3em" /> : fmtNumber(activity?.searches ?? 0)}</span>
-        <span className={`account-stat num${stale ? ' stale' : ''}`}>
+        <span className={`rank-meta muted num account-meta${stale ? ' stale' : ''}`}>
+          {loadingStats ? <Ph width="6em" /> : activity ? plural(activity.searches, 'search', 'searches') : date}
+        </span>
+        {activity && <span className={`rank-meta muted account-date${stale ? ' stale' : ''}`} title={date}>{date}</span>}
+        <span className={`value${stale ? ' stale' : ''}`}>
           <span className="sr-only">Watches </span>{loadingStats ? <Ph width="3em" /> : fmtNumber(activity?.watches ?? 0)}
-          {watchShare > 0 && <span className="account-watch-bar" aria-hidden="true"
-            style={{ width: `${watchShare * 100}%`, background: seriesColor(slot - 1) }} />}
         </span>
       </>}
-      <div ref={picker} id={pickerId} popover="auto" role="group" aria-label={`Options for ${account.label}`} className="account-picker"
+      <div ref={picker} id={pickerId} popover="auto" role="group" aria-label={`Options for ${account.label}`} className="color-popover account-picker"
         style={{ positionAnchor: anchor }}
         onToggle={(event) => {
-          if (event.newState === 'open') event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+          if (event.newState === 'open') event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed="true"], [data-custom]')?.focus()
         }}>
-        <div className="account-picker-title">Account color</div>
+        <div className="color-popover-title">Account color</div>
         <div className="account-palette">
           {PALETTE.map((name, i) => (
-            <button type="button" key={name} className="account-swatch" aria-pressed={i + 1 === slot}
+            <button type="button" key={name} className="account-swatch" aria-pressed={i + 1 === setting}
               onClick={() => { picker.current?.hidePopover(); onColor(i + 1) }}>
               <span className="account-sample" style={{ background: seriesColor(i) }} />
-              <span>{name}</span>{i + 1 === slot && <Check aria-hidden="true" />}
+              <span>{name}</span>{i + 1 === setting && <Check aria-hidden="true" />}
             </button>
           ))}
         </div>
+        <CustomColorPicker label="Custom account color" seed={preset ? `--s${setting}` : setting} preset={preset}
+          onApply={(next) => {
+            picker.current?.hidePopover()
+            swatch.current?.focus({ preventScroll: true })
+            onColor(next)
+          }} />
         {count > 1 && <div className="account-picker-actions">
           <button type="button" className="btn ghost small" disabled={index === 0}
             onClick={() => { picker.current?.hidePopover(); onMove(index, index - 1) }}><ArrowUp />Move up</button>
@@ -97,7 +103,7 @@ function AccountRow({ account, slot, editable, index, count, onMove, onColor, ac
 
 export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: boolean } }) {
   const accountQuery = useAccounts()
-  const { accounts, slotFor } = accountQuery
+  const { accounts, settingFor, colorFor } = accountQuery
   const settings = useSettings()
   const qc = useQueryClient()
   const isSaving = useIsMutating({ mutationKey: SAVE_KEY }) > 0
@@ -141,10 +147,10 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
   const drop = ({ active, over }: DragEndEvent) => {
     if (over) move(ids.indexOf(Number(active.id)), ids.indexOf(Number(over.id)))
   }
-  const changeColor = (id: number, slot: number) => {
-    if (slot === slotFor(id)) return
+  const changeColor = (id: number, color: AccountColor) => {
+    if (color === settingFor(id)) return
     const latest = qc.getQueryData<Settings>(SETTINGS_KEY)
-    if (latest) edit({ account_colors: { ...latest.account_colors, [id]: slot } })
+    if (latest) edit({ account_colors: { ...latest.account_colors, [id]: color } })
   }
   const custom = settings.data && (settings.data.account_order.length > 0 || Object.keys(settings.data.account_colors).length > 0)
   const activity = new Map(stats?.data?.map((row) => [row.account_id, row]))
@@ -162,7 +168,6 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
             onClick={() => edit({ account_order: [], account_colors: {} })}><RotateCcw />Reset order and colors</button>
         )}
       </div>
-      {stats && <div className="account-columns" aria-hidden="true"><span>Account</span><span>Searches</span><span>Watches</span></div>}
       <DndContext sensors={sensors} collisionDetection={sortableHits} onDragEnd={drop} accessibility={{
         announcements: {
           onDragStart: ({ active }) => `Picked up ${name(active.id)}.`,
@@ -172,13 +177,14 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
         },
       }}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <ol className="account-list" aria-label="Account display order" aria-busy={accountQuery.isPending}>
+          <ol className={`rank account-list${stats ? ' rank-scroll' : ''}`} aria-label="Account display order" aria-busy={accountQuery.isPending}>
+            {stats && <li className="rank-head" aria-hidden="true"><span>Account</span><span>Watches</span></li>}
             {accountQuery.isPending && Array.from({ length: stats ? 10 : 3 }, (_, i) => (
-              <li className="account-row account-placeholder" key={i}><Ph width="12em" /></li>
+              <li className="rank-row account-row account-placeholder" key={i}><Ph width="12em" /></li>
             ))}
             {accounts.map((account, index) => (
-              <AccountRow key={account.id} account={account} slot={slotFor(account.id)} index={index} count={accounts.length}
-                editable={!!settings.data && !isSaving} onMove={move} onColor={(slot) => changeColor(account.id, slot)}
+              <AccountRow key={account.id} account={account} setting={settingFor(account.id)} color={colorFor(account.id)} index={index} count={accounts.length}
+                editable={!!settings.data && !isSaving} onMove={move} onColor={(color) => changeColor(account.id, color)}
                 activity={activity.get(account.id)} maxWatches={maxWatches}
                 showStats={!!stats} loadingStats={stats ? !stats.data : false} stale={stats?.stale} />
             ))}

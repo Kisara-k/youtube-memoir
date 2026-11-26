@@ -151,5 +151,10 @@ def test_account_display_settings(client):
     assert got["account_order"] == [] and got["account_colors"] == {}
     r = client.patch("/api/settings", json={"account_order": [2, 1], "account_colors": {"1": 3}}, headers=H)
     assert r.json()["account_order"] == [2, 1] and r.json()["account_colors"] == {"1": 3}
-    assert client.patch("/api/settings", json={"account_colors": {"1": 9}}, headers=H).status_code == 400
+    mixed = {"1": 3, "2": "#33AAff"}
+    assert client.patch("/api/settings", json={"account_colors": mixed}, headers=H).status_code == 200
+    for invalid in (9, True, None, "#123", "#zzzzzz", "#12abcd\n", "red", "var(--accent)"):
+        assert client.patch("/api/settings", json={"account_colors": {"1": invalid}}, headers=H).status_code == 400
+    assert client.patch("/api/settings", json={"account_colors": None}, headers=H).status_code == 400
+    assert client.get("/api/settings").json()["account_colors"] == mixed
     assert client.patch("/api/settings", json={"account_order": ["a"]}, headers=H).status_code == 400

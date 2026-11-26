@@ -24,6 +24,7 @@
 
   --s1: #4fc3f7; --s2: #ff8a65; --s3: #46bdc6; --s4: #f6bf26;
   --s5: #f6aea9; --s6: #33b679; --s7: #b39ddb; --s8: #e85e58;
+  --tag-lightness-min: .65; --tag-lightness-max: .88;
   --seq-0: #1f2733; --seq-1: #184f95; --seq-2: #256abf; --seq-3: #3987e5; --seq-4: #6da7ec; --seq-5: #b7d3f6;
 
   --font: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -59,6 +60,7 @@
 
   --s1: #027eb9; --s2: #d54a1d; --s3: #00796b; --s4: #a77900;
   --s5: #cb6862; --s6: #0b8043; --s7: #8164b3; --s8: #d50000;
+  --tag-lightness-min: .39; --tag-lightness-max: .58;
   --seq-0: #eef3fa; --seq-1: #cde2fb; --seq-2: #9ec5f4; --seq-3: #5598e7; --seq-4: #2a78d6; --seq-5: #184f95;
 }
 
@@ -96,4 +98,35 @@
 :root[data-theme="light"][data-surface="warm"] {
   --page: #f6f4f1; --card: #fffdfa; --raised: #f0ece6; --raised-hover: #e7e1d8; --bar: #eee8df;
   --hairline: #e6e0d7; --input: #fbf9f6; --input-border: #d6cfc4;
+}
+
+/* Custom colors retain hue while lightness and chroma follow each role. */
+@supports (color: oklch(from red l c h)) {
+  :root[data-accent="custom"] {
+    --accent: oklch(from var(--accent-seed) clamp(.38, l, .51) min(c, .16) h);
+    --accent-text: oklch(from var(--accent-seed) clamp(.77, l, .86) min(c, .14) h);
+  }
+  :root[data-theme="light"][data-accent="custom"] {
+    --accent-text: oklch(from var(--accent-seed) clamp(.34, l, .46) min(c, .14) h);
+  }
+  :root[data-surface="custom"] {
+    --page: oklch(from var(--surface-seed) .175 min(c, .024) h);
+    --card: oklch(from var(--surface-seed) .205 min(c, .027) h);
+    --raised: oklch(from var(--surface-seed) .245 min(c, .033) h);
+    --raised-hover: oklch(from var(--surface-seed) .285 min(c, .038) h);
+    --bar: oklch(from var(--surface-seed) .255 min(c, .028) h);
+    --hairline: oklch(from var(--surface-seed) .29 min(c, .032) h);
+    --input: var(--raised);
+    --input-border: oklch(from var(--surface-seed) .35 min(c, .035) h);
+  }
+  :root[data-theme="light"][data-surface="custom"] {
+    --page: oklch(from var(--surface-seed) .955 min(c, .022) h);
+    --card: oklch(from var(--surface-seed) .99 min(c, .011) h);
+    --raised: oklch(from var(--surface-seed) .95 min(c, .026) h);
+    --raised-hover: oklch(from var(--surface-seed) .91 min(c, .035) h);
+    --bar: oklch(from var(--surface-seed) .935 min(c, .026) h);
+    --hairline: oklch(from var(--surface-seed) .895 min(c, .027) h);
+    --input: oklch(from var(--surface-seed) .97 min(c, .018) h);
+    --input-border: oklch(from var(--surface-seed) .85 min(c, .029) h);
+  }
 }

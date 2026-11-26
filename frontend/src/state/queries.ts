@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Account, Job, Settings, Status } from '../api/types'
+import { isHexColor } from '../lib/colors'
 import { seriesColor } from '../lib/format'
 
 export function useSettings() {
@@ -31,15 +32,23 @@ export function useAccounts() {
     return [...(raw ?? [])].sort((a, b) => rank(a.id) - rank(b.id) || a.id - b.id)
   }, [raw, order])
   const ids = list.map((a) => a.id)
-  const slotFor = (id: number) => colors[String(id)] ?? defaultSlot(id, ids)
-  const colorFor = (id: number) => seriesColor(slotFor(id) - 1)
+  const settingFor = (id: number) => {
+    const color = colors[String(id)]
+    if (isHexColor(color)) return color
+    return typeof color === 'number' && color >= 1 && color <= 8 ? color : defaultSlot(id, ids)
+  }
+  const colorFor = (id: number) => {
+    const color = settingFor(id)
+    return typeof color === 'number' ? seriesColor(color - 1)
+      : `oklch(from ${color} clamp(var(--tag-lightness-min), l, var(--tag-lightness-max)) c h)`
+  }
   const labelFor = (id: number) => list.find((a) => a.id === id)?.label ?? `Account ${id}`
   /** Sort key for showing several accounts in the chosen order. */
   const positionOf = (id: number) => {
     const i = list.findIndex((a) => a.id === id)
     return i < 0 ? list.length + id : i
   }
-  return { ...q, accounts: list, colorFor, slotFor, labelFor, positionOf }
+  return { ...q, accounts: list, colorFor, settingFor, labelFor, positionOf }
 }
 
 /**

@@ -1,3 +1,6 @@
+import type { HexColor } from '../lib/colors'
+
+export type AccountColor = number | HexColor
 export type Platform = 'all' | 'youtube' | 'music'
 
 export interface Filters {
@@ -239,7 +242,7 @@ export interface Settings {
   daily_quota: number
   extra_tz_offsets: Record<string, number>
   account_order: number[]
-  account_colors: Record<string, number>
+  account_colors: Record<string, AccountColor>
   api_key: string | null
 }
 

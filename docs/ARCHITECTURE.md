@@ -103,9 +103,11 @@ their own platform. Nothing stored changes: the video page still lists each view
 set, 2026-11-26: overview 136 ms (music) and 174 ms (YouTube) against 78 ms unfiltered.
 
 **Display preferences.** Account order and colors are library settings (`account_order`,
-`account_colors` in the settings table), so they follow the library and its backups. Theme mode,
-accent and surface tone are per browser (`localStorage` `memoir-appearance`), applied as data
-attributes on `<html>` that `tokens.css` resolves; `index.html` applies them before first paint. An
+`account_colors` in the settings table), so they follow the library and its backups. Color values
+accept a numeric palette slot or a validated `#rrggbb` seed. Theme mode, accent and surface tone are
+per browser (`localStorage` `memoir-appearance`). A preset sets the corresponding `<html>` data
+attribute. A custom value sets the `custom` attribute value and a CSS seed property. `index.html`
+applies them before first paint and `tokens.css` derives the rendered theme. An
 empty account selection is sent as `accounts=none` and matches nothing. Table column order is per
 browser too (`memoir-columns-<table>`, `lib/columns.ts`).
 
@@ -113,8 +115,9 @@ browser too (`memoir-columns-<table>`, `lib/columns.ts`).
 full library order. dnd-kit 6/10 handles in-place vertical sorting with pointer and keyboard sensors.
 Account changes use the existing settings endpoint and optimistically update the shared settings
 query, with one account write in flight and field-level rollback. The swatch picker uses native
-popover dismissal and focus recovery. Verify AC22 with the production build and a synthetic library
-in Edge.
+popover dismissal and focus recovery. Accent, surface and account pickers share a `react-colorful`
+5.7 editor that saves a validated hex seed only on Apply. Verify AC22 and AC23 with the production
+build and a synthetic library in Edge.
 
 **URL state.** Filters, sort, page and search live in the URL. Each user action changes it with one
 `setSearchParams` call: react-router 7 hands a functional update the params of the last render, so a

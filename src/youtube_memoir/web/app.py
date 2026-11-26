@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import uuid
 from contextlib import asynccontextmanager
@@ -103,10 +104,18 @@ def _check_display_settings(body: dict[str, Any]) -> None:
     order = body.get("account_order")
     if order is not None and not (isinstance(order, list) and all(type(x) is int for x in order)):
         raise HTTPException(400, "account_order must be a list of account ids")
-    colors = body.get("account_colors")
-    if colors is not None and not (isinstance(colors, dict) and all(
-            str(k).isdigit() and type(v) is int and 1 <= v <= 8 for k, v in colors.items())):
-        raise HTTPException(400, "account_colors must map account ids to palette slots 1 to 8")
+    if "account_colors" in body:
+        colors = body["account_colors"]
+        if not isinstance(colors, dict) or not all(
+            key.isascii() and key.isdigit() and _valid_account_color(value) for key, value in colors.items()
+        ):
+            raise HTTPException(400, "Account colors must be palette slots 1 to 8 or hex colors such as #336699.")
+
+
+def _valid_account_color(value: Any) -> bool:
+    if type(value) is int:
+        return 1 <= value <= 8
+    return isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value) is not None
 
 
 def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> FastAPI:

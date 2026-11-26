@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isHexColor, type HexColor } from './colors'
 
 /**
  * Appearance preferences: light or dark mode, accent and surface tone. They belong to this browser
@@ -11,8 +12,8 @@ export type Surface = 'neutral' | 'cool' | 'warm'
 
 export interface Appearance {
   mode: Mode
-  accent: Accent
-  surface: Surface
+  accent: Accent | HexColor
+  surface: Surface | HexColor
 }
 
 /** Presets; `swatch` previews each one (the dark-mode --accent from tokens.css). */
@@ -38,8 +39,8 @@ function load(): Appearance {
     const a = { ...DEFAULT_APPEARANCE, ...(legacy ? { mode: legacy } : {}), ...(saved ?? {}) }
     return {
       mode: (['system', 'dark', 'light'] as Mode[]).includes(a.mode) ? a.mode : 'system',
-      accent: ACCENTS.some((x) => x.value === a.accent) ? a.accent : DEFAULT_APPEARANCE.accent,
-      surface: SURFACES.some((x) => x.value === a.surface) ? a.surface : 'neutral',
+      accent: isHexColor(a.accent) || ACCENTS.some((x) => x.value === a.accent) ? a.accent : DEFAULT_APPEARANCE.accent,
+      surface: isHexColor(a.surface) || SURFACES.some((x) => x.value === a.surface) ? a.surface : DEFAULT_APPEARANCE.surface,
     }
   } catch {
     return DEFAULT_APPEARANCE
@@ -58,8 +59,13 @@ export function resolvedTheme(a: Appearance = current): 'dark' | 'light' {
 function apply() {
   const root = document.documentElement
   root.dataset.theme = resolvedTheme()
-  root.dataset.accent = current.accent
-  root.dataset.surface = current.surface
+  for (const role of ['accent', 'surface'] as const) {
+    const value = current[role]
+    const custom = isHexColor(value)
+    root.dataset[role] = custom ? 'custom' : value
+    if (custom) root.style.setProperty(`--${role}-seed`, value)
+    else root.style.removeProperty(`--${role}-seed`)
+  }
 }
 
 media?.addEventListener('change', () => {

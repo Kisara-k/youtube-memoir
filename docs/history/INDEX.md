@@ -5,6 +5,7 @@ Read this first, then open only the records you need.
 
 <!-- history-index:start -->
 - 2026-11-26 | decision | [API key in the project's .env file, not the Credential Manager](records/2026-11-26-api-key-in-dotenv.md) - The app reads YOUTUBE_DATA_API_V3_KEY from the git-ignored .env; the Windows Credential Manager and keyring are dropped [tags: security, catalog]
+- 2026-11-26 | decision | [Custom appearance and account colors](records/2026-11-26-custom-appearance-colors.md) - A shared picker adds custom accent, surface tint and account colors. Overview Accounts uses the same proportional fill as the ranked lists [tags: ui, settings]
 - 2026-11-26 | decision | [Tauri shell and Rust backend reviewed, not adopted](records/2026-11-26-desktop-shell-and-rust-reviewed.md) - The local server in a browser stays; Tauri would mainly remove the open port, and a Rust backend would not speed up the parts that take time [tags: architecture, stack, performance, security]
 - 2026-11-26 | decision | [Parallel requests for downloads, configurable per download](records/2026-11-26-download-concurrency.md) - Details run 8 API calls at once and images 12 by default, set per download next to its filters; chosen by rule of thumb from network-dependent measurements [tags: performance, images, catalog]
 - 2026-11-26 | decision | [Duplicate windows widened to 10 minutes automatic, 2 hours review](records/2026-11-26-duplicate-windows.md) - Cross-export pairs merge automatically up to 10 min apart and go to review up to 2 h; the defaults were 10 s and 10 min [tags: data, import]

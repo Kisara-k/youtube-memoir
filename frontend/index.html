@@ -15,8 +15,13 @@
           var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
           var root = document.documentElement;
           root.dataset.theme = dark ? 'dark' : 'light';
-          if (a.accent) root.dataset.accent = a.accent;
-          if (a.surface) root.dataset.surface = a.surface;
+          ['accent', 'surface'].forEach(function (role) {
+            var value = a[role];
+            if (typeof value !== 'string' || value === 'custom') return;
+            var custom = value.length === 7 && /^#[\da-f]{6}$/i.test(value);
+            root.dataset[role] = custom ? 'custom' : value;
+            if (custom) root.style.setProperty('--' + role + '-seed', value);
+          });
         } catch (e) {}
       })();
     </script>

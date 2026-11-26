@@ -14,10 +14,12 @@ dark and light themes. Tokens live in
 - Overview: up to 1520 px of content width. The KPI and activity card sits above the lists and the
   weekday-by-hour pattern. The two-column grid gives Videos and Accounts the larger tracks, then
   stacks at narrow desktop widths. List cards show ten 42 px rows with 2 px gaps and fixed headings.
-  Ranked lists fetch 25 more rows near the end. Accounts shows dates under the name and aligns
-  searches and watches in separate columns, with a short proportional bar below the watch count.
+  Ranked lists fetch 25 more rows near the end. The Accounts card uses the same inline metadata,
+  right-aligned count and full-height proportional watch fill as the other ranked lists.
+  Scrollbars use a thin thumb on a transparent track, with no arrow buttons in Chromium.
 - Account rows use a dedicated grip with a raised, accent-outlined drag state. The current color
-  swatch opens a compact panel of named colors, a check on the current color, and move buttons.
+  swatch opens a compact panel of named colors, a check on the current color, a Custom color
+  picker and move buttons.
   The same row controls appear in Settings.
 
 ## Stable layout
@@ -61,12 +63,15 @@ Customization (Settings): theme mode (match system, light, dark); nine accent pr
 indigo, blue, teal, green, orange, rose, violet, slate), each with a dark and a light `--accent` that carries
 white text at 4.5:1 or more and an `--accent-text` for text and focus rings; surface tones neutral
 (default, the table above), cool and warm, each a full set of plane, card, raised, bar, hairline and
-input colors. Hover shades are derived with `color-mix`. Presets only, no free color input, so every
-combination keeps its contrast.
+input colors. The Custom controls open a saturation and hue picker with an editable hex value,
+preview and Apply action. Custom accents derive separate button and text colors. Custom surfaces
+use the selected hue as a tint, with fixed lightness levels for the theme's planes and controls.
+Hover shades are derived with `color-mix`.
 
 Data colors: Sky, Tangerine, Peacock, Gold, Flamingo, Basil, Lavender and Tomato, in that slot order.
-Dark surfaces use brighter swatches and light surfaces use deeper values. The default slot is derived
-from account ID order, and a single aggregate series uses slot 1.
+Dark surfaces use brighter swatches and light surfaces use deeper values. Custom account colors
+retain their hue with lightness bounded for the active theme. The default slot is derived from
+account ID order, and a single aggregate series uses slot 1.
 Accounts appear in the user's chosen order in filters, stacks, legends and the accounts card. Magnitude (weekday by
 hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch beside it does.
 

@@ -5,10 +5,12 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Settings, Status } from '../api/types'
 import { AccountsCard } from '../components/AccountsCard'
+import { CustomColorPicker } from '../components/CustomColorPicker'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import { ACCENTS, setAppearance, SURFACES, useAppearance, type Mode } from '../lib/appearance'
+import { isHexColor } from '../lib/colors'
 import { fmtBytes, fmtNumber } from '../lib/format'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
@@ -81,6 +83,8 @@ function PreferencesCard({ settings }: { settings: Settings }) {
 
 function AppearanceCard() {
   const a = useAppearance()
+  const customAccent = isHexColor(a.accent)
+  const customSurface = isHexColor(a.surface)
   return (
     <section className="card" aria-label="Appearance">
       <div className="card-head"><h2>Appearance</h2><span className="hint">Saved in this browser</span></div>
@@ -97,21 +101,28 @@ function AppearanceCard() {
         </div>
         <div className="field-row">
           <span className="field-label" id="ap-accent">Accent</span>
-          <div className="swatches" role="radiogroup" aria-labelledby="ap-accent">
+          <div className="swatches" role="group" aria-labelledby="ap-accent">
             {ACCENTS.map((x) => (
-              <button key={x.value} role="radio" aria-checked={a.accent === x.value} className="swatch" title={x.label} aria-label={x.label}
+              <button key={x.value} aria-pressed={a.accent === x.value} className="swatch" title={x.label} aria-label={x.label}
                 style={{ background: x.swatch }} onClick={() => setAppearance({ accent: x.value })}>
                 {a.accent === x.value && <Check aria-hidden="true" />}
               </button>
             ))}
+            <CustomColorPicker label="Custom accent color" preset={!customAccent}
+              seed={customAccent ? a.accent : ACCENTS.find((preset) => preset.value === a.accent)?.swatch ?? '#426778'}
+              onApply={(accent) => setAppearance({ accent })} />
           </div>
         </div>
         <div className="field-row">
           <span className="field-label" id="ap-surface">Surfaces</span>
-          <div className="seg" role="group" aria-labelledby="ap-surface">
-            {SURFACES.map((s) => (
-              <button key={s.value} aria-pressed={a.surface === s.value} onClick={() => setAppearance({ surface: s.value })}>{s.label}</button>
-            ))}
+          <div className="row" role="group" aria-labelledby="ap-surface">
+            <div className="seg">
+              {SURFACES.map((s) => (
+                <button key={s.value} aria-pressed={a.surface === s.value} onClick={() => setAppearance({ surface: s.value })}>{s.label}</button>
+              ))}
+            </div>
+            <CustomColorPicker label="Custom surface tint" preset={!customSurface} seed={customSurface ? a.surface : '#527889'}
+              onApply={(surface) => setAppearance({ surface })} />
           </div>
         </div>
         <div className="row appearance-preview" aria-hidden="true">
