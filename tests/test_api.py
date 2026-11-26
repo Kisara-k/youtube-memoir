@@ -96,3 +96,40 @@ def test_upload_import_and_insights(client, library, tmp_path):
     acc = client.get("/api/accounts").json()
     assert acc[0]["label"] == "Main"
     assert client.get("/api/videos/doesnotexist").status_code == 404
+
+
+def test_music_is_a_property_of_the_video(client, library, tmp_path):
+    """One view on YouTube Music makes every watch of that video count as music in displays."""
+    from youtube_memoir.history.importer import import_archive
+    z = make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip",
+                     watch=[watch_cell(vid(1), BASE, "Song"), watch_cell(vid(1), BASE + 900, "Song", music=True),
+                            watch_cell(vid(1), BASE + 1800, "Song"), watch_cell(vid(2), BASE + 2700, "Talk")])
+    import_archive(library, z)
+    music = client.get("/api/videos?platform=music").json()
+    assert music["total"] == 1 and music["rows"][0]["watches"] == 3 and music["rows"][0]["music"]
+    youtube = client.get("/api/videos?platform=youtube").json()
+    assert [r["video_id"] for r in youtube["rows"]] == [vid(2)] and not youtube["rows"][0]["music"]
+    assert client.get("/api/overview").json()["totals"]["music_watches"] == 3
+    assert sum(p["count"] for p in client.get("/api/timeline?platform=music&kind=watch&granularity=year").json()) == 3
+    # Stored events keep their own platform.
+    detail = client.get(f"/api/videos/{vid(1)}").json()
+    assert [w["platform"] for w in detail["watches"]] == ["youtube", "music", "youtube"]
+
+
+def test_empty_account_selection_matches_nothing(client, library, tmp_path):
+    from youtube_memoir.history.importer import import_archive
+    import_archive(library, make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip",
+                                         watch=[watch_cell(vid(1), BASE, "One")]))
+    assert client.get("/api/overview?accounts=none").json()["totals"]["watches"] == 0
+    assert client.get("/api/videos?accounts=none").json()["total"] == 0
+    assert client.get("/api/videos").json()["total"] == 1
+    assert client.get("/api/videos?accounts=x").status_code == 400
+
+
+def test_account_display_settings(client):
+    got = client.get("/api/settings").json()
+    assert got["account_order"] == [] and got["account_colors"] == {}
+    r = client.patch("/api/settings", json={"account_order": [2, 1], "account_colors": {"1": 3}}, headers=H)
+    assert r.json()["account_order"] == [2, 1] and r.json()["account_colors"] == {"1": 3}
+    assert client.patch("/api/settings", json={"account_colors": {"1": 9}}, headers=H).status_code == 400
+    assert client.patch("/api/settings", json={"account_order": ["a"]}, headers=H).status_code == 400

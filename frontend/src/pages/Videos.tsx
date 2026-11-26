@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { api, qs } from '../api/client'
 import type { Page, VideoRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
-import { AccountSplit, Availability, Changed, Empty, ErrorBox, LoadingRows, Pager, SortHeader, Thumb, YearBars } from '../components/ui'
+import { AccountSplit, Availability, Changed, Empty, ErrorBox, LoadingRows, Pager, Ph, SortHeader, Thumb, YearBars } from '../components/ui'
 import { fmtDate, fmtDuration, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch, useParam } from '../state/filters'
 import { useDebounced } from '../state/queries'
@@ -40,7 +40,7 @@ export function Videos() {
 
   return (
     <div className="page">
-      <PageHead title="Videos" sub={data.data ? `${fmtNumber(data.data.total)} videos in this selection` : undefined} />
+      <PageHead title="Videos" sub={data.data ? `${fmtNumber(data.data.total)} videos in this selection` : <Ph width="12em" />} />
       <FilterBar />
       <section className="card flush" aria-label="Videos">
         <div className="toolbar">
@@ -56,7 +56,7 @@ export function Videos() {
         {!data.data && !data.error && <LoadingRows />}
         {data.data && !data.data.rows.length && <Empty title="No videos match">Try another account, period or search.</Empty>}
         {data.data && data.data.rows.length > 0 && (
-          <>
+          <div className={data.isPlaceholderData ? 'stale' : undefined}>
             <div className="table-wrap">
               <table className="data">
                 <thead>
@@ -85,7 +85,7 @@ export function Videos() {
                         </Link>
                         {(v.music || v.title_changed || !['available', 'unknown'].includes(v.availability)) ? (
                           <span className="row" style={{ marginTop: 2, marginLeft: 82, gap: 6 }}>
-                            {v.music ? <span className="badge" title="Watched on YouTube Music"><Music2 size={11} />&nbsp;Music</span> : null}
+                            {v.music ? <span className="badge" title="Music video: played on YouTube Music at least once"><Music2 size={11} />&nbsp;Music</span> : null}
                             <Availability value={v.availability} />
                             {v.title_changed && <Changed label="Title changed" />}
                           </span>
@@ -102,7 +102,7 @@ export function Videos() {
               </table>
             </div>
             <Pager page={page} pageSize={pageSize} total={data.data.total} onPage={(p) => setPage(String(p))} noun="videos" />
-          </>
+          </div>
         )}
       </section>
     </div>

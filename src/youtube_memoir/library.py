@@ -24,6 +24,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "refresh_days": 30,                # default age for "older than N days" downloads
     "daily_quota": 10000,
     "extra_tz_offsets": {},            # abbreviation -> minutes east of UTC
+    "account_order": [],               # account ids in display order; others follow by id
+    "account_colors": {},              # account id (string) -> series palette slot 1..8
 }
 
 

@@ -67,6 +67,10 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 | R16 | P1 | All data must live in one local library folder (default under the user's local application data, configurable), including a copy of every imported original archive. | S1 |
 | R17 | P3 | The user must be able to create a backup snapshot of the databases and export archived images as files. | S4 |
 | R18 | P1 | Times must be stored in UTC and shown, grouped and charted in a display time zone (default: the browser's). | S1 |
+| R20 | P1 | Displays must treat YouTube Music as a property of the video: a video watched on YouTube Music at least once (any account, any time) is a music video, and the platform filter, the Music mark and the music share count every watch of it; stored events keep the platform of each view. | S1, S2 |
+| R21 | P1 | Account filter chips must act as toggles over a selection that starts with every account selected; "All" shows active only when every account is selected, selects every account when it is not, and deselects every account when it is. | S1, S2 |
+| R22 | P2 | The user must be able to set the display order and color of each account (kept with the library) and the theme mode, accent color and surface tone (kept in the browser). | S1 |
+| R23 | P2 | Fixed-size components (KPI tiles, charts, list cards, page headers, the filter bar) must keep their size while data loads or filters change; the four Overview list cards scroll inside the card and load more rows as they scroll. | S1 |
 
 ## Non-functional requirements
 | Id | Requirement | Measure |
@@ -108,6 +112,10 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 - [x] AC15 (N6): Each page renders without layout defects in light and dark themes at 1280 px and 1024 px. Check: browser pane screenshots.
 - [x] AC16 (R19): Given a library with a key set, when the app starts and an archive is imported, then no details or images job exists; given a download stopped after one item, when started again, then only the remaining items run; a second download of the same kind is refused while one is queued or running. Check: `uv run pytest tests/test_api.py tests/test_downloads.py`.
 - [x] AC17 (R13, R19): Given the Downloads page, when filters change, then the estimate updates; when a download runs, then the page shows overall and per-step progress, counts, rate, time left and the current item, the navigation shows the percentage, and Stop ends it keeping what was downloaded. Check: browser check on the test library with a real image download.
+- [x] AC18 (R20): Given a video watched three times, once on YouTube Music, when filtered by Music, then it is listed with 3 watches and the Music mark, it is absent under YouTube, the overview counts 3 music-video watches, and the video page still lists each view's own platform. Check: `uv run pytest tests/test_api.py -k music`.
+- [x] AC19 (R21): Given three accounts and no selection, when fs0 is clicked, then fs0 shows off and All shows inactive; clicking fs0 again shows every chip and All active; clicking All then deselects every account and the pages show nothing. Check: browser check (chip states and URL), `uv run pytest tests/test_api.py -k empty_account`.
+- [x] AC20 (R22): Given the Settings page, when an accent, surface tone, mode, account color or order is chosen, then it applies at once on every page and survives a reload; every accent preset gives at least 4.5:1 for white text on the accent and for accent text on cards. Check: browser check, `uv run pytest tests/test_api.py -k display_settings`, contrast computed per preset.
+- [x] AC21 (R23): Given the Overview, Videos, Channels, Searches and Settings pages, when each loads and when Include ads is toggled, then no layout shift is recorded and every Overview section keeps one height; the Overview lists load further pages when scrolled to the end without scrolling the page. Check: browser `layout-shift` entries and sampled section heights (2026-11-26: none recorded).
 
 ## Open questions
 - Resolved 2026-11-26 (live check): oEmbed answers 403 for private videos and 404 for all other unavailable ones (deleted and terminated are not distinguishable); the deprecated banner field still returns a URL for most channels. See history record 2026-11-26-m2-live-checks.

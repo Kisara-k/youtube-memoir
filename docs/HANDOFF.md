@@ -1,8 +1,8 @@
 ﻿---
 updated: 2026-11-26
 branch: main
-commit: see git log (full data set import and insight indexes)
-history: [2026-11-26-desktop-shell-and-rust-reviewed, 2026-11-26-download-concurrency, 2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
+commit: see git log (music per video, account toggles, preferences, stable layout)
+history: [2026-11-26-music-per-video-and-display-preferences, 2026-11-26-desktop-shell-and-rust-reviewed, 2026-11-26-download-concurrency, 2026-11-26-full-dataset-performance, 2026-11-26-api-key-in-dotenv, 2026-11-26-m2-live-checks, 2026-11-26-manual-downloads]
 plan: docs/PLAN.md
 ---
 
@@ -24,7 +24,10 @@ change when the picture changes) and whatever the owner asks next.
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `scripts/verify.ps1` passes (ruff, 52 tests, frontend lint, type check, build).
+- [verified] `scripts/verify.ps1` passes (ruff, 55 tests, frontend lint, type check, build).
+- [verified] AC18 to AC21 (music per video, account toggles, preferences, stable layout): tests,
+  browser checks on the test library (port 8766), music query timings on the full library (read-only).
+- [unverified] The owner's own server on port 8765 still runs the previous backend code until restarted.
 - [verified] Default library (`%LOCALAPPDATA%\YouTube Memoir`) holds all eight archives plus six
   legacy July 2025 exports (history record 2026-11-26-legacy-history-import): 67,420 watches, 16,289
   searches, 10 accounts with history; 108 near-duplicate pairs from the legacy imports await review.
@@ -34,12 +37,11 @@ change when the picture changes) and whatever the owner asks next.
 - [unverified] I1: picture URL behaviour when a channel changes its picture.
 
 ## Done since last handoff
-- Full import; covering indexes and grouped insight queries (schema migration 3); overview top lists
-  loaded separately by the page.
-- Parallel downloads: details 8 and images 12 requests at once by default, set per download on the
-  Downloads page (`workers` in the saved selection); API retries with back-off; 64-connection pool,
-  10 s download timeout. See history record 2026-11-26-download-concurrency.
-- Reviewed Tauri and a Rust backend: not adopted (history record 2026-11-26-desktop-shell-and-rust-reviewed).
+- Music is read per video in every insight display (R20); account chips toggle over a full selection,
+  `accounts=none` for an empty one (R21); account order and colors in Settings (library settings),
+  theme mode, accent presets and surface tones (browser) (R22); fixed-size components keep their size
+  while loading, Overview lists scroll inside their cards and load more (R23). History record
+  2026-11-26-music-per-video-and-display-preferences.
 
 ## In progress
 - Nothing.
@@ -49,7 +51,8 @@ change when the picture changes) and whatever the owner asks next.
   The default library has one video's details and images from the validation run.
 
 ## Next steps
-1. I1 when the owner asks (approach in PLAN.md).
+1. Restart the server on the default library so the new backend code is live.
+2. I1 when the owner asks (approach in PLAN.md).
 
 ## Blockers and open questions
 - None.

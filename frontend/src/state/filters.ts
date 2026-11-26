@@ -5,20 +5,24 @@ import type { Filters, Platform } from '../api/types'
 /** Shared insight filters, kept in the URL so views are linkable and survive reloads. */
 export function useFilters(): [Filters, (next: Partial<Filters>) => void] {
   const [params, setParams] = useSearchParams()
-  const filters = useMemo<Filters>(() => ({
-    accounts: (params.get('accounts') || '').split(',').filter(Boolean).map(Number),
-    start: params.get('start'),
-    end: params.get('end'),
-    platform: (params.get('platform') as Platform) || 'all',
-    ads: params.get('ads') === 'true',
-  }), [params])
+  const filters = useMemo<Filters>(() => {
+    const raw = params.get('accounts') || ''
+    return {
+      accounts: raw === 'none' ? [] : raw.split(',').filter(Boolean).map(Number),
+      none: raw === 'none',
+      start: params.get('start'),
+      end: params.get('end'),
+      platform: (params.get('platform') as Platform) || 'all',
+      ads: params.get('ads') === 'true',
+    }
+  }, [params])
 
   const update = useCallback((next: Partial<Filters>) => {
     setParams((prev) => {
       const p = new URLSearchParams(prev)
       const merged = { ...filters, ...next }
       const set = (k: string, v: string | null) => (v ? p.set(k, v) : p.delete(k))
-      set('accounts', merged.accounts.length ? merged.accounts.join(',') : null)
+      set('accounts', merged.none ? 'none' : merged.accounts.length ? merged.accounts.join(',') : null)
       set('start', merged.start)
       set('end', merged.end)
       set('platform', merged.platform === 'all' ? null : merged.platform)
@@ -29,6 +33,43 @@ export function useFilters(): [Filters, (next: Partial<Filters>) => void] {
   }, [filters, setParams])
 
   return [filters, update]
+}
+
+export interface AccountSelection {
+  /** Whether one account is selected (every account is, by default). */
+  isSelected: (id: number) => boolean
+  /** Every account selected: the All chip shows active. */
+  all: boolean
+  /** The filter change for clicking one account's chip. */
+  toggle: (id: number) => Pick<Filters, 'accounts' | 'none'>
+  /** The filter change for clicking All: select every account, or deselect every one when all are. */
+  toggleAll: () => Pick<Filters, 'accounts' | 'none'>
+}
+
+/**
+ * Account chips as a set of toggles. Every account starts selected; the URL stores only a strict
+ * subset (or "none"), so "every account" stays correct when an account is added later.
+ */
+export function accountSelection(filters: Pick<Filters, 'accounts' | 'none'>, allIds: number[]): AccountSelection {
+  const chosen = new Set(filters.none ? [] : filters.accounts.length ? filters.accounts : allIds)
+  const all = allIds.every((id) => chosen.has(id))
+  const result = (ids: Set<number>) => {
+    const kept = allIds.filter((id) => ids.has(id))
+    if (kept.length === allIds.length) return { accounts: [], none: false }
+    if (!kept.length) return { accounts: [], none: true }
+    return { accounts: kept, none: false }
+  }
+  return {
+    isSelected: (id) => chosen.has(id),
+    all,
+    toggle: (id) => {
+      const next = new Set(chosen)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return result(next)
+    },
+    toggleAll: () => (all ? { accounts: [], none: true } : { accounts: [], none: false }),
+  }
 }
 
 /** A single URL parameter (page, sort, q) with a default. */

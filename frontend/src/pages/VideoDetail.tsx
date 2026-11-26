@@ -5,7 +5,7 @@ import { api, qs } from '../api/client'
 import type { ImageVersion, RuleNode, VideoDetail as Detail } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { AccountDot, Availability, Changed, Empty, ErrorBox, LoadingRows, Thumb } from '../components/ui'
-import { useAccounts } from '../state/queries'
+import { keepSameItem, useAccounts } from '../state/queries'
 import { blobUrl, fmtAgo, fmtBytes, fmtDate, fmtDateTime, fmtDuration, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch } from '../state/filters'
 
@@ -57,7 +57,11 @@ export function VideoDetail() {
   const search = useFilterSearch()
   const qc = useQueryClient()
   const { labelFor } = useAccounts()
-  const data = useQuery({ queryKey: ['video', videoId, filters], queryFn: () => api.get<Detail>(`/api/videos/${videoId}${qs(filters)}`) })
+  const key = ['video', videoId, filters]
+  const data = useQuery({
+    queryKey: key, queryFn: () => api.get<Detail>(`/api/videos/${videoId}${qs(filters)}`),
+    placeholderData: (prev, prevQuery) => keepSameItem(prev, prevQuery, key),
+  })
   const pin = useMutation({
     mutationFn: (pinned: boolean) => api.post('/api/pins', { entity_type: 'video', entity_id: videoId, pinned }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['video', videoId] }),

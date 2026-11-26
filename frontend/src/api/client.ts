@@ -48,7 +48,8 @@ export const api = {
 export function qs(filters: Filters | null, extra: Record<string, string | number | boolean | null | undefined> = {}): string {
   const p = new URLSearchParams()
   if (filters) {
-    if (filters.accounts.length) p.set('accounts', filters.accounts.join(','))
+    if (filters.none) p.set('accounts', 'none')
+    else if (filters.accounts.length) p.set('accounts', filters.accounts.join(','))
     if (filters.start) p.set('start', filters.start)
     if (filters.end) p.set('end', filters.end)
     if (filters.platform !== 'all') p.set('platform', filters.platform)

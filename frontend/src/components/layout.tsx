@@ -1,8 +1,9 @@
 import { BarChart3, Download, FileInput, GitMerge, ListVideo, Moon, Search, Settings, Sun, Tv } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import type { Platform } from '../api/types'
-import { useFilters, useFilterSearch } from '../state/filters'
+import { setAppearance, useResolvedTheme } from '../lib/appearance'
+import { accountSelection, useFilters, useFilterSearch } from '../state/filters'
 import { useAccounts, useJobs, useStatus } from '../state/queries'
 
 /** A running download's percentage, visible from every page. */
@@ -12,15 +13,6 @@ function DownloadBadge() {
   if (!running) return null
   const value = running.total ? Math.floor((running.done / running.total) * 100) : 0
   return <span className="badge accent num" title={running.message ?? 'Download running'} aria-label={`Download ${value}% done`}>{value}%</span>
-}
-
-function useTheme(): [string, () => void] {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'dark')
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    try { localStorage.setItem('memoir-theme', theme) } catch { /* storage unavailable */ }
-  }, [theme])
-  return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))]
 }
 
 function NavItem({ to, icon, children, badge, keep }: { to: string; icon: ReactNode; children: ReactNode; badge?: ReactNode; keep?: boolean }) {
@@ -33,7 +25,8 @@ function NavItem({ to, icon, children, badge, keep }: { to: string; icon: ReactN
 }
 
 export function Shell() {
-  const [theme, toggle] = useTheme()
+  const theme = useResolvedTheme()
+  const toggle = () => setAppearance({ mode: theme === 'dark' ? 'light' : 'dark' })
   const status = useStatus()
   useEffect(() => {
     if (status.data?.timezone) document.documentElement.dataset.tz = status.data.timezone
@@ -109,19 +102,15 @@ export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
     d.setUTCDate(d.getUTCDate() - days + 1)
     update({ start: d.toISOString().slice(0, 10), end: null })
   }
-  const toggleAccount = (id: number) => {
-    const set = new Set(filters.accounts)
-    if (set.has(id)) set.delete(id)
-    else set.add(id)
-    update({ accounts: [...set] })
-  }
+  const selection = accountSelection(filters, accounts.map((a) => a.id))
   return (
     <div className="filterbar" role="search" aria-label="Filters">
-      <div className="group" role="group" aria-label="Accounts">
+      <div className="group accounts" role="group" aria-label="Accounts">
         <span className="label">Accounts</span>
-        <button className="chip" aria-pressed={filters.accounts.length === 0} onClick={() => update({ accounts: [] })}>All</button>
+        <button className="chip" aria-pressed={selection.all} onClick={() => update(selection.toggleAll())}
+          title={selection.all ? 'Deselect every account' : 'Select every account'}>All</button>
         {accounts.map((a) => (
-          <button key={a.id} className="chip" aria-pressed={filters.accounts.includes(a.id)} onClick={() => toggleAccount(a.id)}>
+          <button key={a.id} className="chip" aria-pressed={selection.isSelected(a.id)} onClick={() => update(selection.toggle(a.id))}>
             <span className="dot" style={{ background: colorFor(a.id) }} />{a.label}
           </button>
         ))}

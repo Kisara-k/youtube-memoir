@@ -7,12 +7,16 @@
     <meta name="referrer" content="no-referrer" />
     <title>YouTube Memoir</title>
     <script>
-      // Apply the saved theme before first paint (no flash).
+      // Apply the saved appearance before first paint (no flash). Mirrors src/lib/appearance.ts.
       (function () {
         try {
-          var t = localStorage.getItem('memoir-theme') || 'system';
+          var a = JSON.parse(localStorage.getItem('memoir-appearance') || 'null') || {};
+          var t = a.mode || localStorage.getItem('memoir-theme') || 'system';
           var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.dataset.theme = dark ? 'dark' : 'light';
+          if (a.accent) root.dataset.accent = a.accent;
+          if (a.surface) root.dataset.surface = a.surface;
         } catch (e) {}
       })();
     </script>

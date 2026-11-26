@@ -95,6 +95,19 @@ any source says so), ad flag (any source), the set of imports that contain them,
 account change or a merge decision (deterministic from active observations plus decisions); a time zone
 change only recomputes the local-time fields.
 
+**Music is read per video.** Insight queries classify a watch by its video: a video with any
+non-merged watch on YouTube Music (any account, any time) is a music video (`insights.MUSIC_VIDEOS`,
+an uncorrelated subquery along the covering `events_kind_video` index), so the platform filter, the
+music share and the Music mark count every watch of it. Searches, and watches without a video, keep
+their own platform. Nothing stored changes: the video page still lists each view's platform. Full data
+set, 2026-11-26: overview 136 ms (music) and 174 ms (YouTube) against 78 ms unfiltered.
+
+**Display preferences.** Account order and colors are library settings (`account_order`,
+`account_colors` in the settings table), so they follow the library and its backups. Theme mode,
+accent and surface tone are per browser (`localStorage` `memoir-appearance`), applied as data
+attributes on `<html>` that `tokens.css` resolves; `index.html` applies them before first paint. An
+empty account selection is sent as `accounts=none` and matches nothing.
+
 **Near duplicates.** Rebuild order: (1) stored decisions are matched to current events by natural
 identity (account, kind, item, both `time_s`); a decision whose two events now share an import, or that
 no longer finds both events, is kept but flagged stale and not applied; applied `merge` and `keep`

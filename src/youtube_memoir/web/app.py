@@ -87,10 +87,26 @@ class BackupBody(BaseModel):
 
 def _filters(accounts: str | None, start: str | None, end: str | None, platform: str,
              ads: bool, q: str | None) -> insights.Filters:
-    ids = [int(x) for x in accounts.split(",") if x.strip()] if accounts else []
+    # "none" is an explicit empty selection (every account deselected); absent means every account.
+    none = accounts == "none"
+    try:
+        ids = [int(x) for x in accounts.split(",") if x.strip()] if accounts and not none else []
+    except ValueError as exc:
+        raise HTTPException(400, "accounts must be account ids separated by commas, or none") from exc
     if platform not in insights.PLATFORMS:
         raise HTTPException(400, "platform must be all, youtube or music")
-    return insights.Filters(ids, start or None, end or None, platform, ads, (q or "").strip() or None)
+    return insights.Filters(ids, start or None, end or None, platform, ads, (q or "").strip() or None,
+                            no_accounts=none)
+
+
+def _check_display_settings(body: dict[str, Any]) -> None:
+    order = body.get("account_order")
+    if order is not None and not (isinstance(order, list) and all(type(x) is int for x in order)):
+        raise HTTPException(400, "account_order must be a list of account ids")
+    colors = body.get("account_colors")
+    if colors is not None and not (isinstance(colors, dict) and all(
+            str(k).isdigit() and type(v) is int and 1 <= v <= 8 for k, v in colors.items())):
+        raise HTTPException(400, "account_colors must map account ids to palette slots 1 to 8")
 
 
 def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> FastAPI:
@@ -154,6 +170,7 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
     @app.patch("/api/settings")
     def patch_settings(body: dict[str, Any]):
         body = dict(body)
+        _check_display_settings(body)
         if "display_timezone" in body:
             set_timezone(library, body.pop("display_timezone"))
         try:

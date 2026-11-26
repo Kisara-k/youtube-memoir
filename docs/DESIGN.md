@@ -7,10 +7,20 @@ navigation), adapted to a charcoal dark theme and a matching light theme. Tokens
 
 ## Layout
 - Left sidebar 216 px (navigation grouped: Insights, Library, Archive), content area max 1440 px with
-  24 px page padding; a sticky filter bar at the top of insight pages (accounts, period, platform, ads).
+  24 px page padding; a sticky filter bar at the top of insight pages: account chips on a row of their
+  own (height reserved before they load), then period, platform and ads.
 - Regions are separated by surface shade and spacing: cards on the page plane, 12 px gaps, no outlines.
 - Overview: one card holding the KPI strip and the main activity chart; below, a two-column grid of
-  ranked-list cards and the weekday-by-hour pattern.
+  ranked-list cards and the weekday-by-hour pattern. Each list card is ten rows high and scrolls inside
+  the card (header row pinned), loading 25 more rows shortly before the end.
+
+## Stable layout
+- A component whose size is known never changes it while loading or refiltering. Text still loading is
+  an inline placeholder in its own line box (`Ph`); KPI tiles always render label, value and note lines;
+  charts reserve their plot height and legend row; the heatmap grid is drawn in every state.
+- After a filter change the previous result stays, dimmed (`.stale`), until the new one arrives.
+  Detail pages keep the same item's data the same way, never another item's.
+- Lists of unknown length (tables) may grow downward as they load.
 
 ## Color roles
 | Role | Dark | Light |
@@ -27,8 +37,16 @@ navigation), adapted to a charcoal dark theme and a matching light theme. Tokens
 | Accent text, focus ring | `#8b8ff8` | `#4338ca` |
 | Warning / danger text | `#f0b44c` / `#f07a7a` | `#a16207` / `#b91c1c` |
 
+Customization (Settings): theme mode (match system, light, dark); eight accent presets (indigo default,
+blue, teal, green, orange, rose, violet, slate), each with a dark and a light `--accent` that carries
+white text at 4.5:1 or more and an `--accent-text` for text and focus rings; surface tones neutral
+(default, the table above), cool and warm, each a full set of plane, card, raised, bar, hairline and
+input colors. Hover shades are derived with `color-mix`. Presets only, no free color input, so every
+combination keeps its contrast.
+
 Data colors: the validated eight-slot categorical palette (dark steps on dark, light steps on light),
-one fixed slot per account by account id order; a single series uses slot 1. Magnitude (weekday by
+one slot per account: by account id order unless the user picks one; a single series uses slot 1.
+Accounts appear in the user's chosen order in filters, stacks, legends and the accounts card. Magnitude (weekday by
 hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch beside it does.
 
 ## Type

@@ -6,11 +6,11 @@ import { api, qs } from '../api/client'
 import type { ChannelDetail as Detail, ChannelRow, Page } from '../api/types'
 import { ActivityChart } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
-import { Availability, Avatar, Changed, Empty, ErrorBox, LoadingRows, Pager, SortHeader, Thumb } from '../components/ui'
+import { Availability, Avatar, Changed, Empty, ErrorBox, LoadingRows, Pager, Ph, SortHeader, Thumb } from '../components/ui'
 import { blobUrl, fmtAgo, fmtDate, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch, useParam } from '../state/filters'
 import { ImageHistory } from './VideoDetail'
-import { useDebounced } from '../state/queries'
+import { keepSameItem, useDebounced } from '../state/queries'
 
 export function Channels() {
   const [filters] = useFilters()
@@ -31,7 +31,7 @@ export function Channels() {
   const onSort = (field: string, desc: boolean) => { setSort(field); setDir(desc ? 'desc' : 'asc') }
   return (
     <div className="page">
-      <PageHead title="Channels" sub={data.data ? `${fmtNumber(data.data.total)} channels in this selection` : undefined} />
+      <PageHead title="Channels" sub={data.data ? `${fmtNumber(data.data.total)} channels in this selection` : <Ph width="12em" />} />
       <FilterBar />
       <section className="card flush" aria-label="Channels">
         <div className="toolbar">
@@ -46,7 +46,7 @@ export function Channels() {
           <Empty title="No channels match">Some exports carry no channel names; fetching details with an API key fills them in.</Empty>
         )}
         {data.data && data.data.rows.length > 0 && (
-          <>
+          <div className={data.isPlaceholderData ? 'stale' : undefined}>
             <div className="table-wrap">
               <table className="data">
                 <thead>
@@ -84,7 +84,7 @@ export function Channels() {
               </table>
             </div>
             <Pager page={page} pageSize={data.data.page_size} total={data.data.total} onPage={(p) => setPage(String(p))} noun="channels" />
-          </>
+          </div>
         )}
       </section>
     </div>
@@ -98,7 +98,11 @@ export function ChannelDetail() {
   const [filters] = useFilters()
   const search = useFilterSearch()
   const qc = useQueryClient()
-  const data = useQuery({ queryKey: ['channel', channelId, filters], queryFn: () => api.get<Detail>(`/api/channels/${channelId}${qs(filters)}`) })
+  const key = ['channel', channelId, filters]
+  const data = useQuery({
+    queryKey: key, queryFn: () => api.get<Detail>(`/api/channels/${channelId}${qs(filters)}`),
+    placeholderData: (prev, prevQuery) => keepSameItem(prev, prevQuery, key),
+  })
   const pin = useMutation({
     mutationFn: (pinned: boolean) => api.post('/api/pins', { entity_type: 'channel', entity_id: channelId, pinned }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['channel', channelId] }),

@@ -49,6 +49,14 @@ export function Skeleton({ height = 16, width = '100%' }: { height?: number; wid
   return <div className="skeleton" style={{ height, width }} aria-hidden="true" />
 }
 
+/**
+ * Placeholder for a line of text that is still loading: it sits in the text's own line box, so the
+ * line keeps the height it will have once the text arrives.
+ */
+export function Ph({ width = '6em' }: { width?: number | string }) {
+  return <span className="ph-text" style={{ width }} aria-hidden="true">&nbsp;</span>
+}
+
 export function LoadingRows({ rows = 8 }: { rows?: number }) {
   return (
     <div className="stack" style={{ padding: 16 }} aria-busy="true" aria-label="Loading">
@@ -103,8 +111,8 @@ export function YearBars({ perYear, years }: { perYear: Record<string, number>; 
 }
 
 export function AccountSplit({ perAccount }: { perAccount: Record<string, number> }) {
-  const { colorFor, labelFor } = useAccounts()
-  const entries = Object.entries(perAccount)
+  const { colorFor, labelFor, positionOf } = useAccounts()
+  const entries = Object.entries(perAccount).sort(([a], [b]) => positionOf(Number(a)) - positionOf(Number(b)))
   const total = entries.reduce((s, [, n]) => s + n, 0)
   const label = entries.map(([id, n]) => `${labelFor(Number(id))}: ${n}`).join(', ')
   return (

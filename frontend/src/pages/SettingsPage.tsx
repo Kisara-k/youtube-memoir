@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, KeyRound, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
@@ -7,7 +7,9 @@ import type { Settings, Status } from '../api/types'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
+import { ACCENTS, setAppearance, SURFACES, useAppearance, type Mode } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
+import { useAccounts } from '../state/queries'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
   const qc = useQueryClient()
@@ -75,6 +77,101 @@ function PreferencesCard({ settings }: { settings: Settings }) {
   )
 }
 
+function AppearanceCard() {
+  const a = useAppearance()
+  return (
+    <section className="card" aria-label="Appearance">
+      <div className="card-head"><h2>Appearance</h2><span className="hint">Saved in this browser</span></div>
+      <div className="stack">
+        <div className="field-row">
+          <span className="field-label" id="ap-mode">Theme</span>
+          <div className="seg" role="group" aria-labelledby="ap-mode">
+            {(['system', 'light', 'dark'] as Mode[]).map((m) => (
+              <button key={m} aria-pressed={a.mode === m} onClick={() => setAppearance({ mode: m })}>
+                {m === 'system' ? 'Match system' : m === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field-row">
+          <span className="field-label" id="ap-accent">Accent</span>
+          <div className="swatches" role="radiogroup" aria-labelledby="ap-accent">
+            {ACCENTS.map((x) => (
+              <button key={x.value} role="radio" aria-checked={a.accent === x.value} className="swatch" title={x.label} aria-label={x.label}
+                style={{ background: x.swatch }} onClick={() => setAppearance({ accent: x.value })}>
+                {a.accent === x.value && <Check aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="field-row">
+          <span className="field-label" id="ap-surface">Surfaces</span>
+          <div className="seg" role="group" aria-labelledby="ap-surface">
+            {SURFACES.map((s) => (
+              <button key={s.value} aria-pressed={a.surface === s.value} onClick={() => setAppearance({ surface: s.value })}>{s.label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="row appearance-preview" aria-hidden="true">
+          <button className="btn primary" tabIndex={-1}>Primary</button>
+          <button className="btn" tabIndex={-1}>Secondary</button>
+          <span className="chip" aria-pressed="true">Selected</span>
+          <span className="badge accent">12</span>
+          <a className="accent-link">Link text</a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Account order (filters, legends, charts) and series colors; stored with the library. */
+function AccountsCard({ settings }: { settings: Settings }) {
+  const qc = useQueryClient()
+  const { accounts, slotFor } = useAccounts()
+  const save = useMutation({
+    mutationFn: (patch: Partial<Settings>) => api.patch<Settings>('/api/settings', patch),
+    // Apply at once; the server's answer (or a refetch after an error) settles it.
+    onMutate: (patch) => qc.setQueryData<Settings>(['settings'], (s) => (s ? { ...s, ...patch } : s)),
+    onSuccess: (s) => qc.setQueryData(['settings'], s),
+    onError: () => qc.invalidateQueries({ queryKey: ['settings'] }),
+  })
+  const move = (i: number, by: number) => {
+    const ids = accounts.map((x) => x.id)
+    ;[ids[i], ids[i + by]] = [ids[i + by], ids[i]]
+    save.mutate({ account_order: ids })
+  }
+  const custom = settings.account_order.length > 0 || Object.keys(settings.account_colors).length > 0
+  return (
+    <section className="card" aria-label="Accounts">
+      <div className="card-head">
+        <h2>Accounts</h2>
+        <button className="btn ghost small" disabled={!custom || save.isPending} onClick={() => save.mutate({ account_order: [], account_colors: {} })}>
+          <RotateCcw />Reset order and colors
+        </button>
+      </div>
+      <p className="secondary" style={{ marginTop: 0 }}>The order used in filters, charts and legends, and each account's color.</p>
+      {!accounts.length && <p className="muted">No accounts yet.</p>}
+      <ol className="acct-list">
+        {accounts.map((x, i) => (
+          <li key={x.id}>
+            <span className="dot" style={{ background: `var(--s${slotFor(x.id)})` }} />
+            <span className="acct-name">{x.label}</span>
+            <div className="swatches small" role="radiogroup" aria-label={`Color of ${x.label}`}>
+              {Array.from({ length: 8 }, (_, s) => s + 1).map((s) => (
+                <button key={s} role="radio" aria-checked={slotFor(x.id) === s} className="swatch" aria-label={`Color ${s}`}
+                  style={{ background: `var(--s${s})` }} onClick={() => save.mutate({ account_colors: { ...settings.account_colors, [x.id]: s } })} />
+              ))}
+            </div>
+            <button className="btn icon small ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${x.label} up`}><ArrowUp /></button>
+            <button className="btn icon small ghost" disabled={i === accounts.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${x.label} down`}><ArrowDown /></button>
+          </li>
+        ))}
+      </ol>
+      {save.error && <ErrorBox error={save.error} />}
+    </section>
+  )
+}
+
 function LibraryCard({ status }: { status: Status }) {
   const qc = useQueryClient()
   const [thumbs, setThumbs] = useState(false)
@@ -108,6 +205,8 @@ export function SettingsPage() {
       {!settings.data ? <div className="card"><LoadingRows rows={5} /></div> : (
         <div className="grid-2" style={{ alignItems: 'start' }}>
           <div className="stack">
+            <AppearanceCard />
+            <AccountsCard settings={settings.data} />
             <ApiKeyCard settings={settings.data} />
             {status.data && <LibraryCard status={status.data} />}
           </div>

@@ -5,7 +5,7 @@ import { api, qs } from '../api/client'
 import type { Page, SearchRow, SeriesPoint } from '../api/types'
 import { ActivityChart, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
-import { AccountDot, Empty, ErrorBox, LoadingRows, Pager, SortHeader } from '../components/ui'
+import { AccountDot, Empty, ErrorBox, LoadingRows, Pager, Ph, SortHeader } from '../components/ui'
 import { fmtDate, fmtDateTime, fmtNumber } from '../lib/format'
 import { useFilters, useParam } from '../state/filters'
 import { useAccounts, useDebounced } from '../state/queries'
@@ -38,13 +38,15 @@ export function Searches() {
   const series = useQuery({
     queryKey: ['timeline', filters, 'search', granularity],
     queryFn: () => api.get<SeriesPoint[]>(`/api/timeline${qs(filters, { kind: 'search', granularity })}`),
+    placeholderData: keepPreviousData,
   })
   const onSort = (field: string, desc: boolean) => { setSort(field); setDir(desc ? 'desc' : 'asc') }
   const active = view === 'terms' ? terms : list
 
   return (
     <div className="page">
-      <PageHead title="Searches" sub={terms.data && view === 'terms' ? `${fmtNumber(terms.data.total)} distinct search terms` : undefined} />
+      <PageHead title="Searches" sub={!active.data ? <Ph width="12em" /> : view === 'terms' && terms.data
+        ? `${fmtNumber(terms.data.total)} distinct search terms` : `${fmtNumber(list.data?.total ?? 0)} searches`} />
       <FilterBar showPlatform={false} />
       <section className="card" aria-label="Searches over time">
         <div className="card-head">
@@ -55,7 +57,9 @@ export function Searches() {
             ))}
           </div>
         </div>
-        {series.data && <ActivityChart data={series.data} granularity={granularity} height={180} unit="searches" />}
+        <div className={series.isPlaceholderData ? 'stale' : undefined}>
+          <ActivityChart data={series.data} granularity={granularity} height={180} unit="searches" />
+        </div>
       </section>
       <section className="card flush" aria-label="Search terms">
         <div className="toolbar">

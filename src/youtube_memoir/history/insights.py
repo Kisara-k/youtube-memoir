@@ -10,15 +10,30 @@ PLATFORMS = ("all", "youtube", "music")
 GRANULARITIES = {"day": "local_day", "week": "strftime('%Y-W%W', local_day)",
                  "month": "substr(local_day, 1, 7)", "year": "substr(local_day, 1, 4)"}
 
+# A video is a music video when any of its watches, by any account at any time, was on YouTube
+# Music. Displays classify watches by their video, not by the single view; stored events keep
+# their own platform. The subquery is uncorrelated, so SQLite builds it once per statement along
+# the covering events_kind_video index.
+MUSIC_VIDEOS = ("SELECT video_id FROM events WHERE kind = 'watch' AND merged_into IS NULL"
+                " AND platform = 'music' AND video_id IS NOT NULL")
+
+
+def music_clause(alias: str = "e") -> str:
+    """True for an event whose video is a music video (or, without a video, whose own view was)."""
+    p = f"{alias}." if alias else ""
+    return (f"(CASE WHEN {p}video_id IS NULL THEN {p}platform = 'music'"
+            f" ELSE {p}video_id IN ({MUSIC_VIDEOS}) END)")
+
 
 @dataclass
 class Filters:
-    accounts: list[int] = field(default_factory=list)
+    accounts: list[int] = field(default_factory=list)   # empty means every account
     start: str | None = None          # YYYY-MM-DD, local
     end: str | None = None
     platform: str = "all"
     include_ads: bool = False
     q: str | None = None
+    no_accounts: bool = False         # an explicit empty selection: nothing matches
 
     def where(self, kind: str | None, alias: str = "e") -> tuple[str, list]:
         p = f"{alias}." if alias else ""
@@ -27,7 +42,9 @@ class Filters:
         if kind:
             clauses.append(f"{p}kind = ?")
             params.append(kind)
-        if self.accounts:
+        if self.no_accounts:
+            clauses.append("0")
+        elif self.accounts:
             # Unary + keeps the planner on the covering kind indexes; the unique (account, kind, ...)
             # index looks selective but forces a table read per event.
             clauses.append(f"+{p}account_id IN ({','.join('?' * len(self.accounts))})")
@@ -39,8 +56,13 @@ class Filters:
             clauses.append(f"{p}local_day <= ?")
             params.append(self.end)
         if self.platform in ("youtube", "music"):
-            clauses.append(f"{p}platform = ?")
-            params.append(self.platform)
+            if kind == "search":
+                # Searches have no video: each keeps the platform it was made on.
+                clauses.append(f"{p}platform = ?")
+                params.append(self.platform)
+            else:
+                clauses.append(music_clause(alias) if self.platform == "music"
+                               else f"NOT {music_clause(alias)}")
         if not self.include_ads:
             clauses.append(f"{p}is_ad = 0")
         return " AND ".join(clauses), params
@@ -80,10 +102,12 @@ def overview(conn: sqlite3.Connection, f: Filters) -> dict:
     w_search, p_search = f.where("search")
     days = conn.execute(f"""
         SELECT coalesce(sum(n), 0) AS watches, count(*) AS active_days, min(d) AS first_day,
-               max(d) AS last_day, coalesce(sum(m), 0) AS music_watches
-        FROM (SELECT local_day AS d, sum(multiplicity) AS n,
-                     sum(CASE WHEN platform = 'music' THEN multiplicity ELSE 0 END) AS m
+               max(d) AS last_day
+        FROM (SELECT local_day AS d, sum(multiplicity) AS n
               FROM events e WHERE {w_watch} GROUP BY local_day)""", p_watch).fetchone()
+    # Watches of music videos (by video, see MUSIC_VIDEOS), along the video index.
+    music = conn.execute(f"SELECT coalesce(sum(multiplicity), 0) FROM events e WHERE {w_watch}"
+                         f" AND {music_clause()}", p_watch).fetchone()[0]
     vids = conn.execute(f"""
         SELECT count(*) AS videos, coalesce(sum(n > 1), 0) AS rewatched_videos
         FROM (SELECT video_id, sum(multiplicity) AS n FROM events e
@@ -100,7 +124,8 @@ def overview(conn: sqlite3.Connection, f: Filters) -> dict:
         FROM (SELECT sum(multiplicity) AS n FROM events e WHERE {w_search} GROUP BY lower(item_key))""",
                             p_search).fetchone()
     return {
-        "totals": {**dict(days), "videos": vids["videos"], "channels": chans, **dict(searches),
+        "totals": {**dict(days), "music_watches": music, "videos": vids["videos"], "channels": chans,
+                   **dict(searches),
                    "rewatched_videos": vids["rewatched_videos"]},
         "per_account": _per_account(conn, f),
     }
@@ -185,8 +210,7 @@ def videos(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: bo
                          params).fetchone()[0]
     rows = _rows(conn, f"""
         SELECT e.video_id, sum(e.multiplicity) AS watches, min(e.time_s) AS first_s,
-               max(e.time_s) AS last_s, count(DISTINCT e.account_id) AS accounts,
-               max(e.platform = 'music') AS music
+               max(e.time_s) AS last_s, count(DISTINCT e.account_id) AS accounts
         FROM {src} WHERE {where}
         GROUP BY e.video_id ORDER BY {order} {direction}, e.video_id
         LIMIT ? OFFSET ?""", params + [page_size, (max(page, 1) - 1) * page_size])
@@ -209,6 +233,10 @@ def _decorate_videos(conn: sqlite3.Connection, rows: list[dict], where: str, par
                               FROM events e WHERE {where} AND e.video_id IN ({marks})
                               GROUP BY video_id, y""", params + ids):
         per_year.setdefault(r["video_id"], {})[r["y"]] = r["n"]
+    # The music mark belongs to the video (any view on YouTube Music), whatever the filters.
+    music = {r[0] for r in conn.execute(
+        f"SELECT DISTINCT video_id FROM events WHERE kind = 'watch' AND merged_into IS NULL"
+        f" AND platform = 'music' AND video_id IN ({marks})", ids)}
     meta = {r["video_id"]: dict(r) for r in conn.execute(
         f"""SELECT video_id, title, channel_title, channel_id, availability, title_versions,
                    duration_s FROM cat.video_current WHERE video_id IN ({marks})""", ids)}
@@ -225,6 +253,7 @@ def _decorate_videos(conn: sqlite3.Connection, rows: list[dict], where: str, par
         row["availability"] = m.get("availability", "unknown")
         row["title_changed"] = (m.get("title_versions") or 1) > 1
         row["duration_s"] = m.get("duration_s")
+        row["music"] = vid in music
         row["per_account"] = per_acc.get(vid, {})
         row["per_year"] = per_year.get(vid, {})
 

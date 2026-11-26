@@ -112,6 +112,9 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; 
   backdrop-filter: blur(8px); margin: 0 calc(-1 * var(--sp3)); border-radius: var(--r-card);
 }
 .filterbar .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* Accounts get a row of their own, its height reserved before the chips load, so the bar (and
+   everything below it) does not move when they arrive. */
+.filterbar .group.accounts { flex-basis: 100%; min-height: 26px; }
 .filterbar .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); margin-right: 2px; }
 
 /* KPI strip -------------------------------------------------------------------------------- */
@@ -136,6 +139,14 @@ button.kpi.on:hover { background: var(--raised); }
 .rank-row .value { font-variant-numeric: tabular-nums; font-weight: 600; }
 .rank-row:hover .fill { background: var(--raised-hover); }
 .rank-row img.thumb-xs { width: 42px; height: 24px; border-radius: 3px; object-fit: cover; flex: none; background: var(--raised); }
+/* Overview lists: a fixed height (ten rows) that scrolls inside the card, header row kept in view. */
+.rank-scroll {
+  height: calc(10 * (var(--row-h) + 2px) + 24px); overflow-y: auto; overscroll-behavior-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--raised-hover) transparent; margin-right: calc(-1 * var(--sp2)); padding-right: var(--sp2);
+}
+.rank-scroll .rank-head { position: sticky; top: 0; z-index: 2; background: var(--card); padding-top: 2px; }
+.rank-empty { padding: var(--sp2); }
+.rank-more { padding: var(--sp2); font-size: 12px; text-align: center; }
 .avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: none; background: var(--raised); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--text-2); }
 .avatar.lg { width: 64px; height: 64px; font-size: 24px; }
 
@@ -190,6 +201,10 @@ table.data td.title-cell { max-width: 0; width: 46%; }
 .tooltip .tt-row { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
 .tooltip .tt-row span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-2); }
+.chart-legend { margin-top: 8px; min-height: 18px; }
+.chart-empty { display: flex; align-items: center; justify-content: center; color: var(--text-2); font-weight: 500; }
+.heat.loading .cell { animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: .45; } }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .heat { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 2px; font-size: 11px; color: var(--text-3); }
 .heat .cell { aspect-ratio: 1.6; border-radius: 2px; background: var(--seq-0); }
@@ -205,7 +220,11 @@ table.data td.title-cell { max-width: 0; width: 46%; }
 .notice.warn { background: color-mix(in srgb, var(--warn) 12%, var(--card)); }
 .skeleton { background: linear-gradient(90deg, var(--raised) 0%, var(--raised-hover) 50%, var(--raised) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 4px; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } * { transition: none !important; } }
+/* A text line still loading: inline, so the line box (and the component) keeps its final height. */
+.ph-text { display: inline-block; vertical-align: middle; height: .9em; border-radius: 4px; background: var(--raised); line-height: 1; max-width: 100%; }
+/* Previous results shown while new ones load after a filter change. */
+.stale { opacity: .55; transition: opacity .15s var(--ease) .1s; }
+@media (prefers-reduced-motion: reduce) { .skeleton, .heat.loading .cell { animation: none; } * { transition: none !important; } }
 
 /* Detail pages ----------------------------------------------------------------------------- */
 .detail-hero { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: var(--sp4); align-items: start; }
@@ -239,6 +258,25 @@ table.data td.title-cell { max-width: 0; width: 46%; }
 .progress span { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .3s var(--ease); }
 .job { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--sp3); padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .job:last-child { border-bottom: 0; }
+/* Settings: appearance and accounts ---------------------------------------------------------- */
+.field-row { display: flex; align-items: center; gap: var(--sp3); flex-wrap: wrap; }
+.field-label { width: 80px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+.swatch {
+  width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
+}
+.swatch svg { width: 14px; height: 14px; }
+.swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text-2); }
+.swatches.small { gap: 4px; }
+.swatches.small .swatch { width: 16px; height: 16px; }
+.appearance-preview { padding: var(--sp3); border-radius: var(--r-ctl); background: var(--page); }
+.accent-link { color: var(--accent-text); font-size: 13px; }
+.acct-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.acct-list li { display: flex; align-items: center; gap: var(--sp2); min-height: var(--row-h); border-bottom: 1px solid var(--hairline); }
+.acct-list li:last-child { border-bottom: 0; }
+.acct-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-list .btn.icon.small { width: 26px; }
 .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px var(--sp4); font-size: 13px; }
 .kv dt { color: var(--text-3); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }

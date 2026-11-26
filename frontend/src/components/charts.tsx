@@ -92,28 +92,50 @@ function periodLabel(p: string, g: Granularity): string {
   return p
 }
 
-/** Stacked columns of activity per period, one segment per account (2 px surface gap between). */
+/**
+ * Stacked columns of activity per period, one segment per account (2 px surface gap between).
+ * Loading (no data yet) and empty states keep the chart's full size, legend row included, so the
+ * card never changes height while data loads or filters change.
+ */
 export function ActivityChart({ data, granularity, height = 240, unit = 'watches' }: {
-  data: SeriesPoint[]; granularity: Granularity; height?: number; unit?: string
+  data: SeriesPoint[] | undefined; granularity: Granularity; height?: number; unit?: string
 }) {
   const { colorFor, labelFor, accounts } = useAccounts()
   const [width, setWrap, wrap] = useWidth()
   const [hover, setHover] = useState<{ i: number; x: number } | null>(null)
   const { periods, byPeriod, accountIds, max } = useMemo(() => {
-    const periods = fillPeriods(data.map((d) => d.period), granularity)
+    const rows = data ?? []
+    const periods = fillPeriods(rows.map((d) => d.period), granularity)
     const byPeriod = new Map<string, Map<number, number>>()
-    for (const d of data) {
+    for (const d of rows) {
       if (!byPeriod.has(d.period)) byPeriod.set(d.period, new Map())
       byPeriod.get(d.period)!.set(d.account_id, d.count)
     }
+    // Accounts come in the chosen display order; unknown ids go last.
     const order = new Map(accounts.map((a, i) => [a.id, i]))
-    const accountIds = Array.from(new Set(data.map((d) => d.account_id))).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
+    const pos = (id: number) => order.get(id) ?? accounts.length + id
+    const accountIds = Array.from(new Set(rows.map((d) => d.account_id))).sort((a, b) => pos(a) - pos(b))
     let max = 0
     for (const m of byPeriod.values()) max = Math.max(max, [...m.values()].reduce((s, n) => s + n, 0))
     return { periods, byPeriod, accountIds, max }
   }, [data, granularity, accounts])
 
-  if (!periods.length) return <div className="chart" ref={setWrap}><div className="empty"><h3>No activity in this selection</h3></div></div>
+  if (!data) {
+    return (
+      <div className="chart" aria-busy="true">
+        <div className="skeleton" style={{ height }} />
+        <div className="legend chart-legend" />
+      </div>
+    )
+  }
+  if (!periods.length) {
+    return (
+      <div className="chart" ref={setWrap}>
+        <div className="chart-empty" style={{ height }}>No activity in this selection</div>
+        <div className="legend chart-legend" />
+      </div>
+    )
+  }
 
   const W = Math.max(320, width)
   const padL = 44
@@ -187,26 +209,27 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
           {!htotal && <div className="muted">No {unit}</div>}
         </div>
       )}
-      {accountIds.length > 1 && (
-        <div className="legend" style={{ marginTop: 8 }}>
-          {accountIds.map((id) => <span key={id}><span className="dot" style={{ background: colorFor(id) }} />{labelFor(id)}</span>)}
-        </div>
-      )}
+      <div className="legend chart-legend">
+        {accountIds.length > 1 && accountIds.map((id) => <span key={id}><span className="dot" style={{ background: colorFor(id) }} />{labelFor(id)}</span>)}
+      </div>
     </div>
   )
 }
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-/** Weekday by hour pattern on a one-hue sequential ramp. */
-export function Heatmap({ cells, unit = 'watches' }: { cells: HeatCell[]; unit?: string }) {
-  const grid = new Map(cells.map((c) => [`${c.weekday}-${c.hour}`, c.count]))
-  const max = Math.max(1, ...cells.map((c) => c.count))
+/**
+ * Weekday by hour pattern on a one-hue sequential ramp. The grid is drawn in every state (loading,
+ * empty, data), so its size never changes.
+ */
+export function Heatmap({ cells, unit = 'watches' }: { cells: HeatCell[] | undefined; unit?: string }) {
+  const list = cells ?? []
+  const grid = new Map(list.map((c) => [`${c.weekday}-${c.hour}`, c.count]))
+  const max = Math.max(1, ...list.map((c) => c.count))
   const step = (n: number) => (n === 0 ? 0 : Math.min(5, 1 + Math.floor((n / max) * 4.999)))
-  if (!cells.length) return <div className="empty"><h3>No activity in this selection</h3></div>
   return (
-    <div>
-      <div className="heat" role="table" aria-label={`${unit} by weekday and hour`}>
+    <div aria-busy={!cells}>
+      <div className={`heat${cells ? '' : ' loading'}`} role="table" aria-label={`${unit} by weekday and hour`}>
         <span />
         {Array.from({ length: 24 }, (_, h) => <span key={h} className="hx">{h % 3 === 0 ? h : ''}</span>)}
         {DAYS.map((d, wd) => (
@@ -223,7 +246,7 @@ export function Heatmap({ cells, unit = 'watches' }: { cells: HeatCell[]; unit?:
       <div className="legend" style={{ marginTop: 10, alignItems: 'center' }}>
         <span>Fewer</span>
         {[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ width: 16, height: 10, borderRadius: 2, background: `var(--seq-${s})` }} />)}
-        <span>More (peak {fmtNumber(max)})</span>
+        <span>{!cells ? 'More' : list.length ? `More (peak ${fmtNumber(max)})` : 'More (no activity in this selection)'}</span>
       </div>
     </div>
   )

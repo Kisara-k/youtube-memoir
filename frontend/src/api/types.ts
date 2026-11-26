@@ -1,7 +1,10 @@
 export type Platform = 'all' | 'youtube' | 'music'
 
 export interface Filters {
+  /** Selected account ids; empty means every account (unless `none`). */
   accounts: number[]
+  /** Every account deselected: nothing matches. */
+  none: boolean
   start: string | null
   end: string | null
   platform: Platform
@@ -28,7 +31,8 @@ export interface VideoRow {
   first_s: number
   last_s: number
   accounts: number
-  music: number
+  /** Watched on YouTube Music at least once (a property of the video, not of these views). */
+  music: boolean
   title: string | null
   channel_id: string | null
   channel_name: string | null
@@ -234,6 +238,8 @@ export interface Settings {
   refresh_days: number
   daily_quota: number
   extra_tz_offsets: Record<string, number>
+  account_order: number[]
+  account_colors: Record<string, number>
   api_key: string | null
 }
 
