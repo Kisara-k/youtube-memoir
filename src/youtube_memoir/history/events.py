@@ -25,6 +25,7 @@ class _Event:
     platform: str = "youtube"
     is_ad: bool = False
     imports: set[int] = field(default_factory=set)
+    source_hashes: set[str] = field(default_factory=set)
     newest_export: int = -1
     _title_rank: tuple = (-1, -1)
     _channel_rank: tuple = (-1, -1)
@@ -43,7 +44,8 @@ def rebuild_account(conn: sqlite3.Connection, account_id: int, tz_name: str,
     tz = ZoneInfo(tz_name)
     rows = conn.execute(
         """SELECT o.source, o.kind, o.item_key, o.time_s, o.time_ms, o.video_id, o.title, o.channel_id,
-                  o.channel_name, o.platform, o.is_ad, i.id AS import_id, i.export_time
+                  o.channel_name, o.platform, o.is_ad, i.id AS import_id, i.export_time,
+                  i.source_sha256
            FROM observations o
            JOIN imports i ON o.run_id = i.active_run_id
            WHERE i.account_id = ?""", (account_id,)).fetchall()
@@ -72,6 +74,7 @@ def rebuild_account(conn: sqlite3.Connection, account_id: int, tz_name: str,
         if ev is None:
             ev = events[key] = _Event(kind, item_key, r["time_s"])
         ev.imports.add(r["import_id"])
+        ev.source_hashes.add(r["source_sha256"])
         ev.newest_export = max(ev.newest_export, r["export_time"])
         if r["time_ms"] is not None and ev.time_ms is None:
             ev.time_ms = r["time_ms"]
@@ -155,7 +158,8 @@ def _near_duplicates(conn: sqlite3.Connection, account_id: int, events: dict[tup
     for d in conn.execute("SELECT * FROM merge_decisions WHERE account_id = ?", (account_id,)):
         a = events.get((d["kind"], d["item_key"], d["time_a"]))
         b = events.get((d["kind"], d["item_key"], d["time_b"]))
-        if a is None or b is None or (a.imports & b.imports) or a.id in used or b.id in used:
+        if (a is None or b is None or not a.source_hashes.isdisjoint(b.source_hashes)
+                or a.id in used or b.id in used):
             conn.execute(
                 """INSERT OR REPLACE INTO near_pairs(account_id, kind, item_key, time_a, time_b,
                        distance, status) VALUES(?,?,?,?,?,?, 'stale')""",
@@ -185,7 +189,7 @@ def _near_duplicates(conn: sqlite3.Connection, account_id: int, events: dict[tup
                 distance = b.time_s - a.time_s
                 if distance > review_seconds:
                     break
-                if a.imports & b.imports:
+                if not a.source_hashes.isdisjoint(b.source_hashes):
                     continue
                 if _covered(a, b, cov) and _covered(b, a, cov):
                     candidates.append((distance, a.time_s, b.time_s, a, b))

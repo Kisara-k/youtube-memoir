@@ -42,6 +42,30 @@ def test_same_export_events_are_never_paired(library, tmp_path):
     assert _pairs(library) == [] and totals(library) == 2
 
 
+def test_same_zip_in_different_import_rows_invalidates_merge(library, tmp_path):
+    library.update_settings({"extra_tz_offsets": {"CONTROL": 330}})
+    common = [watch_cell(vid(1), BASE).replace(" IST", " CONTROL"),
+              watch_cell(vid(2), BASE + 5000).replace(" IST", " CONTROL")]
+    time_a, time_b = BASE + 1000, BASE + 1060
+    source = make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip", channel=CH,
+                          watch=[*common, watch_cell(vid(3), time_a)])
+    first = import_archive(library, source)
+    import_archive(library, make_archive(
+        tmp_path, "me takeout-20250501T100000Z-1-001.zip", channel=CH,
+        watch=[*common, watch_cell(vid(3), time_b), watch_cell(vid(4), BASE + 2000)]))
+    decide_pair(library, first.account_id, "watch", vid(3), time_a, time_b, "merge")
+    assert totals(library) == 4
+
+    # The changed timestamp yields a different history fingerprint for identical ZIP bytes.
+    library.update_settings({"extra_tz_offsets": {"CONTROL": 330, "IST": 329}})
+    assert import_archive(library, source).status == "imported"
+    assert _pairs(library) == [{"item_key": vid(3), "distance": 60, "status": "stale"}]
+    assert totals(library) == 5
+
+    decide_pair(library, first.account_id, "watch", vid(3), time_a, time_b, None)
+    assert _pairs(library) == [] and totals(library) == 5
+
+
 def test_outside_coverage_is_not_paired(library, tmp_path):
     a = make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip", channel=CH,
                      watch=[watch_cell(vid(1), BASE), watch_cell(vid(2), BASE + 5000)])
