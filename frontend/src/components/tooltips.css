@@ -1,0 +1,56 @@
+.memoir-tooltip {
+  z-index: 30;
+  width: max-content;
+  padding: var(--sp2) 10px;
+  border-radius: var(--r-ctl);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-label);
+  overflow-wrap: anywhere;
+}
+
+.memoir-tooltip[data-ready="false"] { visibility: hidden; }
+
+.anchored-tooltip {
+  position: fixed;
+  z-index: 60;
+  max-width: min(28rem, calc(100vw - 24px));
+}
+
+/* The strip keeps hover active while moving from the anchor to the tooltip. */
+.anchored-tooltip::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  height: 8px;
+}
+
+.anchored-tooltip::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 3px);
+  left: var(--tooltip-arrow);
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--raised);
+}
+
+.anchored-tooltip[data-below]::before { top: auto; bottom: 100%; }
+.anchored-tooltip[data-below]::after { top: auto; bottom: calc(100% - 3px); }
+.tooltip-color {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-inline-end: 6px;
+  background: var(--tooltip-color);
+}
+
+.chart-tooltip { position: absolute; top: 8px; z-index: 1; pointer-events: none; }
+.chart-tooltip .tt-title { font-weight: 600; margin-bottom: 4px; }
+.chart-tooltip .tt-row { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; }
+.chart-tooltip .tt-row > span { min-width: 0; color: var(--text-2); }
+.chart-tooltip .tt-row .dot { margin-inline-end: 6px; }

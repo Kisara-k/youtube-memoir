@@ -90,6 +90,10 @@ export function rememberColor(color: HexColor) {
   if (!current.palette.includes(color)) setAppearance({ palette: [...current.palette, color] })
 }
 
+export function forgetColor(color: HexColor) {
+  setAppearance({ palette: current.palette.filter((saved) => saved !== color) })
+}
+
 function subscribe(l: () => void) {
   listeners.add(l)
   return () => listeners.delete(l)

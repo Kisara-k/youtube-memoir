@@ -28,6 +28,21 @@ def test_totals_and_account_filters(library, tmp_path):
     assert insights.overview(conn, insights.Filters(start="2025-04-01"))["totals"]["watches"] == 1
 
 
+def test_minimum_video_watches_filters_before_pagination(library, tmp_path):
+    import_archive(library, make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip", watch=[
+        watch_cell(vid(1), BASE), watch_cell(vid(1), BASE + 900), watch_cell(vid(2), BASE),
+        watch_cell(vid(3), BASE + 1800), watch_cell(vid(3), BASE + 2700)]))
+    import_archive(library, make_archive(tmp_path, "you takeout-20250401T100000Z-1-001.zip", watch=[
+        watch_cell(vid(2), BASE + 900)]))
+
+    conn = library.history.read()
+    account = insights.accounts(conn)[0]["id"]
+    for page, expected in [(1, [vid(1)]), (2, [vid(3)]), (3, [])]:
+        data = insights.videos(conn, insights.Filters(accounts=[account]), page=page, page_size=1, min_watches=2)
+        assert data["total"] == 2 and [row["video_id"] for row in data["rows"]] == expected
+    assert insights.videos(conn, insights.Filters(), min_watches=2)["total"] == 3
+
+
 @pytest.mark.timing
 def test_timing_at_full_scale(library, tmp_path):
     """N2: about 75,000 events over 36,000 videos; import and query budgets."""

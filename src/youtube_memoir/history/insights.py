@@ -203,7 +203,7 @@ def _source(f: Filters, ids: list[str] | None = None) -> str:
 
 
 def videos(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: bool = True,
-           page: int = 1, page_size: int = 50, video_ids: list[str] | None = None) -> dict:
+           page: int = 1, page_size: int = 50, video_ids: list[str] | None = None, *, min_watches: int = 1) -> dict:
     where, params = f.where("watch")
     extra, extra_params = _video_text_filter(f)
     where += extra + " AND e.video_id IS NOT NULL"
@@ -214,8 +214,10 @@ def videos(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: bo
     order = _VIDEO_SORTS.get(sort, "watches")
     direction = "DESC" if desc else "ASC"
     src = _source(f, video_ids)
-    total = conn.execute(f"SELECT count(*) FROM (SELECT video_id FROM {src} WHERE {where} GROUP BY video_id)",
-                         params).fetchone()[0]
+    having = " HAVING sum(e.multiplicity) >= ?" if min_watches > 1 else ""
+    grouped_params = params + ([min_watches] if having else [])
+    total = conn.execute(f"""SELECT count(*) FROM (
+        SELECT video_id FROM {src} WHERE {where} GROUP BY video_id{having})""", grouped_params).fetchone()[0]
     if order == "title_key":
         # Alphabetical, ignoring case; videos without any title go last in either direction.
         title_col = f", {_TITLE_KEY} AS title_key"
@@ -227,8 +229,8 @@ def videos(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: bo
         SELECT e.video_id, sum(e.multiplicity) AS watches, min(e.time_s) AS first_s,
                max(e.time_s) AS last_s, count(DISTINCT e.account_id) AS accounts{title_col}
         FROM {src} WHERE {where}
-        GROUP BY e.video_id ORDER BY {order_by}, e.video_id
-        LIMIT ? OFFSET ?""", params + [page_size, (max(page, 1) - 1) * page_size])
+        GROUP BY e.video_id{having} ORDER BY {order_by}, e.video_id
+        LIMIT ? OFFSET ?""", grouped_params + [page_size, (max(page, 1) - 1) * page_size])
     for r in rows:
         r.pop("title_key", None)
     _decorate_videos(conn, rows, where, params)

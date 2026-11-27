@@ -116,13 +116,17 @@ full library order. dnd-kit 6/10 handles in-place vertical sorting with pointer 
 Account changes use the existing settings endpoint and optimistically update the shared settings
 query, with one account write in flight and field-level rollback. The account card applies a pending
 order in the drag-end render so the drag preview and saved row order meet without an intervening
-frame. It releases that order when the settings query settles or the save fails. The swatch picker uses native
-popover dismissal and focus recovery. Accent, surface and account pickers share a `react-colorful`
-5.7 editor. Add color stores a normalized, deduplicated seed in the browser palette and applies it to
-the active role. The selected custom color remains available even if it predates the saved palette.
+frame. The response reconciles the settings cache without a second fetch after success. A failure
+restores the previous values. The swatch picker uses native popover dismissal and focus recovery.
+Accent, surface and account pickers share a `react-colorful` 5.7 editor. Save applies the draft to the
+active role. Add color stores the draft in the browser palette, and the saved swatch's context menu
+can remove it independently of active colors. The sidebar mark uses the derived accent tokens.
 
-**URL state.** Filters, sort and search live in the URL. Period controls show year-first text and use
-a native calendar for date picking. Existing `page` links set the first result page. Each user action changes the URL with one
+**URL state.** Filters, sort and search live in the URL. The sidebar remembers each visited view's
+query while the shell is mounted. A first visit to an insights view inherits the active shared filters.
+Period controls complete partial year or month input to a range boundary and use a native calendar
+for date picking. The video query applies the minimum watch count to the filtered aggregates before
+counting and paginating. Existing `page` links set the first result page. Each user action changes the URL with one
 `setSearchParams` call: react-router 7 hands a functional update the params of the last render, so a
 second call in the same event overwrites the first (`useSort` sets `sort` and `dir` together). The
 video table sorts by name on the shown title (catalog title, else the newest Takeout title), 81 ms on
@@ -139,10 +143,10 @@ the current `frame1`, `frame2` and `frame3` images from the archive or the numbe
 Verify the scrolling and layout interactions against a synthetic multi-page library in Edge.
 
 **Near duplicates.** Rebuild order: (1) stored decisions are matched to current events by natural
-identity (account, kind, item, both `time_s`); a decision whose two events now share an import, or that
+identity (account, kind, item, both `time_s`); a decision whose two events now share an archive SHA-256, or that
 no longer finds both events, is kept but flagged stale and not applied; applied `merge` and `keep`
 decisions remove their events from the pool. (2) Remaining candidates: same account, kind and item,
-multiplicity 1, no import in common, and each event's time inside the covered period (per import and
+multiplicity 1, no archive SHA-256 in common, and each event's time inside the covered period (per import and
 kind) of at least one import containing the other. (3) Candidates are sorted by (distance, earlier
 time, later time) and matched greedily one-to-one. Up to 10 min: merged automatically; over 10 min up
 to 2 h: pending review (defaults; both are settings). The surviving event is the one with millisecond precision, otherwise the one

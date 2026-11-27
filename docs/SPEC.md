@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-26
+updated: 2026-11-27
 ---
 
 # Specification: youtube-memoir
@@ -76,6 +76,10 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 | R25 | P2 | The user must be able to resize the columns of the video table; the widths persist across visits and can be reset with the order. | S2 |
 | R26 | P2 | Library result tables must load further results when nearing the end and support column order and widths per view. Added custom swatches must remain available across account and appearance pickers after reload. Period filters must display and accept year-month-day dates. | S1, S2 |
 | R27 | P2 | Library result tables must scroll with the document and fit its width, including after column resizing. The video page must display its three additional preview frames alongside the main thumbnail. | S2 |
+| R28 | P2 | The user must be able to apply a custom color independently of adding it as a reusable swatch, and remove saved swatches without changing colors already applied. The sidebar mark must follow the active accent. | S1 |
+| R29 | P2 | Sidebar views remember filters and sorting while the app is open. Insight date fields accept a year or year and month and complete them to the selected period boundary. Videos can be filtered by minimum watches. | S1 |
+| R30 | P2 | Tooltips use the app's appearance and support data colors. Timeline tooltips stay alongside the active bar when space allows, including near the chart edges. | S1 |
+| R31 | P1 | Two events from the same ZIP must remain independent for near-duplicate review, including when byte-identical copies have distinct import records. | S1 |
 
 ## Non-functional requirements
 | Id | Requirement | Measure |
@@ -129,6 +133,11 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 - [x] AC24 (R25): Given the video table, when a header boundary is dragged or Alt+Shift+Left or Alt+Shift+Right is pressed on a header, the selected column and its neighbor share their available width. The other columns keep their widths, the widths survive a reload, and Reset columns restores the defaults. Check: browser check.
 - [x] AC25 (R22, R26): In Edge, scrollbars clear row fills. Opening an account rename keeps the row and column geometry stable. Two added colors survive reload and can be selected in Overview, Settings account colors and the accent picker. Platform precedes period and typed dates use year-month-day. Scrolling each library result view appends rows, and changing filters loads a new result set. Column move, resize and reset work independently in each view. Check: browser at 1024 and 1600 px with a multi-page library.
 - [x] AC26 (R22, R27): At 1024 and 1600 px, scrolling the document adds library rows with no inner scroll limit or horizontal scrollbar. Columns still resize and stay fitted with saved custom widths. Video details show three stable frame previews with archived images preferred. The account grip stays transparent on hover and the drag keeps the proportional row fill without a border. Check: Edge with synthetic data.
+- [x] AC27 (R28): Save applies a custom color without adding a swatch. Add color keeps the editor open and adds a reusable swatch. Delete is reachable from the mouse or keyboard context menu and survives reload without changing the active color. Preset and custom accents recolor the sidebar mark. Check: Edge with synthetic data.
+- [x] AC28 (R6, R22): Ranked scrollbars sit closer to the outer card edge and leave the original gap between the rows and thumb. Account rows and controls keep their appearance while a drop saves. Successful saves update the order with no extra settings fetch. Check: Edge at 1024 and 1600 px with a delayed synthetic save.
+- [x] AC29 (R29): Sidebar navigation restores the previous search, filters and sort for each list. From `2021-` completes to `2021-01-01` and To `2020-02` completes to `2020-02-29`. The minimum watch filter affects video totals and page results within the current selection.
+- [x] AC30 (R30): Chart callouts flip smoothly beside bars at the right edge and retain account colors. Shared tooltips open on hover or keyboard focus and dismiss with Escape.
+- [x] AC31 (R31): A near-duplicate rebuild excludes same-ZIP pairs and retains eligible pairs between distinct ZIPs. A normal repeat import of the same ZIP leaves totals and review counts unchanged.
 
 ## Open questions
 - Resolved 2026-11-26 (live check): oEmbed answers 403 for private videos and 404 for all other unavailable ones (deleted and terminated are not distinguishable); the deprecated banner field still returns a URL for most channels. See history record 2026-11-26-m2-live-checks.

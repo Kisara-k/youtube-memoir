@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { HeatCell, SeriesPoint } from '../api/types'
 import { axisTicks, labelWidth, weekRange } from '../lib/axisTicks'
 import { fmtCompact, fmtNumber } from '../lib/format'
@@ -7,21 +7,35 @@ import { useAccounts } from '../state/queries'
 export type Granularity = 'day' | 'week' | 'month' | 'year'
 
 /** Width of an element, tracked with a ResizeObserver. Pass the returned callback as `ref`. */
-function useWidth(): [number, (el: HTMLDivElement | null) => void, RefObject<HTMLDivElement | null>] {
+function useWidth(): [number, (el: HTMLDivElement | null) => void] {
   const [width, setWidth] = useState(800)
   const [el, setEl] = useState<HTMLDivElement | null>(null)
-  const ref = useRef<HTMLDivElement | null>(null)
   useLayoutEffect(() => {
     if (!el) return
     const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)))
     ro.observe(el)
     return () => ro.disconnect()
   }, [el])
-  const setRef = (node: HTMLDivElement | null) => {
-    ref.current = node
-    if (node !== el) setEl(node)
-  }
-  return [width, setRef, ref]
+  return [width, setEl]
+}
+
+function ChartTooltip({ id, width, barLeft, barRight, children }: {
+  id: string; width: number; barLeft: number; barRight: number; children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const element = ref.current!
+    const gap = 8
+    element.style.maxWidth = `${width}px`
+    const naturalWidth = element.offsetWidth
+    const leftRoom = Math.max(0, barLeft - gap)
+    const rightRoom = Math.max(0, width - barRight - gap)
+    const placeRight = naturalWidth <= rightRoom || (naturalWidth > leftRoom && rightRoom >= leftRoom)
+    element.style.maxWidth = `${placeRight ? rightRoom : leftRoom}px`
+    element.style.left = `${placeRight ? barRight + gap : leftRoom - element.offsetWidth}px`
+  }, [width, barLeft, barRight, children])
+
+  return <div id={id} role="tooltip" ref={ref} className="memoir-tooltip chart-tooltip">{children}</div>
 }
 
 /** Every period between the first and last present one, so gaps show as empty columns. */
@@ -101,8 +115,20 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
   data: SeriesPoint[] | undefined; granularity: Granularity; height?: number; unit?: string
 }) {
   const { colorFor, labelFor, accounts } = useAccounts()
-  const [width, setWrap, wrap] = useWidth()
-  const [hover, setHover] = useState<{ i: number; x: number } | null>(null)
+  const [width, setWrap] = useWidth()
+  const tooltipId = useId()
+  const [hover, setHover] = useState<number | null>(null)
+  const dismissedPeriod = useRef<number | null>(null)
+  useEffect(() => {
+    if (hover === null) return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      dismissedPeriod.current = hover
+      setHover(null)
+    }
+    document.addEventListener('keydown', dismiss)
+    return () => document.removeEventListener('keydown', dismiss)
+  }, [hover])
   const { periods, byPeriod, accountIds, max } = useMemo(() => {
     const rows = data ?? []
     const periods = fillPeriods(rows.map((d) => d.period), granularity)
@@ -153,20 +179,37 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
     .filter((t) => t.x - labelWidth(t.label) / 2 >= 0 && t.x + labelWidth(t.label) / 2 <= W)
   const gap = barW >= 6 ? 2 : 0
 
-  const onMove = (e: React.MouseEvent) => {
-    const rect = wrap.current!.getBoundingClientRect()
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'touch') return
+    const rect = e.currentTarget.getBoundingClientRect()
     const px = ((e.clientX - rect.left) / rect.width) * W - padL
     const i = Math.floor(px / band)
-    if (i >= 0 && i < periods.length) setHover({ i, x: e.clientX - rect.left })
-    else setHover(null)
+    if (dismissedPeriod.current === i) return
+    dismissedPeriod.current = null
+    setHover(i >= 0 && i < periods.length ? i : null)
   }
-  const hp = hover ? periods[hover.i] : null
+  const clearHover = () => {
+    dismissedPeriod.current = null
+    setHover(null)
+  }
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    setHover((current) => {
+      if (current === null) return event.key === 'ArrowRight' ? 0 : periods.length - 1
+      return Math.max(0, Math.min(periods.length - 1, current + (event.key === 'ArrowRight' ? 1 : -1)))
+    })
+  }
+  const hp = hover === null ? null : periods[hover]
+  const barLeft = hover === null ? 0 : padL + band * hover + (band - barW) / 2
   const hm = hp ? byPeriod.get(hp) : null
   const htotal = hm ? [...hm.values()].reduce((s, n) => s + n, 0) : 0
 
   return (
-    <div className="chart" ref={setWrap} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={`${unit} per ${granularity}, ${periods.length} periods, peak ${fmtNumber(max)}`}>
+    <div className="chart" ref={setWrap} tabIndex={0} role="group" aria-label={`Activity chart. Use the arrow keys to explore ${unit} by ${granularity}.`}
+      aria-describedby={hp ? tooltipId : undefined} onBlur={clearHover} onKeyDown={onKeyDown}>
+      <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height} role="img" aria-label={`${unit} per ${granularity}, ${periods.length} periods, peak ${fmtNumber(max)}`}
+        onPointerMove={onMove} onPointerLeave={clearHover}>
         <g className="grid">
           {ticks.map((t) => <line key={t} x1={padL} x2={W} y1={y(t)} y2={y(t)} />)}
         </g>
@@ -176,7 +219,7 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
             <text key={periods[t.index]} x={t.x} y={height - 4} textAnchor="middle">{t.label}</text>
           ))}
         </g>
-        {hover && <rect className="hover-band" x={padL + band * hover.i} y={0} width={band} height={plotH} />}
+        {hp && hover !== null && <rect className="hover-band" x={padL + band * hover} y={0} width={band} height={plotH} />}
         {periods.map((p, i) => {
           const m = byPeriod.get(p)
           if (!m) return null
@@ -199,15 +242,15 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
         })}
         <line x1={padL} x2={W} y1={plotH} y2={plotH} stroke="var(--input-border)" strokeWidth={1} />
       </svg>
-      {hover && hp && (
-        <div className="tooltip" style={{ left: Math.min(hover.x + 14, (wrap.current?.clientWidth ?? 0) - 180), top: 8 }}>
+      {hp && (
+        <ChartTooltip id={tooltipId} width={width} barLeft={barLeft * width / W} barRight={(barLeft + barW) * width / W}>
           <div className="tt-title">{periodLabel(hp, granularity)}</div>
           {accountIds.filter((id) => hm?.get(id)).map((id) => (
             <div className="tt-row" key={id}><span><span className="dot" style={{ background: colorFor(id) }} />{labelFor(id)}</span><b className="num">{fmtNumber(hm!.get(id)!)}</b></div>
           ))}
           {accountIds.length > 1 && <div className="tt-row"><span>Total</span><b className="num">{fmtNumber(htotal)}</b></div>}
           {!htotal && <div className="muted">No {unit}</div>}
-        </div>
+        </ChartTooltip>
       )}
       <div className="legend chart-legend">
         {accountIds.length > 1 && accountIds.map((id) => <span key={id}><span className="dot" style={{ background: colorFor(id) }} />{labelFor(id)}</span>)}
@@ -237,8 +280,9 @@ export function Heatmap({ cells, unit = 'watches' }: { cells: HeatCell[] | undef
             <span className="hl" role="rowheader">{d}</span>
             {Array.from({ length: 24 }, (_, h) => {
               const n = grid.get(`${wd}-${h}`) ?? 0
-              return <span key={h} role="cell" className="cell" title={`${d} ${String(h).padStart(2, '0')}:00, ${fmtNumber(n)} ${unit}`}
-                aria-label={`${d} ${h}:00, ${n} ${unit}`} style={{ background: `var(--seq-${step(n)})` }} />
+              const color = `var(--seq-${step(n)})`
+              return <span key={h} role="cell" className="cell" data-tooltip={`${d} ${String(h).padStart(2, '0')}:00, ${fmtNumber(n)} ${unit}`}
+                data-tooltip-color={color} aria-label={`${d} ${h}:00, ${n} ${unit}`} style={{ background: color }} />
             })}
           </div>
         ))}

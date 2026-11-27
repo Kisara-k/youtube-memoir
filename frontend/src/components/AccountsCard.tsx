@@ -61,6 +61,7 @@ function AccountRow({ account, setting, color, editable, index, count, onMove, o
       </button>
       <button ref={swatch} type="button" className="btn ghost icon account-color" popoverTarget={pickerId} style={{ anchorName: anchor }}
         aria-label={`Account options for ${account.label}, ${preset ? PALETTE[setting - 1] : setting}`} aria-disabled={!editable}
+        data-tooltip="Change account color" data-tooltip-color={color}
         onClick={(event) => { if (!editable) event.preventDefault() }}>
         <span className="account-sample" style={{ background: color }} />
       </button>
@@ -77,7 +78,9 @@ function AccountRow({ account, setting, color, editable, index, count, onMove, o
       <div ref={picker} id={pickerId} popover="auto" role="group" aria-label={`Options for ${account.label}`} className="color-popover account-picker"
         style={{ positionAnchor: anchor }}
         onToggle={(event) => {
-          if (event.newState === 'open') event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+          if (event.target === event.currentTarget && event.newState === 'open') {
+            event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+          }
         }}>
         <ColorPalette seed={preset ? `--s${setting}` : setting} selected={preset ? undefined : setting} onSelect={selectColor}>
           {PALETTE.map((name, i) => (
@@ -114,14 +117,17 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
       qc.setQueryData<Settings>(SETTINGS_KEY, (current) => current && { ...current, ...patch })
       return previous
     },
-    onSuccess: (saved, patch) => {
+    onSuccess: async (saved, patch) => {
+      // A settings read started during the write must not overwrite the confirmed order.
+      await qc.cancelQueries({ queryKey: SETTINGS_KEY })
       qc.setQueryData<Settings>(SETTINGS_KEY, (current) => current && {
         ...current,
         ...(patch.account_order ? { account_order: saved.account_order } : {}),
         ...(patch.account_colors ? { account_colors: saved.account_colors } : {}),
       })
+      setPendingOrder(undefined)
     },
-    onError: (_error, patch, previous) => {
+    onError: async (_error, patch, previous) => {
       if (previous) {
         qc.setQueryData<Settings>(SETTINGS_KEY, (current) => current && {
           ...current,
@@ -130,10 +136,7 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
         })
       }
       setPendingOrder(undefined)
-    },
-    onSettled: async () => {
       await qc.invalidateQueries({ queryKey: SETTINGS_KEY })
-      setPendingOrder(undefined)
     },
   })
   const sensors = useSensors(
@@ -166,11 +169,11 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
   const name = (id: string | number) => names.get(Number(id)) ?? 'Account'
 
   return (
-    <section className={`card accounts-card${stats ? ' with-stats' : ''}`} aria-label="Accounts">
+    <section className={`card accounts-card${stats ? ' with-stats' : ''}`} aria-label="Accounts" data-saving={isSaving || undefined}>
       <div className="card-head">
         <h2>Accounts</h2>
         {stats ? <span className="hint">Drag to reorder. Select a swatch to change color.</span> : (
-          <button type="button" className="btn ghost small" disabled={!custom || isSaving}
+          <button type="button" className="btn ghost small" disabled={!custom} aria-disabled={isSaving || undefined}
             onClick={() => edit({ account_order: [], account_colors: {} })}><RotateCcw />Reset order and colors</button>
         )}
       </div>

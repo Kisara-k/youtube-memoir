@@ -1,8 +1,8 @@
 ﻿---
-updated: 2026-11-26
+updated: 2026-11-27
 branch: main
-commit: 'HEAD^{/^Tint scrollbars with the active accent}'
-history: [2026-11-26-continuous-library-pages, 2026-11-26-account-drop-order, 2026-11-26-library-tables-and-compact-controls, 2026-11-26-custom-appearance-colors, 2026-11-26-resizable-columns, 2026-11-26-full-dataset-performance]
+commit: 'HEAD^{/^Refine insight navigation and visual feedback}'
+history: [2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-continuous-library-pages, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -24,7 +24,10 @@ change when the picture changes) and whatever the owner asks next.
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `pwsh -NoProfile -File scripts/verify.ps1` passes (ruff, 56 tests, frontend lint, type check, build).
+- [verified] `pwsh -NoProfile -File scripts/verify.ps1` passes (ruff, 58 tests, frontend lint, type check, build).
+- [verified] Edge with synthetic data restored sidebar search and sort, expanded dates, applied the minimum watch count, and showed the account-colored tooltip beside the last bar.
+- [verified] Edge at 1024 and 1600 px measured the 8 px ranked scrollbar inset, with a 13 px row-to-edge clearance. A delayed account drop kept opacity at 1 and issued no settings read after success. Save errors roll back.
+- [verified] Edge exercised Save, Add color, and context-menu Delete by pointer and keyboard. The sidebar logo followed preset and custom accents.
 - [verified] AC22 and AC23 passed in Edge with a synthetic library. See the [custom colors record](history/records/2026-11-26-custom-appearance-colors.md) for browser checks.
 - [verified] AC25 passed in Edge with the synthetic multi-page library. See the [shared tables record](history/records/2026-11-26-library-tables-and-compact-controls.md).
 - [verified] Account drops display the new order in the first frame, with rollback on save error. See the [drop timing record](history/records/2026-11-26-account-drop-order.md).
@@ -32,7 +35,7 @@ change when the picture changes) and whatever the owner asks next.
 - [verified] Edge at 1024 and 1600 px applied preset and custom accents to the scroll thumbs on the document and ranked lists, with a 5 px transparent track.
 - [verified] AC18 to AC21 (music per video, account toggles, preferences, stable layout): tests,
   browser checks on the test library (port 8766), music query timings on the full library (read-only).
-- [unverified] The owner's own server on port 8765 still runs the previous backend code until restarted.
+- [unverified] The changes were exercised on a synthetic library; the owner's library was left untouched.
 - [verified] Default library (`%LOCALAPPDATA%\YouTube Memoir`) holds all eight archives plus six
   legacy July 2025 exports (history record 2026-11-26-legacy-history-import): 67,420 watches, 16,289
   searches, 10 accounts with history; 108 near-duplicate pairs from the legacy imports await review.
@@ -42,6 +45,8 @@ change when the picture changes) and whatever the owner asks next.
 - [unverified] I1: picture URL behaviour when a channel changes its picture.
 
 ## Done since last handoff
+- Insight state survives view switching. Date fields complete partial dates by boundary and Videos has a minimum watch filter.
+- Duplicate review on rebuild matches sources by ZIP content hash even if the import records differ.
 - Music is read per video in every insight display (R20); account chips toggle over a full selection,
   `accounts=none` for an empty one (R21); account order and colors in Settings (library settings),
   theme mode, accent presets and surface tones (browser) (R22); fixed-size components keep their size
@@ -61,8 +66,8 @@ change when the picture changes) and whatever the owner asks next.
   The default library has one video's details and images from the validation run.
 
 ## Next steps
-1. Restart any running Memoir server, then reload the tab to pick up the new frontend and the
-   stable search activity ordering.
+1. Restart any running Memoir server and reload the tab. Use Settings > Rebuild history to recompute
+   existing duplicate-review results with the ZIP source rule.
 2. I1 when the owner asks (approach in PLAN.md).
 
 ## Blockers and open questions
@@ -73,7 +78,7 @@ change when the picture changes) and whatever the owner asks next.
 
 ## Run and verify
 Commands are listed under Commands in [../AGENTS.md](../AGENTS.md); they are not repeated here.
-Last verification run: `pwsh -NoProfile -File scripts/verify.ps1`, all checks passed on the work in this commit (2026-11-26).
+Last verification run: `pwsh -NoProfile -File scripts/verify.ps1`, all checks passed on the work in this commit (2026-11-27).
 
 ## Gotchas
 - The server loads code at start: restart it after backend changes.

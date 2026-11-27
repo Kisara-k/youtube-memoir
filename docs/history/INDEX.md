@@ -26,4 +26,6 @@ Read this first, then open only the records you need.
 - 2026-11-26 | decision | [Stack and hosting](records/2026-11-26-stack-and-hosting.md) - Local FastAPI + SQLite server with a React/Vite frontend on 127.0.0.1; nothing hosted [tags: architecture, stack]
 - 2026-11-26 | finding | [Takeout repeats events across history files](records/2026-11-26-takeout-repeated-events.md) - Ads appear in both watch and search history files of one export; multiplicity is now counted per history file [tags: import, data]
 - 2026-11-26 | decision | [Versioned catalog](records/2026-11-26-versioned-catalog.md) - Insert-on-change details split by rate of change, never deleted, 30-day refresh; Takeout titles read from observations [tags: data, catalog]
+- 2026-11-27 | decision | [Insight views remember filters and sorting](records/2026-11-27-insight-navigation-and-feedback.md) - Sidebar navigation restores visited query state, timeline callouts flip by the active bar, and palette and account controls keep their state during edits [tags: ui, settings]
+- 2026-11-27 | finding | [Byte-identical ZIPs share one source for duplicate review](records/2026-11-27-same-zip-duplicate-review.md) - ZIP SHA-256 guards near-duplicate pairing even when parser settings give the same archive distinct import rows [tags: data, import]
 <!-- history-index:end -->

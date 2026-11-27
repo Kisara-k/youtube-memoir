@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import type { Platform } from '../api/types'
 import { setAppearance, useResolvedTheme } from '../lib/appearance'
-import { accountSelection, useFilters, useFilterSearch } from '../state/filters'
+import { accountSelection, useFilters, useSidebarSearch } from '../state/filters'
 import { useAccounts, useJobs, useStatus } from '../state/queries'
 import { DateField } from './DateField'
 
@@ -16,10 +16,9 @@ function DownloadBadge() {
   return <span className="badge accent num" title={running.message ?? 'Download running'} aria-label={`Download ${value}% done`}>{value}%</span>
 }
 
-function NavItem({ to, icon, children, badge, keep }: { to: string; icon: ReactNode; children: ReactNode; badge?: ReactNode; keep?: boolean }) {
-  const search = useFilterSearch()
+function NavItem({ to, search, icon, children, badge }: { to: string; search: string; icon: ReactNode; children: ReactNode; badge?: ReactNode }) {
   return (
-    <NavLink to={keep ? `${to}${search}` : to} end={to === '/'} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+    <NavLink to={{ pathname: to, search }} end={to === '/'} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
       {icon}<span>{children}</span>{badge}
     </NavLink>
   )
@@ -27,6 +26,7 @@ function NavItem({ to, icon, children, badge, keep }: { to: string; icon: ReactN
 
 export function Shell() {
   const { pathname } = useLocation()
+  const sidebarSearch = useSidebarSearch()
   const navigation = useNavigationType()
   const previousPath = useRef(pathname)
   useLayoutEffect(() => {
@@ -43,20 +43,27 @@ export function Shell() {
   return (
     <div className="shell">
       <aside className="sidebar" aria-label="Main navigation">
-        <div className="brand"><img src="/favicon.svg" alt="" />YouTube Memoir</div>
+        <div className="brand">
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <rect width="32" height="32" rx="8" fill="var(--accent)" />
+            <rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="var(--on-accent)" strokeWidth="2" />
+            <path d="M14 13.2v5.6l4.8-2.8z" fill="var(--on-accent)" />
+          </svg>
+          YouTube Memoir
+        </div>
         <nav className="nav-group" aria-label="Insights">
           <div className="nav-title">Insights</div>
-          <NavItem to="/" icon={<BarChart3 />} keep>Overview</NavItem>
-          <NavItem to="/videos" icon={<ListVideo />} keep>Videos</NavItem>
-          <NavItem to="/channels" icon={<Tv />} keep>Channels</NavItem>
-          <NavItem to="/searches" icon={<Search />} keep>Searches</NavItem>
+          <NavItem to="/" search={sidebarSearch('/', true)} icon={<BarChart3 />}>Overview</NavItem>
+          <NavItem to="/videos" search={sidebarSearch('/videos', true)} icon={<ListVideo />}>Videos</NavItem>
+          <NavItem to="/channels" search={sidebarSearch('/channels', true)} icon={<Tv />}>Channels</NavItem>
+          <NavItem to="/searches" search={sidebarSearch('/searches', true)} icon={<Search />}>Searches</NavItem>
         </nav>
         <nav className="nav-group" aria-label="Library">
           <div className="nav-title">Library</div>
-          <NavItem to="/imports" icon={<FileInput />}>Imports and accounts</NavItem>
-          <NavItem to="/review" icon={<GitMerge />} badge={pending ? <span className="badge accent">{pending}</span> : undefined}>Duplicate review</NavItem>
-          <NavItem to="/downloads" icon={<Download />} badge={<DownloadBadge />}>Downloads</NavItem>
-          <NavItem to="/settings" icon={<Settings />}>Settings</NavItem>
+          <NavItem to="/imports" search={sidebarSearch('/imports')} icon={<FileInput />}>Imports and accounts</NavItem>
+          <NavItem to="/review" search={sidebarSearch('/review')} icon={<GitMerge />} badge={pending ? <span className="badge accent">{pending}</span> : undefined}>Duplicate review</NavItem>
+          <NavItem to="/downloads" search={sidebarSearch('/downloads')} icon={<Download />} badge={<DownloadBadge />}>Downloads</NavItem>
+          <NavItem to="/settings" search={sidebarSearch('/settings')} icon={<Settings />}>Settings</NavItem>
         </nav>
         <div className="sidebar-foot">
           <button className="btn ghost small" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
@@ -129,7 +136,8 @@ export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
         <button className="chip" aria-pressed={selection.all} onClick={() => update(selection.toggleAll())}
           title={selection.all ? 'Deselect every account' : 'Select every account'}>All</button>
         {accounts.map((a) => (
-          <button key={a.id} className="chip" aria-pressed={selection.isSelected(a.id)} onClick={() => update(selection.toggle(a.id))}>
+          <button key={a.id} className="chip" aria-pressed={selection.isSelected(a.id)} onClick={() => update(selection.toggle(a.id))}
+            data-tooltip={a.label} data-tooltip-color={colorFor(a.id)}>
             <span className="dot" style={{ background: colorFor(a.id) }} />{a.label}
           </button>
         ))}
@@ -151,9 +159,9 @@ export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
           {PRESETS.map((p) => <button key={p.label} aria-pressed={presetActive(p.days)} onClick={() => applyPreset(p.days)}>{p.label}</button>)}
         </div>
         <span className="date-range">
-          <DateField label="From" value={filters.start ?? ''} onChange={(day) => update({ start: day || null })} />
+          <DateField label="From" boundary="start" value={filters.start ?? ''} onChange={(day) => update({ start: day || null })} />
           <span className="muted" aria-hidden="true">to</span>
-          <DateField label="To" value={filters.end ?? ''} onChange={(day) => update({ end: day || null })} />
+          <DateField label="To" boundary="end" value={filters.end ?? ''} onChange={(day) => update({ end: day || null })} />
         </span>
       </div>
       <label className="check"><input type="checkbox" checked={filters.ads} onChange={(e) => update({ ads: e.target.checked })} />Include ads</label>

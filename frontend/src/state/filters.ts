@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from 'react'
-import { useSearchParams } from 'react-router'
+import { useCallback, useMemo, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 import type { Filters, Platform } from '../api/types'
 
 /** Shared insight filters, kept in the URL so views are linkable and survive reloads. */
@@ -121,4 +121,17 @@ export function useFilterSearch(): string {
   }
   const s = keep.toString()
   return s ? `?${s}` : ''
+}
+
+const sidebarPaths = new Set(['/', '/videos', '/channels', '/searches', '/imports', '/review', '/downloads', '/settings'])
+
+/** Keep each sidebar view's URL in Shell memory for as long as the app is open. */
+export function useSidebarSearch(): (path: string, inheritFilters?: boolean) => string {
+  const { pathname, search } = useLocation()
+  const sharedSearch = useFilterSearch()
+  const [saved, setSaved] = useState<Partial<Record<string, string>>>({})
+  if (sidebarPaths.has(pathname) && saved[pathname] !== search) {
+    setSaved({ ...saved, [pathname]: search })
+  }
+  return (path, inheritFilters = false) => saved[path] ?? (inheritFilters ? sharedSearch : '')
 }

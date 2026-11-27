@@ -14,8 +14,11 @@ export function Videos() {
   const sorting = useSort('watches')
   const [sort, desc] = sorting
   const [q] = useParam('q', '')
+  const [minimum, setMinimum] = useParam('min_watches', '')
+  const minWatches = /^\d+$/.test(minimum) && Number.isSafeInteger(Number(minimum)) && Number(minimum) > 0
+    ? Number(minimum) : undefined
   const page = useStartingPage()
-  const paging = usePagedRows<VideoRow>('/api/videos', filters, { sort, desc, q }, 50, page)
+  const paging = usePagedRows<VideoRow>('/api/videos', filters, { sort, desc, q, min_watches: minWatches }, 50, page)
   const activeYears = paging.rows?.flatMap((row) => Object.keys(row.per_year).map(Number)) ?? []
   const firstYear = activeYears.reduce((min, year) => Math.min(min, year), Infinity)
   const lastYear = activeYears.reduce((max, year) => Math.max(max, year), -Infinity)
@@ -48,7 +51,17 @@ export function Videos() {
     <PageHead title="Videos" sub={paging.total === undefined ? <Ph width="12em" /> : `${fmtNumber(paging.total)} videos in this selection`} />
     <FilterBar />
     <LibraryTable name="videos" label="Videos" columns={columns} paging={paging} sorting={sorting} rowKey={(v) => v.video_id}
-      emptyTitle="No videos match" emptyText="Try another account, period or search."
-      toolbar={<LibrarySearch label="Search videos" placeholder="Search titles, channels or IDs" />} />
+      emptyTitle="No videos match" emptyText="Try changing your filters or search."
+      toolbar={<>
+        <LibrarySearch label="Search videos" placeholder="Search titles, channels or IDs" />
+        <label className="row">
+          <span className="secondary">Min. watches</span>
+          <input className="input num" inputMode="numeric" placeholder="Any" value={minWatches ? minimum : ''}
+            style={{ width: '7ch' }} onChange={(event) => {
+              const value = event.target.value
+              if (/^\d*$/.test(value) && Number.isSafeInteger(Number(value))) setMinimum(Number(value) > 0 ? value : '')
+            }} />
+        </label>
+      </>} />
   </div>
 }

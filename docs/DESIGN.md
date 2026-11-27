@@ -66,7 +66,8 @@ indigo, blue, teal, green, orange, rose, violet, slate), each with a dark and a 
 white text at 4.5:1 or more and an `--accent-text` for text and focus rings; surface tones neutral
 (default, the table above), cool and warm, each a full set of plane, card, raised, bar, hairline and
 input colors. A matching round control opens the saved palette. The plus slot opens a saturation and
-hue picker with a hex value, preview and Add color action. Custom accents derive separate button and text colors. Custom surfaces
+hue picker with a hex value and preview. Save applies the draft. Add color keeps it as a reusable
+swatch, with Delete color available from its context menu. Custom accents derive separate button and text colors. Custom surfaces
 use the selected hue as a tint, with fixed lightness levels for the theme's planes and controls.
 Hover shades are derived with `color-mix`.
 
@@ -90,7 +91,10 @@ hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch
 
 ## Charts
 - Columns at most 24 px thick with a 2 px surface gap between stacked account segments; 4 px rounded
-  data-ends; hairline gridlines; a legend whenever two or more accounts are shown; crosshair tooltip.
+  data-ends; hairline gridlines; a legend whenever two or more accounts are shown. The timeline tooltip
+  follows the selected column, flipping to its left when there is insufficient space on the right.
+- Tooltips use a shared theme surface and can show a data-color dot. Interactive controls reveal them
+  on hover or focus, with Escape to dismiss.
 - Every chart has a table view (the tables on the Videos, Channels and Searches pages, or a toggle).
 
 ## Thumbnails

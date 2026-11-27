@@ -313,8 +313,10 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
     def get_videos(sort: str = "watches", desc: bool = True, page: int = Query(1, ge=1),
                    page_size: int = Query(50, ge=1, le=200), accounts: str | None = F["accounts"],
                    start: str | None = F["start"], end: str | None = F["end"],
-                   platform: str = F["platform"], ads: bool = F["ads"], q: str | None = F["q"]):
-        data = insights.videos(hconn(), _filters(accounts, start, end, platform, ads, q), sort, desc, page, page_size)
+                   platform: str = F["platform"], ads: bool = F["ads"], q: str | None = F["q"],
+                   min_watches: int = Query(1, ge=1, le=2**53 - 1)):
+        data = insights.videos(hconn(), _filters(accounts, start, end, platform, ads, q), sort, desc, page, page_size,
+                               min_watches=min_watches)
         _thumbs(data["rows"])
         return data
 
