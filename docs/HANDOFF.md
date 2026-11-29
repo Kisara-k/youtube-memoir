@@ -28,7 +28,7 @@ change when the picture changes) and whatever the owner asks next.
 - [verified] Edge with synthetic data restored sidebar search and sort, expanded dates, applied the minimum watch count, and showed the account-colored tooltip beside the last bar.
 - [verified] Edge at 1024 and 1600 px measured the 8 px ranked scrollbar inset, with a 13 px row-to-edge clearance. A delayed account drop kept opacity at 1 and issued no settings read after success. Save errors roll back.
 - [verified] Edge exercised Save, Add color, and context-menu Delete by pointer and keyboard. The sidebar logo followed preset and custom accents.
-- [verified] AC22 and AC23 passed in Edge with a synthetic library. See the [custom colors record](history/records/2026-11-26-custom-appearance-colors.md) for browser checks.
+- [verified] AC32 and AC33 (formerly the first AC22 and AC23) passed in Edge with a synthetic library. See the [custom colors record](history/records/2026-11-26-custom-appearance-colors.md) for browser checks.
 - [verified] AC25 passed in Edge with the synthetic multi-page library. See the [shared tables record](history/records/2026-11-26-library-tables-and-compact-controls.md).
 - [verified] Account drops display the new order in the first frame, with rollback on save error. See the [drop timing record](history/records/2026-11-26-account-drop-order.md).
 - [verified] AC26 passed in Edge with synthetic data. See the [document scrolling record](history/records/2026-11-26-continuous-library-pages.md).

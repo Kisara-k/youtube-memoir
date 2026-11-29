@@ -88,11 +88,12 @@ rendering, theming, navigation, interaction, accessibility), behavior visible on
 hardware-dependent or performance-sensitive change. A change that cannot be observed running is
 reported as verified statically only, with the reason.
 
-**UI acceptance criteria.** State them in [SPEC.md](SPEC.md) before the change, as explicit visual and
+**UI acceptance criteria.** State them before the change, as explicit visual and
 interaction criteria: the target (viewport or device, theme, locale, accessibility settings), the
 starting state, the action, and the observable result. Visual criteria name what is checked (alignment,
 clipping, legibility, state styling, empty/loading/error states); interaction criteria name the input
 (pointer, keyboard, touch, focus order, gesture) and the response. Each criterion names its check.
+Only lasting behavior goes in [SPEC.md](SPEC.md); polish criteria stay in the plan.
 
 **Choose the mechanism from the project's official documentation**, in this order, and record the choice
 in [ARCHITECTURE.md](ARCHITECTURE.md): the project's own UI or component tests run by Verify (the

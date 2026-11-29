@@ -28,4 +28,5 @@ Read this first, then open only the records you need.
 - 2026-11-26 | decision | [Versioned catalog](records/2026-11-26-versioned-catalog.md) - Insert-on-change details split by rate of change, never deleted, 30-day refresh; Takeout titles read from observations [tags: data, catalog]
 - 2026-11-27 | decision | [Insight views remember filters and sorting](records/2026-11-27-insight-navigation-and-feedback.md) - Sidebar navigation restores visited query state, timeline callouts flip by the active bar, and palette and account controls keep their state during edits [tags: ui, settings]
 - 2026-11-27 | finding | [Byte-identical ZIPs share one source for duplicate review](records/2026-11-27-same-zip-duplicate-review.md) - ZIP SHA-256 guards near-duplicate pairing even when parser settings give the same archive distinct import rows [tags: data, import]
+- 2026-11-29 | decision | [UI polish requirements merged into SPEC's lasting ones](records/2026-11-29-spec-consolidation.md) - R24 to R30 merged into R7, R12 and R22; duplicate ids resolved [tags: docs, spec]
 <!-- history-index:end -->

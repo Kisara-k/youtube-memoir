@@ -19,7 +19,7 @@ dark and light themes. Tokens live in
   Chromium scrollbars use a 5 px track with a slim thumb, a transparent background and no arrows.
   The thumb blends the active accent text color into the card surface, with the full accent text
   color on hover. Ranked fills and headings end before the scrollbar gutter.
-- Account rows use a transparent grip. The dragged row retains its proportional hover fill. The current color
+- Account rows use a transparent grip. The dragged row retains its proportional hover fill; Escape cancels the drag. The current color
   swatch opens circular presets and saved colors, a selection ring, a plus button and move buttons.
   The same row controls appear in Settings.
 
@@ -69,7 +69,7 @@ input colors. A matching round control opens the saved palette. The plus slot op
 hue picker with a hex value and preview. Save applies the draft. Add color keeps it as a reusable
 swatch, with Delete color available from its context menu. Custom accents derive separate button and text colors. Custom surfaces
 use the selected hue as a tint, with fixed lightness levels for the theme's planes and controls.
-Hover shades are derived with `color-mix`.
+Hover shades are derived with `color-mix`. The sidebar mark follows the active accent.
 
 Data colors: Sky, Tangerine, Peacock, Gold, Flamingo, Basil, Lavender and Tomato, in that slot order.
 Dark surfaces use brighter swatches and light surfaces use deeper values. Custom account colors
