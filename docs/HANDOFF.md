@@ -1,7 +1,6 @@
 ﻿---
 updated: 2026-11-27
 branch: main
-commit: 'HEAD^{/^Refine insight navigation and visual feedback}'
 history: [2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-continuous-library-pages, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
