@@ -204,6 +204,24 @@ def test_list_pages(library, tmp_path):
     assert hl.subscribed_by(conn, SUB_A) == [acc]
 
 
+def test_playlist_union(library, tmp_path):
+    a = make_archive(tmp_path, "me takeout-20250401T100000Z-1-001.zip", watch=[watch_cell(vid(1), BASE)],
+                     channel=ME, extra=lists_files())
+    import_archive(library, a)
+    conn = library.history.read()
+    # vid(1) is in PLone (added BASE+1001) and in Watch later (also BASE+1001); PLwl holds 4 and 1.
+    every = hl.playlist_union(conn, Filters())
+    assert every["total"] == 4 and every["entries"] == 5 and every["in_several"] == 1
+    one = next(r for r in every["rows"] if r["video_id"] == vid(1))
+    assert {p["playlist_id"] for p in one["playlists"]} == {"PLone", "PLwl"}
+    assert one["first_added_s"] == BASE + 1001 and one["watches"] == 1
+    chosen = hl.playlist_union(conn, Filters(), ["PLone", "PLtwin"], sort="added", desc=False)
+    assert [r["video_id"] for r in chosen["rows"]] == [vid(1), vid(2), vid(3)]
+    assert chosen["in_several"] == 0
+    several = hl.playlist_union(conn, Filters(), min_playlists=2)
+    assert [r["video_id"] for r in several["rows"]] == [vid(1)]
+
+
 def test_list_routes(library, tmp_path):
     from fastapi.testclient import TestClient
 
@@ -216,6 +234,7 @@ def test_list_routes(library, tmp_path):
     assert client.get("/api/playlists/PLwl").json()["playlist"]["title"] == "Watch later"
     assert client.get("/api/playlists/PLwl/videos").json()["total"] == 2
     assert client.get("/api/playlists/nope").status_code == 404
+    assert client.get("/api/playlist-videos?ids=PLone,PLwl&min_playlists=2").json()["total"] == 1
     assert client.get("/api/subscriptions?sort=name&desc=false").json()["rows"][0]["name"] == "Alpha"
     assert client.get("/api/comments?kind=comment").json()["total"] == 3
     assert client.get("/api/saved?kind=clip").json()["total"] == 1

@@ -192,6 +192,43 @@ def playlist_videos(conn: sqlite3.Connection, playlist_id: str, sort: str = "pos
     return _page(rows, _ENTRY_SORTS.get(sort, _ENTRY_SORTS["position"]), desc, page, page_size)
 
 
+_UNION_SORTS = {"added": lambda r: r["first_added_s"], "title": lambda r: _text_key(r["video_title"]),
+                "playlists": lambda r: (len(r["playlists"]), r["first_added_s"] or 0),
+                "watches": lambda r: r["watches"], "last": lambda r: r["last_watch_s"],
+                "channel": lambda r: _text_key(r["video_channel_name"])}
+
+
+def playlist_union(conn: sqlite3.Connection, f: Filters, playlist_ids: list[str] | None = None,
+                   sort: str = "added", desc: bool = True, page: int = 1, page_size: int = 100,
+                   min_playlists: int = 1) -> dict:
+    """The videos of several playlists as one list: one row per video, tagged with every chosen
+    playlist that holds it; "first added" is the earliest time it was added to any of them."""
+    extra, params = "", ()
+    if playlist_ids:
+        extra, params = f" AND parent_id IN ({','.join('?' * len(playlist_ids))})", tuple(playlist_ids)
+    entries = _items(conn, ("playlist_video",), f, extra, params)
+    titles = {p["item_id"]: p["title"] for p in _items(conn, ("playlist",), f)}
+    by_video: dict[str, dict] = {}
+    for e in entries:
+        row = by_video.setdefault(e["video_id"], {"video_id": e["video_id"], "playlists": [], "first_added_s": None})
+        row["playlists"].append({"playlist_id": e["parent_id"], "title": titles.get(e["parent_id"]),
+                                 "account_id": e["account_id"], "position": e["position"], "added_s": e["time_s"]})
+        if e["time_s"] is not None and (row["first_added_s"] is None or e["time_s"] < row["first_added_s"]):
+            row["first_added_s"] = e["time_s"]
+    rows = list(by_video.values())
+    for r in rows:
+        # The playlist it went into first leads; undated entries last.
+        r["playlists"].sort(key=lambda p: (p["added_s"] is None, p["added_s"] or 0, p["title"] or ""))
+    overlap = sum(1 for r in rows if len({p["playlist_id"] for p in r["playlists"]}) > 1)
+    rows = [r for r in rows if len({p["playlist_id"] for p in r["playlists"]}) >= min_playlists]
+    _decorate(conn, rows)
+    rows = [r for r in rows if _matches(f.q, r["video_title"], r["video_channel_name"], r["video_id"])]
+    out = _page(rows, _UNION_SORTS.get(sort, _UNION_SORTS["added"]), desc, page, page_size)
+    out["entries"] = len(entries)
+    out["in_several"] = overlap
+    return out
+
+
 # Subscriptions ------------------------------------------------------------------------------
 
 _SUB_SORTS = {"name": lambda r: _text_key(r["name"]), "watches": lambda r: r["watches"],

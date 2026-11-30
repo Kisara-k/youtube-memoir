@@ -13,8 +13,8 @@ go to `docs/history/`, not here.
 
 ## Goal
 Milestone M3 (other Takeout lists: playlists, subscriptions, comments, live chats, clips, music
-library, uploads; pages and downloads) is built; only AC38's remaining browser checks are open.
-Also open: investigation I1 (do channel picture URLs change when the picture changes).
+library, uploads; pages, a combined view of several playlists, and downloads) is done. Open:
+investigation I1 (do channel picture URLs change when the picture changes) and what the owner asks next.
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -24,17 +24,19 @@ Also open: investigation I1 (do channel picture URLs change when the picture cha
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 71 tests, frontend lint, type check, build), 2026-12-01.
+- [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 72 tests, frontend lint, type check, build), 2026-12-01.
 - [verified] M3 on a scratch copy of the full library: the lists job read 13 stored archives in
   0.11 s; list queries 2 to 30 ms. Browser: Playlists, a playlist, Comments, Subscriptions (all and
   never watched), Clips and more (clips, uploads), a list-only video page, a never-watched subscribed
   channel and the new rule conditions rendered, light at about 800 px and dark at 1024 px. No layout
   shift on Comments, no horizontal scroll, all API calls 200.
-- [unverified] AC38 at 1280 px in both themes, light at 1024 px, and starting a playlist download
-  from its page (not started, to leave quota and the owner's library alone).
-- [unverified] The owner's default library has not had its lists read: open Imports and press
-  Read lists (migration 4 runs when the server opens it). Saved download selections keep their
-  rules; add "Subscribed channels" to the details channel rule to fetch subscriptions.
+- [verified] AC38: combined playlist view (2,571 videos from 50 playlists, 151 in more than one),
+  picker, "In more than one" and picking from the list, light at 1280 px and dark at 1024 px; an
+  image download started from a 2-video playlist page archived exactly those 2 videos (scratch copy).
+- [verified] The owner's default library: backup `backups/20261201-041220` taken, then
+  `uv run youtube-memoir read-lists` read 13 stored archives; watch total unchanged (67,312), no
+  import left unread. Saved download selections keep their rules; add "Subscribed channels" to the
+  details channel rule to fetch subscriptions.
 - [verified] Edge with synthetic data restored sidebar search and sort, expanded dates, applied the minimum watch count, and showed the account-colored tooltip beside the last bar.
 - [verified] Edge at 1024 and 1600 px measured the 8 px ranked scrollbar inset, with a 13 px row-to-edge clearance. A delayed account drop kept opacity at 1 and issued no settings read after success. Save errors roll back.
 - [verified] Edge exercised Save, Add color, and context-menu Delete by pointer and keyboard. The sidebar logo followed preset and custom accents.
@@ -59,6 +61,8 @@ Also open: investigation I1 (do channel picture URLs change when the picture cha
   `shown_list_items`), backfilled by the `lists` job, shown on Playlists, Subscriptions, Comments and
   Clips and more pages, on video and channel pages, and selectable for downloads (`playlist`, `list`,
   `subscribed`). History record 2026-12-01-takeout-lists.
+- Playlists "Videos together" view (chosen playlists, tags, earliest added date, "In more than
+  one") and the `read-lists` CLI command.
 - Insight state survives view switching. Date fields complete partial dates by boundary and Videos has a minimum watch filter.
 - Duplicate review on rebuild matches sources by ZIP content hash even if the import records differ.
 - Music is read per video in every insight display (R20); account chips toggle over a full selection,
@@ -80,10 +84,8 @@ Also open: investigation I1 (do channel picture URLs change when the picture cha
   The default library has one video's details and images from the validation run.
 
 ## Next steps
-1. Restart any running Memoir server, open Imports and press Read lists.
-2. Finish AC38 (1280 px both themes, light 1024 px, one playlist download), then tick T17 and AC38
-   and close M3.
-3. I1 when the owner asks (approach in PLAN.md).
+1. Restart any running Memoir server so it serves the new build.
+2. I1 when the owner asks (approach in PLAN.md).
 
 ## Blockers and open questions
 - None.

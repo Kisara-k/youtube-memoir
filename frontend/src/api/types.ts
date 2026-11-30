@@ -105,6 +105,15 @@ export interface PlaylistEntry extends ListVideo {
   account_id: number
 }
 
+/** A video in the combined view of several playlists. */
+export interface UnionRow extends ListVideo {
+  video_id: string
+  /** Earliest date it was added to any chosen playlist. */
+  first_added_s: number | null
+  /** Each chosen playlist holding it, earliest added first. */
+  playlists: { playlist_id: string; title: string | null; account_id: number; position: number; added_s: number | null }[]
+}
+
 export interface SubscriptionRow {
   channel_id: string
   name: string | null

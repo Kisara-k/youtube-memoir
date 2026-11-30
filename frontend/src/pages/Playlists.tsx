@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, RefreshCw } from 'lucide-react'
-import { Link, useParams } from 'react-router'
-import { api } from '../api/client'
-import type { PlaylistEntry, PlaylistInfo, PlaylistRow, RuleNode } from '../api/types'
+import { ExternalLink, ListFilter, RefreshCw } from 'lucide-react'
+import { useCallback, useId, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { api, qs } from '../api/client'
+import type { Page, PlaylistEntry, PlaylistInfo, PlaylistRow, RuleNode, UnionRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
 import { AccountMarks, ListVideoCell } from '../components/lists'
-import { ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
+import { AccountDot, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
 import { fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
@@ -27,7 +28,50 @@ function visibilityLabel(value: string | null) {
   return value ? <span className="badge mini">{value}</span> : null
 }
 
+/** The playlists chosen for the combined view, in the URL as `pl` (absent: every playlist; `none`: none). */
+function usePlaylistChoice(): [string[] | null, (ids: string[] | null) => void] {
+  const [raw, setRaw] = useParam('pl', '')
+  const chosen = raw === '' ? null : raw === 'none' ? [] : raw.split(',')
+  const set = useCallback((ids: string[] | null) => setRaw(ids === null ? null : ids.length ? ids.join(',') : 'none'), [setRaw])
+  return [chosen, set]
+}
+
+/** One URL update that switches the view and drops the other view's sort and search. */
+function useView(): [string, (view: string) => void] {
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') ?? 'lists'
+  const set = useCallback((next: string) => setParams((prev) => {
+    const p = new URLSearchParams(prev)
+    if (next === 'lists') p.delete('view')
+    else p.set('view', next)
+    for (const k of ['sort', 'dir', 'page', 'q']) p.delete(k)
+    return p
+  }, { replace: true }), [setParams])
+  return [view, set]
+}
+
+function ViewSwitch({ view, setView, chosen }: { view: string; setView: (v: string) => void; chosen: string[] | null }) {
+  return (
+    <div className="seg" role="group" aria-label="View">
+      <button aria-pressed={view === 'lists'} onClick={() => setView('lists')}>Playlists</button>
+      <button aria-pressed={view === 'videos'} onClick={() => setView('videos')}>
+        {chosen && chosen.length ? `Videos of ${plural(chosen.length, 'playlist')}` : 'Videos together'}
+      </button>
+    </div>
+  )
+}
+
 export function Playlists() {
+  const [view, setView] = useView()
+  const [chosen, setChosen] = usePlaylistChoice()
+  return view === 'videos'
+    ? <PlaylistVideos view={view} setView={setView} chosen={chosen} setChosen={setChosen} />
+    : <PlaylistTable view={view} setView={setView} chosen={chosen} setChosen={setChosen} />
+}
+
+interface ViewProps { view: string; setView: (v: string) => void; chosen: string[] | null; setChosen: (ids: string[] | null) => void }
+
+function PlaylistTable({ view, setView, chosen, setChosen }: ViewProps) {
   const [filters] = useFilters()
   const search = useFilterSearch()
   const sorting = useSort('updated')
@@ -35,21 +79,32 @@ export function Playlists() {
   const [q] = useParam('q', '')
   const page = useStartingPage()
   const paging = usePagedRows<PlaylistRow>('/api/playlists', filters, { sort, desc, q }, 200, page)
+  const picked = new Set(chosen ?? [])
+  const toggle = (id: string) => {
+    const next = new Set(picked)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setChosen(next.size ? [...next] : null)
+  }
   const columns: TableColumn<PlaylistRow>[] = [
-    { id: 'title', label: 'Playlist', width: 40, sort: 'asc', cellClass: 'title-cell', cell: (p) => (
+    { id: 'pick', label: 'Pick', width: 6, title: 'Choose playlists to see their videos together', cell: (p) => (
+      <input type="checkbox" className="row-pick" checked={picked.has(p.playlist_id)} onChange={() => toggle(p.playlist_id)}
+        aria-label={`Choose ${p.title ?? 'this playlist'} for the combined view`} />
+    ) },
+    { id: 'title', label: 'Playlist', width: 38, sort: 'asc', cellClass: 'title-cell', cell: (p) => (
       <Link to={`/playlists/${encodeURIComponent(p.playlist_id)}${search}`} className="cell-video">
-        {p.cover_video_id ? <Thumb videoId={p.cover_video_id} archived={p.archived} /> : <Thumb videoId="" />}
+        <Thumb videoId={p.cover_video_id ?? ''} archived={p.archived} />
         <span className="text"><span className="t">{p.title ?? 'Untitled playlist'}</span>
           <span className="c">{p.from_file_only ? 'Only its video file was in the archive' : p.order === 'Manual' ? 'Manual order' : p.order ?? ''}</span></span>
         {visibilityLabel(p.visibility)}
       </Link>
     ) },
     { id: 'account', label: 'Account', width: 10, sort: 'asc', cell: (p) => <AccountMarks ids={[p.account_id]} names /> },
-    { id: 'videos', label: 'Videos', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (p) => <b>{fmtNumber(p.videos)}</b> },
-    { id: 'watched', label: 'Watched', width: 14, sort: 'desc', title: 'Videos in the playlist watched at least once, by any account',
+    { id: 'videos', label: 'Videos', width: 9, sort: 'desc', right: true, cellClass: 'num', cell: (p) => <b>{fmtNumber(p.videos)}</b> },
+    { id: 'watched', label: 'Watched', width: 13, sort: 'desc', title: 'Videos in the playlist watched at least once, by any account',
       cell: (p) => <WatchedShare watched={p.watched} total={p.videos} /> },
-    { id: 'created', label: 'Created', width: 13, sort: 'desc', cellClass: 'num', cell: (p) => fmtDate(p.created_s) },
-    { id: 'updated', label: 'Updated', width: 13, sort: 'desc', cellClass: 'num', cell: (p) => fmtDate(p.updated_s) },
+    { id: 'created', label: 'Created', width: 12, sort: 'desc', cellClass: 'num', cell: (p) => fmtDate(p.created_s) },
+    { id: 'updated', label: 'Updated', width: 12, sort: 'desc', cellClass: 'num', cell: (p) => fmtDate(p.updated_s) },
   ]
   return (
     <div className="page">
@@ -57,7 +112,130 @@ export function Playlists() {
       <FilterBar showPlatform={false} showPeriod={false} showAds={false} />
       <LibraryTable name="playlists" label="Playlists" columns={columns} paging={paging} sorting={sorting} rowKey={(p) => p.playlist_id}
         emptyTitle="No playlists" emptyText="Playlists come from Takeout archives that include YouTube playlists. Archives imported earlier can be read again on the Imports page."
-        toolbar={<LibrarySearch label="Search playlists" placeholder="Search playlist names" />} />
+        toolbar={<>
+          <ViewSwitch view={view} setView={setView} chosen={chosen} />
+          <LibrarySearch label="Search playlists" placeholder="Search playlist names" />
+          {picked.size > 0 && <>
+            <button className="btn primary" onClick={() => setView('videos')}>Show their videos together</button>
+            <button className="btn ghost" onClick={() => setChosen(null)}>Clear choice</button>
+          </>}
+        </>} />
+    </div>
+  )
+}
+
+/** Choose which playlists the combined view includes; grouped by account, with a name filter. */
+function PlaylistPicker({ all, chosen, setChosen }: { all: PlaylistRow[]; chosen: string[] | null; setChosen: (ids: string[] | null) => void }) {
+  const id = useId().replace(/:/g, '')
+  const anchor = `--pick-${id}`
+  const [text, setText] = useState('')
+  const { accounts, labelFor } = useAccounts()
+  const picked = new Set(chosen ?? all.map((p) => p.playlist_id))
+  const toggle = (pid: string) => {
+    const next = new Set(picked)
+    if (next.has(pid)) next.delete(pid)
+    else next.add(pid)
+    setChosen(next.size === all.length ? null : [...next])
+  }
+  const shown = all.filter((p) => !text || (p.title ?? '').toLowerCase().includes(text.toLowerCase()))
+  const groups = accounts.map((a) => ({ account: a.id, items: shown.filter((p) => p.account_id === a.id) })).filter((g) => g.items.length)
+  const label = chosen === null ? 'All playlists' : `${fmtNumber(chosen.length)} of ${fmtNumber(all.length)} playlists`
+  return (
+    <>
+      <button type="button" className="btn" popoverTarget={`pick-${id}`} style={{ anchorName: anchor }}>
+        <ListFilter />{label}
+      </button>
+      <div id={`pick-${id}`} popover="auto" className="color-popover playlist-picker" role="group" aria-label="Playlists to include"
+        style={{ positionAnchor: anchor }}>
+        <div className="picker-head">
+          <input className="input" type="search" placeholder="Filter playlists" value={text} onChange={(e) => setText(e.target.value)} aria-label="Filter playlists" />
+          <button className="btn small ghost" type="button" onClick={() => setChosen(null)}>All</button>
+          <button className="btn small ghost" type="button" onClick={() => setChosen([])}>None</button>
+        </div>
+        <div className="picker-list">
+          {groups.map((g) => (
+            <div key={g.account} role="group" aria-label={labelFor(g.account)}>
+              <div className="picker-group"><AccountMarks ids={[g.account]} names /></div>
+              {g.items.map((p) => (
+                <label key={p.playlist_id} className="check picker-item">
+                  <input type="checkbox" checked={picked.has(p.playlist_id)} onChange={() => toggle(p.playlist_id)} />
+                  <span className="name">{p.title ?? 'Untitled playlist'}</span>
+                  <span className="muted num">{fmtNumber(p.videos)}</span>
+                </label>
+              ))}
+            </div>
+          ))}
+          {!groups.length && <p className="muted picker-none">No playlist matches.</p>}
+        </div>
+      </div>
+    </>
+  )
+}
+
+type UnionPlaylist = UnionRow['playlists'][number]
+
+/** A video's playlists as tags; the first is where it was added first. More than two fold into "+N". */
+function PlaylistTags({ playlists, search }: { playlists: UnionPlaylist[]; search: string }) {
+  const seen = new Map<string, UnionPlaylist>()
+  playlists.forEach((p) => { if (!seen.has(p.playlist_id)) seen.set(p.playlist_id, p) })
+  const tags = [...seen.values()]
+  const rest = tags.slice(2)
+  const describe = (p: UnionPlaylist) => `${p.title ?? 'Untitled'}${p.added_s ? `, added ${fmtDate(p.added_s)}` : ''}`
+  return (
+    <span className="tag-row">
+      {tags.slice(0, 2).map((p) => (
+        <Link key={p.playlist_id} to={`/playlists/${encodeURIComponent(p.playlist_id)}${search}`} className="tag" data-tooltip={describe(p)}>
+          <AccountDot id={p.account_id} /><span>{p.title ?? 'Untitled'}</span>
+        </Link>
+      ))}
+      {rest.length > 0 && <span className="tag more" tabIndex={0} data-tooltip={rest.map(describe).join(', ')}>+{rest.length}</span>}
+    </span>
+  )
+}
+
+function PlaylistVideos({ view, setView, chosen, setChosen }: ViewProps) {
+  const [filters] = useFilters()
+  const search = useFilterSearch()
+  const sorting = useSort('added')
+  const [sort, desc] = sorting
+  const [q] = useParam('q', '')
+  const [several, setSeveral] = useParam('several', '')
+  const page = useStartingPage()
+  const all = useQuery({
+    queryKey: ['playlists-all', filters.accounts, filters.none],
+    queryFn: () => api.get<Page<PlaylistRow>>(`/api/playlists${qs(filters, { sort: 'title', desc: false, page_size: 500 })}`),
+  })
+  const ids = chosen === null ? null : chosen.length ? chosen.join(',') : '-'
+  const paging = usePagedRows<UnionRow>('/api/playlist-videos', filters, { ids, sort, desc, q, min_playlists: several ? 2 : null }, 100, page)
+  const first = paging.data?.pages[0] as (Page<UnionRow> & { entries: number; in_several: number }) | undefined
+  const count = chosen === null ? all.data?.total : chosen.length
+  const columns: TableColumn<UnionRow>[] = [
+    { id: 'title', label: 'Video', width: 40, sort: 'asc', cellClass: 'title-cell', cell: (v) => (
+      <ListVideoCell videoId={v.video_id} title={v.video_title} channel={v.video_channel_name} availability={v.availability}
+        titleChanged={v.title_changed} archived={v.archived} search={search} />
+    ) },
+    { id: 'playlists', label: 'Playlists', width: 26, sort: 'desc', title: 'The chosen playlists that hold the video, the one it was added to first leading',
+      cell: (v) => <PlaylistTags playlists={v.playlists} search={search} /> },
+    { id: 'added', label: 'First added', width: 13, sort: 'desc', cellClass: 'num', title: 'The earliest date it was added to any of these playlists',
+      cell: (v) => fmtDate(v.first_added_s) },
+    { id: 'watches', label: 'Watches', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (v) => v.watches ? <b>{fmtNumber(v.watches)}</b> : <span className="muted">None</span> },
+    { id: 'last', label: 'Last watched', width: 11, sort: 'desc', cellClass: 'num', cell: (v) => fmtDate(v.last_watch_s) },
+  ]
+  const sub = !first || count === undefined ? <Ph width="16em" />
+    : `${plural(first.total, 'video')} from ${plural(count, 'playlist')}, ${fmtNumber(first.in_several)} in more than one`
+  return (
+    <div className="page">
+      <PageHead title="Playlists" sub={sub} />
+      <FilterBar showPlatform={false} showPeriod={false} showAds={false} />
+      <LibraryTable name="playlist-union" label="Videos of the chosen playlists" columns={columns} paging={paging} sorting={sorting} rowKey={(v) => v.video_id}
+        emptyTitle={chosen?.length === 0 ? 'No playlists chosen' : several ? 'No video is in more than one of these playlists' : 'No videos match'}
+        emptyText={chosen?.length === 0 ? 'Choose playlists to see their videos together.' : undefined}
+        toolbar={<>
+          <ViewSwitch view={view} setView={setView} chosen={chosen} />
+          <PlaylistPicker all={all.data?.rows ?? []} chosen={chosen} setChosen={setChosen} />
+          <label className="check"><input type="checkbox" checked={!!several} onChange={(e) => setSeveral(e.target.checked ? '1' : null)} />In more than one</label>
+          <LibrarySearch label="Search these videos" placeholder="Search titles and channels" />
+        </>} />
     </div>
   )
 }

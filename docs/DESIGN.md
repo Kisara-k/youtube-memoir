@@ -51,6 +51,11 @@ dark and light themes. Tokens live in
   dated or watches are counted).
 - Playlists and Subscriptions are library tables. "Watched" pairs the count with a 56 x 6 px
   share bar (series slot 1 on the hairline track). Visibility and "Subscribed" are 16 px mini badges.
+- Playlists has two views in one segmented control: Playlists (with a Pick checkbox column; picking
+  shows "Show their videos together") and Videos together. The combined view chooses playlists in a
+  popover (filter field, All and None, grouped by account) and tags each video with up to two playlist
+  chips (account dot and title, the earliest-added first) plus "+N"; "First added" is the earliest
+  date across the chosen playlists.
 - Videos never watched and not yet downloaded read "Title not downloaded yet" in muted text, with
   the video ID as the second line.
 - Comments are a message list, not a table: 112 px thumbnail, then author, date and Reply badge,

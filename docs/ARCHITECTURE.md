@@ -36,7 +36,7 @@ one record format.
 | API key | `YOUTUBE_DATA_API_V3_KEY` in the project's git-ignored `.env`, read on each use; `MEMOIR_YOUTUBE_API_KEY` in the environment overrides. Never returned or logged. | `src/youtube_memoir/apikey.py` |
 | Web API | FastAPI routes, request validation, serving the built frontend. No SQL. | `src/youtube_memoir/web/` |
 | Frontend | Pages, charts and tables; calls the Web API only. | `frontend/` |
-| CLI | `youtube-memoir serve`, `import`, `rebuild`, `backup`, `export-images`, `api-key set|status|test|clear`. | `src/youtube_memoir/cli.py` |
+| CLI | `youtube-memoir serve`, `import`, `rebuild`, `read-lists`, `backup`, `export-images`, `api-key set|status|test|clear`. | `src/youtube_memoir/cli.py` |
 
 ## Dependencies
 - `web -> (history, insights, catalog, media, downloads, jobs, apikey) -> library -> db`

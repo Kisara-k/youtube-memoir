@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     imp.add_argument("paths", nargs="+")
     imp.add_argument("--label", help="account name for these archives")
     sub.add_parser("rebuild", help="rebuild all events from stored observations")
+    sub.add_parser("read-lists", help="read playlists, comments and other lists of imports stored before lists were read")
     bk = sub.add_parser("backup", help="snapshot the databases into the library's backups folder")
     bk.add_argument("--thumbnails", action="store_true", help="include thumbnails.sqlite")
     ex = sub.add_parser("export-images", help="write archived images as files")
@@ -115,6 +116,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "rebuild":
             from .history.importer import rebuild_all
             print(json.dumps(rebuild_all(library), indent=2))
+        elif args.command == "read-lists":
+            from .history.importer import read_pending_lists
+            result = read_pending_lists(library)
+            print(result["message"])
+            return 1 if result["failed"] else 0
         elif args.command == "backup":
             from .backup import backup
             print(json.dumps(backup(library, args.thumbnails), indent=2))

@@ -369,6 +369,17 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
             r["archived"] = cur.get(r["cover_video_id"], {})
         return data
 
+    @app.get("/api/playlist-videos")
+    def get_playlist_union(ids: str | None = None, sort: str = "added", desc: bool = True,
+                           page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=500),
+                           accounts: str | None = F["accounts"], q: str | None = F["q"],
+                           min_playlists: int = Query(1, ge=1, le=1000)):
+        chosen = [x for x in (ids or "").split(",") if x] or None
+        data = lists.playlist_union(hconn(), _list_filters(accounts, None, None, q), chosen, sort, desc, page,
+                                    page_size, min_playlists)
+        _thumbs(data["rows"])
+        return data
+
     @app.get("/api/playlists/{playlist_id}")
     def get_playlist(playlist_id: str):
         found = lists.playlist(hconn(), playlist_id)
