@@ -1,4 +1,4 @@
-import { BarChart3, Download, FileInput, GitMerge, ListVideo, Moon, Search, Settings, Sun, Tv } from 'lucide-react'
+import { BarChart3, Bookmark, Download, FileInput, GitMerge, ListOrdered, ListVideo, MessageSquare, Moon, Search, Settings, Sun, Tv, UserCheck } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import type { Platform } from '../api/types'
@@ -58,6 +58,13 @@ export function Shell() {
           <NavItem to="/channels" search={sidebarSearch('/channels', true)} icon={<Tv />}>Channels</NavItem>
           <NavItem to="/searches" search={sidebarSearch('/searches', true)} icon={<Search />}>Searches</NavItem>
         </nav>
+        <nav className="nav-group" aria-label="Your lists">
+          <div className="nav-title">Your lists</div>
+          <NavItem to="/playlists" search={sidebarSearch('/playlists', true)} icon={<ListOrdered />}>Playlists</NavItem>
+          <NavItem to="/subscriptions" search={sidebarSearch('/subscriptions', true)} icon={<UserCheck />}>Subscriptions</NavItem>
+          <NavItem to="/comments" search={sidebarSearch('/comments', true)} icon={<MessageSquare />}>Comments</NavItem>
+          <NavItem to="/saved" search={sidebarSearch('/saved', true)} icon={<Bookmark />}>Clips and more</NavItem>
+        </nav>
         <nav className="nav-group" aria-label="Library">
           <div className="nav-title">Library</div>
           <NavItem to="/imports" search={sidebarSearch('/imports')} icon={<FileInput />}>Imports and accounts</NavItem>
@@ -99,7 +106,7 @@ const PRESETS: { label: string; days: number | null }[] = [
 ]
 
 /** Shared filters: accounts, period, platform and ads, in one row above the content. */
-export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
+export function FilterBar({ showPlatform = true, showPeriod = true, showAds = true }: { showPlatform?: boolean; showPeriod?: boolean; showAds?: boolean }) {
   const bar = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const node = bar.current
@@ -153,18 +160,20 @@ export function FilterBar({ showPlatform = true }: { showPlatform?: boolean }) {
           </div>
         </div>
       )}
-      <div className="group" role="group" aria-label="Period">
-        <span className="label">Period</span>
-        <div className="seg">
-          {PRESETS.map((p) => <button key={p.label} aria-pressed={presetActive(p.days)} onClick={() => applyPreset(p.days)}>{p.label}</button>)}
+      {showPeriod && (
+        <div className="group" role="group" aria-label="Period">
+          <span className="label">Period</span>
+          <div className="seg">
+            {PRESETS.map((p) => <button key={p.label} aria-pressed={presetActive(p.days)} onClick={() => applyPreset(p.days)}>{p.label}</button>)}
+          </div>
+          <span className="date-range">
+            <DateField label="From" boundary="start" value={filters.start ?? ''} onChange={(day) => update({ start: day || null })} />
+            <span className="muted" aria-hidden="true">to</span>
+            <DateField label="To" boundary="end" value={filters.end ?? ''} onChange={(day) => update({ end: day || null })} />
+          </span>
         </div>
-        <span className="date-range">
-          <DateField label="From" boundary="start" value={filters.start ?? ''} onChange={(day) => update({ start: day || null })} />
-          <span className="muted" aria-hidden="true">to</span>
-          <DateField label="To" boundary="end" value={filters.end ?? ''} onChange={(day) => update({ end: day || null })} />
-        </span>
-      </div>
-      <label className="check"><input type="checkbox" checked={filters.ads} onChange={(e) => update({ ads: e.target.checked })} />Include ads</label>
+      )}
+      {showAds && <label className="check"><input type="checkbox" checked={filters.ads} onChange={(e) => update({ ads: e.target.checked })} />Include ads</label>}
     </div>
   )
 }

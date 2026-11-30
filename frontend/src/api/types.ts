@@ -60,6 +60,123 @@ export interface ChannelRow {
   availability: string
   name_changed: boolean
   archived?: Archived
+  subscribed?: boolean
+}
+
+/** Video facts every list row carries (catalog title, else the newest Takeout title). */
+export interface ListVideo {
+  video_id: string | null
+  video_title: string | null
+  video_channel_id: string | null
+  video_channel_name: string | null
+  availability: string
+  title_changed: boolean
+  duration_s: number | null
+  watches: number
+  last_watch_s: number | null
+  archived?: Archived
+}
+
+export interface PlaylistRow {
+  playlist_id: string
+  account_id: number
+  title: string | null
+  visibility: string | null
+  order: string | null
+  created_s: number | null
+  updated_s: number | null
+  videos: number
+  watched: number
+  cover_video_id: string | null
+  from_file_only: boolean
+  archived?: Archived
+}
+
+export interface PlaylistInfo extends Omit<PlaylistRow, 'cover_video_id' | 'archived'> {
+  untitled: number
+  export_time: number
+}
+
+export interface PlaylistEntry extends ListVideo {
+  item_id: string
+  video_id: string
+  position: number
+  time_s: number | null
+  account_id: number
+}
+
+export interface SubscriptionRow {
+  channel_id: string
+  name: string | null
+  takeout_name: string | null
+  handle: string | null
+  avatar_url: string | null
+  availability: string
+  name_changed: boolean
+  account_ids: number[]
+  watches: number
+  videos: number
+  first_s: number | null
+  last_s: number | null
+  archived?: Archived
+}
+
+/** Rich text as Takeout stores it: text runs, some with a mention, link, hashtag or video time. */
+export interface Segment {
+  text?: string
+  mention?: { externalChannelId?: string }
+  link?: { linkUrl?: string }
+  hashtag?: { hashtagId?: string }
+  videoLink?: { externalVideoId?: string; startTimeSeconds?: number }
+}
+
+export interface MessageRow {
+  item_id: string
+  kind: 'comment' | 'live_chat'
+  account_id: number
+  time_s: number | null
+  text: string
+  segments: Segment[]
+  price: string | null
+  is_reply: boolean
+  author_channel_id: string | null
+  author_name: string | null
+  video_id: string | null
+  video_title: string | null
+  video_channel_id: string | null
+  video_channel_name: string | null
+  availability: string
+}
+
+export interface MessagePage extends Page<MessageRow> {
+  timeline: SeriesPoint[]
+}
+
+export interface SavedRow extends ListVideo {
+  item_id: string
+  kind: 'clip' | 'music' | 'upload'
+  title: string | null
+  text: string | null
+  time_s: number | null
+  account_ids: number[]
+  // clips
+  start_s?: number | null
+  // music library
+  album?: string | null
+  artists?: string[]
+  // uploads
+  privacy?: string | null
+  state?: string | null
+  category?: string | null
+}
+
+export interface VideoLists {
+  playlists: { account_id: number; time_s: number | null; playlist_id: string; title: string | null; position: number }[]
+  comments: { account_id: number; time_s: number | null; item_id: string; text: string; segments: Segment[]; is_reply: boolean }[]
+  live_chats: { account_id: number; time_s: number | null; item_id: string; text: string; segments: Segment[] }[]
+  clips: { account_id: number; time_s: number | null; item_id: string; title: string | null; start_s: number | null; duration_s: number | null }[]
+  music: { account_id: number; title: string | null; album: string | null; artists: string[] }[]
+  uploads: { account_id: number; time_s: number | null; title: string | null; privacy: string | null }[]
 }
 
 export interface SearchRow {
@@ -139,6 +256,8 @@ export interface VideoDetail {
   }
   images: ImageVersion[]
   archived: Archived
+  lists: VideoLists
+  meta: { title: string | null; channel_id: string | null; channel_name: string | null }
 }
 
 export interface ChannelDetail {
@@ -151,6 +270,8 @@ export interface ChannelDetail {
   catalog: VideoDetail['catalog']
   images: ImageVersion[]
   archived: Archived
+  subscribed_by: number[]
+  subscription_name: string | null
 }
 
 export interface ImportInfo {
@@ -162,7 +283,7 @@ export interface ImportInfo {
   imported_at: number
   channel_id: string | null
   parser_version: number
-  summary: { files: { kind: string; format: string; records: number }[]; counts: Record<string, number> }
+  summary: { files: { kind: string; format: string; records: number }[]; counts: Record<string, number>; lists?: Record<string, number> }
   coverage: { kind: string; min_s: number; max_s: number; records: number }[]
 }
 
@@ -173,6 +294,11 @@ export interface Staged {
   channel_id: string | null
   channel_title: string | null
   has_history: boolean
+  has_lists: boolean
+  /** Rows per list kind (playlist, comment, ...). */
+  lists: Record<string, number>
+  /** History already imported, but these lists are new: importing adds them. */
+  lists_only?: boolean
   files: { kind: string; format: string; records: number }[]
   duplicate_of: number | null
   matched_account: { id: number; label: string } | null
@@ -230,6 +356,8 @@ export interface Status {
   bounds: { first: string | null; last: string | null }
   accounts: number
   pending_pairs: number
+  /** Imported archives whose playlists, comments and other lists have not been read yet. */
+  lists_pending: number
   media: { blobs: number; bytes: number; videos?: number; channels?: number }
 }
 

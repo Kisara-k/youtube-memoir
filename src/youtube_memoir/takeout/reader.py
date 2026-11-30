@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
+from . import lists as takeout_lists
 from .html import TakeoutFormatError, convert_html
 
 _HISTORY = re.compile(r"(?:^|/)history/(watch|search)-history\.(html|json)$", re.I)
@@ -36,25 +37,36 @@ class TakeoutArchive:
     channel_id: str | None
     channel_title: str | None
     files: list[HistoryFile] = field(default_factory=list)
+    lists: takeout_lists.TakeoutLists = field(default_factory=takeout_lists.TakeoutLists)
 
     @property
     def has_history(self) -> bool:
         return any(f.records for f in self.files)
 
+    @property
+    def has_lists(self) -> bool:
+        """Lists beyond the channel file, which alone does not make an archive worth importing."""
+        return any(i.kind != "channel" for i in self.lists.items)
 
-def _members(source: Path) -> dict[str, bytes]:
-    """Return relevant members (history files, channel file) keyed by POSIX path."""
+
+def _wanted(path: str, history: bool) -> bool:
+    return bool((history and _HISTORY.search(path)) or _CHANNEL.search(path)
+                or takeout_lists.is_list_file(path))
+
+
+def _members(source: Path, history: bool = True) -> dict[str, bytes]:
+    """Return relevant members (history files, channel file, list files) keyed by POSIX path."""
     wanted: dict[str, bytes] = {}
     if source.is_dir():
         for path in source.rglob("*"):
             rel = path.relative_to(source).as_posix()
-            if path.is_file() and (_HISTORY.search(rel) or _CHANNEL.search(rel)):
+            if path.is_file() and _wanted(rel, history):
                 wanted[rel] = path.read_bytes()
     elif zipfile.is_zipfile(source):
         with zipfile.ZipFile(source) as zf:
             for info in zf.infolist():
                 name = PurePosixPath(info.filename).as_posix()
-                if not info.is_dir() and (_HISTORY.search(name) or _CHANNEL.search(name)):
+                if not info.is_dir() and _wanted(name, history):
                     wanted[name] = zf.read(info)
     else:
         raise TakeoutFormatError(f"{source.name} is neither a zip archive nor a folder")
@@ -87,6 +99,7 @@ def read_archive(source: Path, extra_offsets: Mapping[str, int] | None = None,
                 channel_id = (rows[0].get("Channel ID") or "").strip() or None
                 channel_title = (rows[0].get("Channel Title (Original)") or "").strip() or None
     archive = TakeoutArchive(name, suggest_label(name), _export_time(name), channel_id, channel_title)
+    archive.lists = takeout_lists.parse(members)
     # One file per kind: JSON is preferred when an archive somehow holds both formats, because it
     # carries millisecond times; reading both would double every event of that import.
     chosen: dict[str, tuple[str, str]] = {}
@@ -110,3 +123,8 @@ def read_archive(source: Path, extra_offsets: Mapping[str, int] | None = None,
             raise TakeoutFormatError(f"{path}: {exc}") from exc
         archive.files.append(HistoryFile(kind, fmt, path, records))
     return archive
+
+
+def read_lists(source: Path) -> takeout_lists.TakeoutLists:
+    """Only the list files (for imports stored before lists were read); skips history conversion."""
+    return takeout_lists.parse(_members(source, history=False))

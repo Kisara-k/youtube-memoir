@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
-import type { RuleNode } from '../api/types'
+import { api } from '../api/client'
+import type { Page, PlaylistRow, RuleNode } from '../api/types'
 import { useAccounts } from '../state/queries'
 import { DateField } from './DateField'
 
@@ -10,16 +12,19 @@ const PREDICATES: Record<Target, { type: string; label: string }[]> = {
     { type: 'watch_count', label: 'Watched at least' },
     { type: 'watched_between', label: 'Watched between' },
     { type: 'first_watched_between', label: 'First watched between' },
-    { type: 'account', label: 'Watched on accounts' },
+    { type: 'account', label: 'Watched or listed on accounts' },
+    { type: 'playlist', label: 'In a playlist' },
+    { type: 'list', label: 'On your other lists' },
     { type: 'channel', label: 'From channels (IDs)' },
     { type: 'platform', label: 'Platform' },
     { type: 'pinned', label: 'Pinned videos' },
     { type: 'pinned_channel', label: 'Videos of pinned channels' },
-    { type: 'everything', label: 'Every watched video' },
+    { type: 'everything', label: 'Every known video' },
     { type: 'nothing', label: 'No videos' },
   ],
   channels: [
     { type: 'has_archived_videos', label: 'Channels of the selected videos' },
+    { type: 'subscribed', label: 'Subscribed channels' },
     { type: 'watch_count', label: 'Watched at least' },
     { type: 'video_count', label: 'Distinct videos at least' },
     { type: 'watched_between', label: 'Watched between' },
@@ -38,8 +43,24 @@ function defaultFor(type: string): RuleNode {
     case 'account': return { type, ids: [] }
     case 'channel': return { type, ids: [] }
     case 'platform': return { type, value: 'music' }
+    case 'list': return { type, kinds: ['comment', 'live_chat', 'clip', 'music', 'upload'] }
     default: return { type }
   }
+}
+
+const LIST_KINDS = [['comment', 'Comments'], ['live_chat', 'Live chat'], ['clip', 'Clips'], ['music', 'Music library'], ['upload', 'Uploads']] as const
+
+/** Which playlist a "playlist" condition names; no ids means any playlist. */
+function PlaylistChoice({ node, set }: { node: Record<string, unknown>; set: (patch: Record<string, unknown>) => void }) {
+  const { labelFor } = useAccounts()
+  const playlists = useQuery({ queryKey: ['playlists-all'], queryFn: () => api.get<Page<PlaylistRow>>('/api/playlists?sort=title&desc=false&page_size=500') })
+  const ids = (node.ids as string[] | undefined) ?? []
+  return (
+    <select className="select" value={ids[0] ?? ''} aria-label="Playlist" onChange={(e) => set({ ids: e.target.value ? [e.target.value] : undefined })}>
+      <option value="">Any playlist</option>
+      {playlists.data?.rows.map((p) => <option key={p.playlist_id} value={p.playlist_id}>{p.title ?? 'Untitled'} ({labelFor(p.account_id)}, {p.videos})</option>)}
+    </select>
+  )
 }
 
 function Predicate({ node, target, onChange }: { node: Record<string, unknown> & { type: string }; target: Target; onChange: (n: RuleNode) => void }) {
@@ -74,6 +95,14 @@ function Predicate({ node, target, onChange }: { node: Record<string, unknown> &
         <input className="input grow" placeholder="UC... channel IDs, comma separated" aria-label="Channel IDs" value={((node.ids as string[]) ?? []).join(', ')}
           onChange={(e) => set({ ids: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
       )}
+      {node.type === 'playlist' && <PlaylistChoice node={node} set={set} />}
+      {node.type === 'list' && LIST_KINDS.map(([kind, label]) => {
+        const kinds = (node.kinds as string[]) ?? []
+        return (
+          <label key={kind} className="check"><input type="checkbox" checked={kinds.includes(kind)}
+            onChange={(e) => set({ kinds: e.target.checked ? [...kinds, kind] : kinds.filter((x) => x !== kind) })} />{label}</label>
+        )
+      })}
       {node.type === 'platform' && (
         <select className="select" value={String(node.value)} aria-label="Platform" onChange={(e) => set({ value: e.target.value })}>
           <option value="music">YouTube Music</option><option value="youtube">YouTube</option>

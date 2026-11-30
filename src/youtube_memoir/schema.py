@@ -153,6 +153,61 @@ HISTORY = [
     CREATE INDEX events_kind_term ON events(kind, lower(item_key), merged_into, is_ad, account_id,
         local_day, platform, time_s, multiplicity);
     """,
+    # 4: other Takeout lists (playlists, subscriptions, comments, ...), one read per import and list
+    # parser version; never events (N3: nothing deleted). Columns per kind: takeout/lists.py.
+    # list_snapshots keeps each import's latest read. shown_list_items is what pages, rules and
+    # downloads use: snapshot kinds from each account's newest export whose read had that file family
+    # (all parts of that export), comments, live chats and clips once per ID from the newest export.
+    """
+    CREATE TABLE list_reads(
+        id INTEGER PRIMARY KEY,
+        import_id INTEGER NOT NULL REFERENCES imports(id),
+        version INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        fingerprint TEXT NOT NULL,
+        families TEXT NOT NULL,          -- ',playlists,subscriptions,' : list files present
+        files TEXT NOT NULL,
+        counts TEXT NOT NULL
+    );
+    CREATE INDEX list_reads_import ON list_reads(import_id, id);
+    CREATE INDEX list_reads_fingerprint ON list_reads(fingerprint);
+    CREATE TABLE list_items(
+        read_id INTEGER NOT NULL REFERENCES list_reads(id),
+        kind TEXT NOT NULL,
+        item_id TEXT NOT NULL,
+        parent_id TEXT,
+        position INTEGER,
+        time_s INTEGER,
+        video_id TEXT,
+        channel_id TEXT,
+        title TEXT,
+        text TEXT,
+        data TEXT NOT NULL
+    );
+    CREATE INDEX list_items_read ON list_items(read_id, kind);
+    CREATE INDEX list_items_item ON list_items(kind, item_id);
+    CREATE INDEX list_items_video ON list_items(video_id, kind) WHERE video_id IS NOT NULL;
+    CREATE INDEX list_items_channel ON list_items(channel_id, kind) WHERE channel_id IS NOT NULL;
+    CREATE VIEW list_snapshots AS
+        SELECT r.id AS read_id, r.import_id, i.account_id, i.export_time, r.families
+        FROM list_reads r JOIN imports i ON i.id = r.import_id
+        WHERE r.id = (SELECT max(x.id) FROM list_reads x WHERE x.import_id = r.import_id);
+    CREATE VIEW shown_list_items AS
+        SELECT t.*, s.import_id, s.account_id, s.export_time
+        FROM list_items t JOIN list_snapshots s ON s.read_id = t.read_id
+        WHERE CASE WHEN t.kind IN ('comment', 'live_chat', 'clip') THEN NOT EXISTS (
+                  SELECT 1 FROM list_items t2 JOIN list_snapshots s2 ON s2.read_id = t2.read_id
+                  WHERE t2.kind = t.kind AND t2.item_id = t.item_id AND s2.account_id = s.account_id
+                    AND (s2.export_time > s.export_time
+                         OR (s2.export_time = s.export_time AND s2.read_id > s.read_id)))
+              ELSE s.export_time = (
+                  SELECT max(s3.export_time) FROM list_snapshots s3 WHERE s3.account_id = s.account_id
+                    AND instr(s3.families, ',' || CASE t.kind
+                        WHEN 'playlist' THEN 'playlists' WHEN 'playlist_video' THEN 'playlists'
+                        WHEN 'subscription' THEN 'subscriptions' WHEN 'music' THEN 'music'
+                        WHEN 'channel' THEN 'channel' WHEN 'upload' THEN 'uploads' END || ',') > 0)
+              END;
+    """,
 ]
 
 CATALOG = [

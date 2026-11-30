@@ -5,7 +5,11 @@ import { Tooltips } from './components/Tooltips'
 import { Empty } from './components/ui'
 import { DownloadsPage } from './pages/Downloads'
 import { ChannelDetail, Channels } from './pages/Channels'
+import { Comments } from './pages/Comments'
 import { Imports } from './pages/Imports'
+import { PlaylistDetail, Playlists } from './pages/Playlists'
+import { Saved } from './pages/Saved'
+import { Subscriptions } from './pages/Subscriptions'
 import { Overview } from './pages/Overview'
 import { Review } from './pages/Review'
 import { Searches } from './pages/Searches'
@@ -28,6 +32,11 @@ export default function App() {
             <Route path="channels" element={<Channels />} />
             <Route path="channels/:channelId" element={<ChannelDetail />} />
             <Route path="searches" element={<Searches />} />
+            <Route path="playlists" element={<Playlists />} />
+            <Route path="playlists/:playlistId" element={<PlaylistDetail />} />
+            <Route path="subscriptions" element={<Subscriptions />} />
+            <Route path="comments" element={<Comments />} />
+            <Route path="saved" element={<Saved />} />
             <Route path="imports" element={<Imports />} />
             <Route path="review" element={<Review />} />
             <Route path="downloads" element={<DownloadsPage />} />

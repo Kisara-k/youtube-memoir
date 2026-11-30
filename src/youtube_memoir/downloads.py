@@ -57,7 +57,7 @@ def defaults(library: Library) -> dict[str, dict]:
     days = int(library.setting("refresh_days"))
     return {
         "details": {"videos": {"op": "any", "items": [{"type": "everything"}]},
-                    "channels": {"op": "any", "items": [{"type": "has_archived_videos"}]},
+                    "channels": {"op": "any", "items": [{"type": "has_archived_videos"}, {"type": "subscribed"}]},
                     "scope": "new", "days": days, "workers": DEFAULT_WORKERS["details"]},
         "images": {**rules.DEFAULT_RULES, "scope": "new", "days": days, "workers": DEFAULT_WORKERS["images"]},
     }

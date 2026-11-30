@@ -16,7 +16,17 @@ go in [plans/](plans/README.md); finished ones move to `plans/archive/`. Complet
 | M1 | Import, deduplicate and explore history with insights; catalog, image archive and rules working against mocked YouTube services | R1-R18, AC1-AC15 | done | none (tasks below) |
 | M2 | Manual downloads with progress; live verification with an API key: oEmbed codes, banner field, image rate limits (avatar URL changes moved to I1); full data set import and timing | R10-R13, R19, N2 | done | none (tasks below) |
 
+| M3 | Other Takeout lists: playlists, subscriptions, comments, live chats, clips, music library, own channels and uploads; pages and downloads | R32-R37, AC35-AC38 | active | none (tasks below) |
+
 Status: `planned`, `active`, `done`. Each milestone leaves the repository working and demonstrable.
+
+## Milestone M3 (active)
+Design: ARCHITECTURE "Takeout lists", decision D9. Sequential (one agent; backend and frontend share the API).
+- [x] T14 `takeout/lists.py` parser, migration 4, writes on import, list-only archives, `lists` job for stored imports - needs: -; done when: AC35; verify: `uv run pytest tests/test_extras.py`
+- [x] T15 `history/lists.py` queries and endpoints (playlists, playlist, subscriptions, comments, saved; video and channel pages for list-only IDs) - needs: T14; done when: AC36; verify: same
+- [x] T16 Rules universe and predicates (`playlist`, `list_kind`, `subscribed`), rule editor, one-off playlist download - needs: T14; done when: AC37; verify: `uv run pytest tests/test_rules.py tests/test_downloads.py`
+- [ ] T17 Frontend pages and navigation - needs: T15, T16; done when: AC38; verify: browser check on the full library (read the lists into it with the owner's archives; no downloads beyond one playlist)
+- Checkpoint C4 after T16 (backend, tests green, commit); C5 after T17 (commit, handoff).
 
 ## Milestone M2 (done)
 - [x] T9 Manual downloads: remove the scheduler and automatic jobs; saved selections (rules plus scope), plan, start, stop and resume; persisted progress - needs: -; done when: AC16 passes; verify: `uv run pytest tests/test_downloads.py tests/test_api.py`

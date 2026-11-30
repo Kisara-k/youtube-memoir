@@ -6,26 +6,66 @@ import type { ImportInfo, Staged } from '../api/types'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { AccountDot, ErrorBox, LoadingRows, Warning } from '../components/ui'
-import { useAccounts } from '../state/queries'
+import { useAccounts, useStatus } from '../state/queries'
 import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
 
 interface Choice { label: string; account_id: number | null }
 
+const LIST_NAMES: [string, string, string][] = [
+  ['playlist', 'playlist', 'playlists'], ['playlist_video', 'playlist entry', 'playlist entries'],
+  ['subscription', 'subscription', 'subscriptions'], ['comment', 'comment', 'comments'],
+  ['live_chat', 'live chat message', 'live chat messages'], ['clip', 'clip', 'clips'],
+  ['music', 'library song', 'library songs'], ['upload', 'upload', 'uploads'],
+]
+
+/** "3 playlists, 120 comments": what an archive's other lists hold. */
+function describeLists(counts: Record<string, number> | undefined): string {
+  return LIST_NAMES.filter(([k]) => counts?.[k]).map(([k, one, many]) => plural(counts![k], one, many)).join(', ')
+}
+
+const importableStage = (s: Staged) => (s.has_history || s.has_lists) && !s.duplicate_of
+
+function ReadListsNotice() {
+  const qc = useQueryClient()
+  const status = useStatus()
+  const read = useMutation({
+    mutationFn: () => api.post('/api/jobs', { kind: 'lists' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['jobs'] }),
+  })
+  const pending = status.data?.lists_pending ?? 0
+  if (!pending) return null
+  return (
+    <div className="notice row" style={{ gap: 12 }}>
+      <span style={{ flex: 1 }}>
+        {plural(pending, 'imported archive has', 'imported archives have')} not been read for playlists, subscriptions, comments and other lists yet.
+        Reading them takes a moment and does not change your history.
+      </span>
+      <button className="btn primary" onClick={() => read.mutate()} disabled={read.isPending || read.isSuccess}>
+        {read.isSuccess ? 'Reading' : 'Read lists'}
+      </button>
+      {read.error && <ErrorBox error={read.error} />}
+    </div>
+  )
+}
+
 function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choice; onChange: (c: Choice) => void; onRemove: () => void }) {
   const { accounts } = useAccounts()
-  const records = s.files.map((f) => `${plural(f.records, `${f.kind} record`)} (${f.format.toUpperCase()})`).join(', ')
+  const lists = describeLists(s.lists)
+  const records = [s.files.map((f) => `${plural(f.records, `${f.kind} record`)} (${f.format.toUpperCase()})`).join(', '), lists].filter(Boolean).join('; ')
   return (
     <div className="card" style={{ background: 'var(--raised)' }}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ overflowWrap: 'anywhere' }}>{s.name}</b>
-          <div className="secondary" style={{ fontSize: 13 }}>{s.has_history ? records : 'No watch or search history in this archive'}</div>
+          <div className="secondary" style={{ fontSize: 13 }}>{s.has_history || s.has_lists ? records : 'No watch or search history in this archive'}</div>
+          {!s.has_history && s.has_lists && <div className="muted" style={{ fontSize: 12 }}>No watch or search history; only the lists are imported.</div>}
           {s.channel_title && <div className="muted" style={{ fontSize: 12 }}>Channel in archive: {s.channel_title}</div>}
         </div>
         <button className="btn ghost icon" onClick={onRemove} aria-label={`Remove ${s.name}`}><X /></button>
       </div>
       {s.duplicate_of && <div className="notice" style={{ marginTop: 8 }}>Already imported (import {s.duplicate_of}). Importing again changes nothing.</div>}
-      {s.has_history && !s.duplicate_of && (
+      {s.lists_only && <div className="notice" style={{ marginTop: 8 }}>This history is already imported, but its lists are newer. Importing adds only the lists.</div>}
+      {importableStage(s) && !s.lists_only && (
         <div className="row" style={{ marginTop: 10, gap: 12 }}>
           {s.matched_account ? (
             <span className="secondary">Belongs to account <b>{s.matched_account.label}</b> (matched by channel)</span>
@@ -119,7 +159,7 @@ export function Imports() {
   const stagePath = useMutation({ mutationFn: (p: string) => api.post<Staged[]>('/api/import/path', { path: p }), onSuccess: (s) => { addStaged(s); setPath('') } })
   const start = useMutation({
     mutationFn: () => api.post('/api/import', {
-      items: staged.filter((s) => s.has_history && !s.duplicate_of).map((s) => ({
+      items: staged.filter(importableStage).map((s) => ({
         id: s.id, label: s.matched_account ? null : choices[s.id]?.label, account_id: s.matched_account ? null : choices[s.id]?.account_id,
       })),
     }),
@@ -129,7 +169,7 @@ export function Imports() {
     mutationFn: ({ importId, accountId }: { importId: number; accountId: number }) => api.post(`/api/imports/${importId}/move`, { account_id: accountId }),
     onSuccess: () => qc.invalidateQueries(),
   })
-  const importable = staged.filter((s) => s.has_history && !s.duplicate_of)
+  const importable = staged.filter(importableStage)
 
   const onFiles = (files: FileList | null) => {
     const list = Array.from(files ?? []).filter((f) => f.name.toLowerCase().endsWith('.zip'))
@@ -139,6 +179,7 @@ export function Imports() {
   return (
     <div className="page">
       <PageHead title="Imports and accounts" sub="Add Google Takeout archives. Re-importing an archive never doubles counts." />
+      <ReadListsNotice />
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <section className="card" aria-label="Add archives">
           <div className="card-head"><h2>Add archives</h2></div>
@@ -173,7 +214,7 @@ export function Imports() {
         </section>
         <section className="card" aria-label="Import jobs">
           <div className="card-head"><h2>Import jobs</h2><span className="hint">Imports started here, and re-reads</span></div>
-          <JobsPanel kinds={['import', 'reparse', 'rebuild']} limit={6} />
+          <JobsPanel kinds={['import', 'reparse', 'rebuild', 'lists']} limit={6} />
         </section>
       </div>
 
@@ -203,7 +244,7 @@ export function Imports() {
               <tbody>
                 {imports.data.map((i) => (
                   <tr key={i.id}>
-                    <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="muted" style={{ fontSize: 12 }}>{i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', ')}</div></td>
+                    <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="muted" style={{ fontSize: 12 }}>{[i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', '), describeLists(i.summary.lists)].filter(Boolean).join('; ')}</div></td>
                     <td>
                       <select className="select" value={i.account_id} aria-label={`Account for ${i.source_name}`}
                         onChange={(e) => move.mutate({ importId: i.id, accountId: Number(e.target.value) })}>

@@ -77,21 +77,22 @@ export function accountSelection(filters: Pick<Filters, 'accounts' | 'none'>, al
  * event would lose the first change: react-router hands a functional update the params of the last
  * render, not the latest ones (react-router 7, `useSearchParams`).
  */
-export function useSort(fallback: string): [string, boolean, (field: string, desc: boolean) => void] {
+export function useSort(fallback: string, fallbackDesc = true): [string, boolean, (field: string, desc: boolean) => void] {
   const [params, setParams] = useSearchParams()
   const sort = params.get('sort') ?? fallback
-  const desc = params.get('dir') !== 'asc'
+  const dir = params.get('dir')
+  const desc = dir === null ? fallbackDesc : dir !== 'asc'
   const set = useCallback((field: string, d: boolean) => {
     setParams((prev) => {
       const p = new URLSearchParams(prev)
       if (field === fallback) p.delete('sort')
       else p.set('sort', field)
-      if (d) p.delete('dir')
-      else p.set('dir', 'asc')
+      if (d === fallbackDesc) p.delete('dir')
+      else p.set('dir', d ? 'desc' : 'asc')
       p.delete('page')
       return p
     }, { replace: true })
-  }, [fallback, setParams])
+  }, [fallback, fallbackDesc, setParams])
   return [sort, desc, set]
 }
 
@@ -123,7 +124,8 @@ export function useFilterSearch(): string {
   return s ? `?${s}` : ''
 }
 
-const sidebarPaths = new Set(['/', '/videos', '/channels', '/searches', '/imports', '/review', '/downloads', '/settings'])
+const sidebarPaths = new Set(['/', '/videos', '/channels', '/searches', '/playlists', '/subscriptions', '/comments', '/saved',
+  '/imports', '/review', '/downloads', '/settings'])
 
 /** Keep each sidebar view's URL in Shell memory for as long as the app is open. */
 export function useSidebarSearch(): (path: string, inheritFilters?: boolean) => string {

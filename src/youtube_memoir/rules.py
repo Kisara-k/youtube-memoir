@@ -27,9 +27,15 @@ _BASE_EVENTS = ("kind = 'watch' AND video_id IS NOT NULL AND merged_into IS NULL
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 VIDEO_PREDICATES = {"everything", "nothing", "watch_count", "watched_between", "first_watched_between",
-                    "account", "channel", "platform", "pinned", "pinned_channel", "video"}
+                    "account", "channel", "platform", "pinned", "pinned_channel", "video", "playlist", "list"}
 CHANNEL_PREDICATES = {"everything", "nothing", "watch_count", "video_count", "watched_between", "account",
-                      "channel", "pinned", "has_archived_videos"}
+                      "channel", "pinned", "has_archived_videos", "subscribed"}
+
+# Videos the other Takeout lists name (as shown: see schema migration 4), by list kind.
+LIST_VIDEO_KINDS = ("playlist_video", "comment", "live_chat", "clip", "music", "upload")
+_LIST_RULE_KINDS = ("comment", "live_chat", "clip", "music", "upload")
+_LIST_VIDEOS = ("SELECT video_id FROM shown_list_items WHERE video_id IS NOT NULL AND kind IN ("
+                + ",".join(f"'{k}'" for k in LIST_VIDEO_KINDS) + ")")
 
 
 class RuleError(ValueError):
@@ -115,9 +121,28 @@ def _video_predicate(node: dict, params: list, _video_sql: tuple | None) -> str:
         return (f"{col} IN (SELECT video_id FROM events WHERE {_BASE_EVENTS}{acc} GROUP BY video_id "
                 "HAVING min(local_day) BETWEEN ? AND ?)")
     if kind == "account":
+        # Watched by the account, or on one of its lists (playlists, comments, ...).
         ids = _ids(node, int)
-        params.extend(ids)
-        return f"{col} IN (SELECT video_id FROM events WHERE {_BASE_EVENTS} AND account_id IN ({','.join('?' * len(ids))}))"
+        marks = ",".join("?" * len(ids))
+        params.extend(ids + ids)
+        return (f"({col} IN (SELECT video_id FROM events WHERE {_BASE_EVENTS} AND account_id IN ({marks})) "
+                f"OR {col} IN ({_LIST_VIDEOS} AND account_id IN ({marks})))")
+    if kind == "playlist":
+        # Videos in the given playlists, or in any playlist when no ids are given.
+        sql = "SELECT video_id FROM shown_list_items WHERE kind = 'playlist_video'"
+        if node.get("ids") is not None:
+            ids = _ids(node)
+            params.extend(ids)
+            sql += f" AND parent_id IN ({','.join('?' * len(ids))})"
+        return f"{col} IN ({sql}{_accounts_clause(node, params)})"
+    if kind == "list":
+        kinds = node.get("kinds")
+        if not isinstance(kinds, list) or not kinds or any(k not in _LIST_RULE_KINDS for k in kinds):
+            raise RuleError(f"'list' needs 'kinds' from {', '.join(_LIST_RULE_KINDS)}")
+        params.extend(kinds)
+        sql = (f"SELECT video_id FROM shown_list_items WHERE video_id IS NOT NULL AND kind IN "
+               f"({','.join('?' * len(kinds))})")
+        return f"{col} IN ({sql}{_accounts_clause(node, params)})"
     if kind == "channel":
         ids = _ids(node)
         marks = ",".join("?" * len(ids))
@@ -171,6 +196,9 @@ def _channel_predicate(node: dict, params: list, video_sql: tuple | None) -> str
         return f"{col} IN ({','.join('?' * len(ids))})"
     if kind == "pinned":
         return f"{col} IN (SELECT entity_id FROM pins WHERE entity_type = 'channel')"
+    if kind == "subscribed":
+        sql = "SELECT item_id FROM shown_list_items WHERE kind = 'subscription'"
+        return f"{col} IN ({sql}{_accounts_clause(node, params)})"
     if kind == "has_archived_videos":
         if video_sql is None:
             raise RuleError("'has_archived_videos' needs the video rules")
@@ -186,7 +214,8 @@ def _channel_predicate(node: dict, params: list, video_sql: tuple | None) -> str
 def compile_videos(rule: Any) -> tuple[str, list]:
     params: list = []
     cond = _compile(rule, "videos", params, 0, None)
-    base = f"SELECT DISTINCT video_id AS id FROM events WHERE {_BASE_EVENTS}"
+    # Watched videos and the videos the lists name (playlists, comments, clips, library, uploads).
+    base = f"SELECT video_id AS id FROM events WHERE {_BASE_EVENTS} UNION {_LIST_VIDEOS}"
     return f"SELECT v.id FROM ({base}) v WHERE {cond}", params
 
 
@@ -195,7 +224,8 @@ def compile_channels(rule: Any, video_rule: Any) -> tuple[str, list]:
     params: list = []
     cond = _compile(rule, "channels", params, 0, video_sql)
     base = ("SELECT channel_id AS id FROM events WHERE channel_id IS NOT NULL "
-            "UNION SELECT channel_id FROM cat.video_current WHERE channel_id IS NOT NULL")
+            "UNION SELECT channel_id FROM cat.video_current WHERE channel_id IS NOT NULL "
+            "UNION SELECT item_id FROM shown_list_items WHERE kind = 'subscription'")
     return f"SELECT c.id FROM ({base}) c WHERE {cond}", params
 
 

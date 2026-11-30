@@ -45,6 +45,20 @@ dark and light themes. Tokens live in
 - The video hero has a lower-right row of three 16:9 stills. It preserves those three positions when
   an image fails and fits the strip to the width beside the main thumbnail.
 
+## Your lists
+- Sidebar group "Your lists" between Insights and Library: Playlists, Subscriptions, Comments,
+  Clips and more. List pages show only the filters that apply (accounts; period where items are
+  dated or watches are counted).
+- Playlists and Subscriptions are library tables. "Watched" pairs the count with a 56 x 6 px
+  share bar (series slot 1 on the hairline track). Visibility and "Subscribed" are 16 px mini badges.
+- Videos never watched and not yet downloaded read "Title not downloaded yet" in muted text, with
+  the video ID as the second line.
+- Comments are a message list, not a table: 112 px thumbnail, then author, date and Reply badge,
+  the text (wrapping, at most 80ch, mentions, links and video times as links), and "On <video>"
+  below. Rows are separated by hairlines inside one card; a per-year stacked chart sits above.
+- The video page adds an "On your lists" card (playlists, upload, library song, clips, then the
+  comments as a compact message list) only when the video is on a list.
+
 ## Color roles
 | Role | Dark | Light |
 |---|---|---|

@@ -14,12 +14,17 @@ from pathlib import Path
 
 from ..library import Library, now
 from ..takeout.html import TakeoutFormatError
-from ..takeout.reader import TakeoutArchive, read_archive
+from ..takeout.lists import TakeoutLists
+from ..takeout.reader import TakeoutArchive, read_archive, read_lists
 from ..takeout.records import normalize
 from .events import rebuild_account
 
 PARSER_VERSION = 1
+LISTS_VERSION = 1
 OVERLAP_WARNING = 0.5
+LIST_WORDS = {"playlist": "playlist", "playlist_video": "playlist entry", "subscription": "subscription",
+              "comment": "comment", "live_chat": "live chat message", "clip": "clip", "music": "library song",
+              "upload": "upload"}
 
 
 class ImportError_(Exception):
@@ -47,7 +52,10 @@ def _sha256_file(path: Path) -> str:
 
 
 def fingerprint(archive: TakeoutArchive) -> str:
-    """Content fingerprint of the history files, independent of the container (zip or folder)."""
+    """Content fingerprint of the history files, independent of the container (zip or folder).
+    An archive without history is fingerprinted by its list files instead."""
+    if not archive.has_history:
+        return "lists:" + archive.lists.fingerprint()
     digest = hashlib.sha256()
     for f in sorted(archive.files, key=lambda f: f.kind):
         payload = json.dumps(f.records, sort_keys=True, ensure_ascii=False).encode("utf-8")
@@ -135,16 +143,21 @@ def inspect_archive(library: Library, source: Path, display_name: str | None = N
         raise ImportError_(f"{display_name or source.name}: {exc}") from exc
     info = {"name": archive.name, "suggested_label": archive.suggested_label,
             "channel_id": archive.channel_id, "channel_title": archive.channel_title,
-            "has_history": archive.has_history,
+            "has_history": archive.has_history, "has_lists": archive.has_lists,
+            "lists": archive.lists.counts(),
             "files": [{"kind": f.kind, "format": f.fmt, "records": len(f.records)}
                       for f in archive.files],
             "duplicate_of": None, "matched_account": None, "overlap": []}
-    if not archive.has_history:
+    if not archive.has_history and not archive.has_lists:
         return info
     reader = library.history.read()
     dup = reader.execute("SELECT id FROM imports WHERE fingerprint = ?",
                          (fingerprint(archive),)).fetchone()
     info["duplicate_of"] = dup["id"] if dup else None
+    if dup and archive.has_lists and not reader.execute(
+            "SELECT 1 FROM list_reads WHERE fingerprint = ? LIMIT 1", (archive.lists.fingerprint(),)).fetchone():
+        info["duplicate_of"] = None                 # known history, new lists: importing adds them
+        info["lists_only"] = True
     if archive.channel_id:
         row = reader.execute("SELECT id, label FROM accounts WHERE channel_id = ?",
                              (archive.channel_id,)).fetchone()
@@ -169,7 +182,7 @@ def import_archive(library: Library, source: Path, *, label: str | None = None,
         archive = read_archive(source, settings["extra_tz_offsets"], display_name)
     except TakeoutFormatError as exc:
         raise ImportError_(f"{display_name or source.name}: {exc}") from exc
-    if not archive.has_history:
+    if not archive.has_history and not archive.has_lists:
         return ImportResult("no_history", f"{archive.name}: no watch or search history found")
 
     observations = []
@@ -184,35 +197,132 @@ def import_archive(library: Library, source: Path, *, label: str | None = None,
     fp = fingerprint(archive)
 
     reader = library.history.read()
-    existing = reader.execute("SELECT i.id, a.label FROM imports i JOIN accounts a ON a.id = i.account_id "
-                              "WHERE fingerprint = ?", (fp,)).fetchone()
+    existing = reader.execute("SELECT i.id, i.account_id, a.label FROM imports i JOIN accounts a "
+                              "ON a.id = i.account_id WHERE fingerprint = ?", (fp,)).fetchone()
     if existing:
-        return ImportResult("duplicate",
-                            f"{archive.name}: already imported (import {existing['id']}, account "
-                            f"'{existing['label']}'); nothing changed", import_id=existing["id"])
+        already = (f"{archive.name}: already imported (import {existing['id']}, account "
+                   f"'{existing['label']}')")
+        lists_fp = archive.lists.fingerprint()
+        known_lists = reader.execute("SELECT 1 FROM list_reads WHERE fingerprint = ? LIMIT 1",
+                                     (lists_fp,)).fetchone()
+        if not archive.has_lists or known_lists:
+            return ImportResult("duplicate", f"{already}; nothing changed", import_id=existing["id"])
+        if not _has_current_read(reader, existing["id"]):
+            # Imported before lists were read: add them to that import.
+            with library.history.write() as conn:
+                _write_lists(conn, existing["id"], archive.lists)
+            return ImportResult("updated", f"{already}; added {describe_lists(archive.lists.counts())}",
+                                import_id=existing["id"], account_id=existing["account_id"],
+                                account_label=existing["label"])
+        # Same history but different lists (a newer export while history was paused): the lists
+        # become an import of their own for the same account.
+        observations, files_meta = [], []
+        fp = "lists:" + lists_fp
+        account_id = existing["account_id"] if account_id is None else account_id
     overlap = None
-    if account_id is None and not archive.channel_id:
+    if account_id is None and not archive.channel_id and observations:
         overlap = _account_overlap(reader, [o for _, _, o, _ in observations])
 
     sha, source_file = _store_source(library, source)
-    export_time = archive.export_time or max(o.time_s for _, _, o, _ in observations)
+    item_times = [i.time_s for i in archive.lists.items if i.time_s]
+    export_time = (archive.export_time or max((o.time_s for _, _, o, _ in observations), default=0)
+                   or max(item_times, default=0) or now())
     counts = Counter(f"{o.kind}{'_ad' if o.is_ad else ''}" for _, _, o, _ in observations)
     with library.history.write() as conn:
         acc_id, acc_label = _resolve_account(conn, archive, label, account_id)
-        summary = {"files": files_meta, "counts": dict(counts), "channel_title": archive.channel_title}
+        summary = {"files": files_meta, "counts": dict(counts), "channel_title": archive.channel_title,
+                   "lists": archive.lists.counts()}
         cur = conn.execute(
             """INSERT INTO imports(account_id, fingerprint, source_name, source_sha256, source_file,
                    export_time, imported_at, channel_id, summary) VALUES(?,?,?,?,?,?,?,?,?)""",
             (acc_id, fp, archive.name, sha, source_file, export_time, now(), archive.channel_id,
              json.dumps(summary)))
         import_id = cur.lastrowid
-        run_id = _write_run(conn, import_id, files_meta, observations)
-        conn.execute("UPDATE imports SET active_run_id = ? WHERE id = ?", (run_id, import_id))
-        rebuild = rebuild_account(conn, acc_id, library.timezone_name(),
-                                  settings["near_auto_seconds"], settings["near_review_seconds"])
-    message = f"{archive.name}: imported {len(observations):,} records into '{acc_label}'"
+        _write_lists(conn, import_id, archive.lists)
+        rebuild = None
+        if observations:
+            run_id = _write_run(conn, import_id, files_meta, observations)
+            conn.execute("UPDATE imports SET active_run_id = ? WHERE id = ?", (run_id, import_id))
+            rebuild = rebuild_account(conn, acc_id, library.timezone_name(),
+                                      settings["near_auto_seconds"], settings["near_review_seconds"])
+    parts = [f"{len(observations):,} records"] if observations else []
+    if archive.has_lists:
+        parts.append(describe_lists(archive.lists.counts()))
+    message = f"{archive.name}: imported {' and '.join(parts)} into '{acc_label}'"
     return ImportResult("imported", message, import_id, acc_id, acc_label, dict(counts), rebuild,
                         overlap)
+
+
+def describe_lists(counts: dict[str, int]) -> str:
+    def word(kind: str, n: int) -> str:
+        w = LIST_WORDS[kind]
+        return w if n == 1 else (w[:-1] + "ies" if w.endswith("y") else w + "s")
+
+    parts = [f"{n:,} {word(k, n)}" for k, n in counts.items() if k in LIST_WORDS and n]
+    return ", ".join(parts) if parts else "no other lists"
+
+
+def _has_current_read(conn, import_id: int) -> bool:
+    return conn.execute("SELECT 1 FROM list_reads WHERE import_id = ? AND version >= ?",
+                        (import_id, LISTS_VERSION)).fetchone() is not None
+
+
+def _write_lists(conn, import_id: int, lists: TakeoutLists, error: str | None = None) -> int:
+    files = [{"path": f.path, "family": f.family, "rows": f.rows, "sha256": f.sha256} for f in lists.files]
+    cur = conn.execute(
+        """INSERT INTO list_reads(import_id, version, created_at, fingerprint, families, files, counts)
+           VALUES(?,?,?,?,?,?,?)""",
+        (import_id, LISTS_VERSION, now(), lists.fingerprint(), lists.families(),
+         json.dumps({"files": files, "warnings": lists.warnings + ([error] if error else [])}),
+         json.dumps(lists.counts())))
+    read_id = cur.lastrowid
+    conn.executemany(
+        """INSERT INTO list_items(read_id, kind, item_id, parent_id, position, time_s, video_id, channel_id,
+               title, text, data) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+        [(read_id, i.kind, i.item_id, i.parent_id, i.position, i.time_s, i.video_id, i.channel_id, i.title,
+          i.text, json.dumps(i.data, ensure_ascii=False, separators=(",", ":"))) for i in lists.items])
+    return read_id
+
+
+def pending_list_reads(library: Library) -> list[dict]:
+    """Imports whose stored original has not been read for lists at the current version."""
+    return [dict(r) for r in library.history.read().execute(
+        """SELECT i.id, i.source_name, i.source_file FROM imports i WHERE NOT EXISTS
+           (SELECT 1 FROM list_reads r WHERE r.import_id = i.id AND r.version >= ?) ORDER BY i.id""",
+        (LISTS_VERSION,))]
+
+
+def read_pending_lists(library: Library, progress=None, cancelled=lambda: False) -> dict:
+    """Read the lists of every import not yet read, from sources/. History is not touched."""
+    pending = pending_list_reads(library)
+    if progress is not None:
+        progress.phase("lists", "Stored archives", len(pending))
+    totals: Counter = Counter()
+    failed: list[str] = []
+    read = 0
+    for imp in pending:
+        if cancelled():
+            break
+        if progress is not None:
+            progress.advance(0, current=imp["source_name"])
+        error = None
+        try:
+            lists = read_lists(library.sources_dir / imp["source_file"])
+        except (OSError, zipfile.BadZipFile, TakeoutFormatError) as exc:
+            # Recorded as an empty read so the job does not retry it forever; re-reading the import
+            # (Imports page) tries again.
+            lists, error = TakeoutLists(), f"{imp['source_file']}: {exc}"
+            failed.append(f"{imp['source_name']}: {exc}")
+        with library.history.write() as conn:
+            _write_lists(conn, imp["id"], lists, error)
+        totals.update(lists.counts())
+        read += 1
+        if progress is not None:
+            progress.advance(1)
+    message = f"Read {read:,} stored archive{'' if read == 1 else 's'}: {describe_lists(dict(totals))}"
+    if failed:
+        message += f"; could not read {'; '.join(failed)}"
+    return {"imports": read, "counts": dict(totals), "failed": failed, "message": message}
 
 
 def _write_run(conn, import_id: int, files_meta: list, observations: list) -> int:
@@ -250,6 +360,9 @@ def reparse_import(library: Library, import_id: int) -> dict:
             observations.append((f.kind, number, normalize(record), record))
         files_meta.append({"kind": f.kind, "format": f.fmt, "path": f.path, "records": len(f.records)})
     with library.history.write() as conn:
+        _write_lists(conn, import_id, archive.lists)
+        if not observations:
+            return {"events": 0, "auto_merged": 0}
         run_id = _write_run(conn, import_id, files_meta, observations)
         conn.execute("UPDATE imports SET active_run_id = ? WHERE id = ?", (run_id, import_id))
         return rebuild_account(conn, imp["account_id"], library.timezone_name(),

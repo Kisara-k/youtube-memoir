@@ -6,6 +6,7 @@ import type { ChannelDetail as Detail, ChannelRow } from '../api/types'
 import { ActivityChart } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
+import { AccountMarks } from '../components/lists'
 import { Availability, Avatar, Changed, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
 import { blobUrl, fmtAgo, fmtDate, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
@@ -28,6 +29,7 @@ export function Channels() {
         <span className="text"><span className="t">{c.name ?? c.channel_id}</span><span className="c">{c.handle ?? c.channel_id}</span></span>
         <Availability value={c.availability} />
         {c.name_changed && <Changed label="Renamed" />}
+        {c.subscribed && <span className="badge mini" data-tooltip="You subscribe to this channel on at least one account">Subscribed</span>}
       </Link>
     ) },
     { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (c) => <b>{fmtNumber(c.watches)}</b> },
@@ -67,7 +69,7 @@ export function ChannelDetail() {
   if (!data.data) return <div className="page"><PageHead title="Channel" /><div className="card"><LoadingRows rows={6} /></div></div>
   const d = data.data
   const cur = (d.catalog.current ?? {}) as { title?: string; handle?: string; subscriber_count?: number; video_count?: number; avatar_url?: string; banner_url?: string; availability?: string }
-  const name = cur.title || d.summary?.name || channelId
+  const name = cur.title || d.summary?.name || d.subscription_name || channelId
   const apiNames = (d.catalog.versions.name ?? []).map((v) => ({ name: String((v.payload as { title?: string }).title ?? ''), first: v.first_seen, last: v.last_confirmed, source: 'YouTube details' }))
   const names = [...d.takeout_names.map((n) => ({ name: n.name, first: n.first_seen, last: n.last_seen, source: 'Takeout export' })), ...apiNames].sort((a, b) => a.first - b.first)
   const avatar = d.archived.avatar ? blobUrl(d.archived.avatar) : cur.avatar_url
@@ -90,6 +92,7 @@ export function ChannelDetail() {
               {d.pinned && <span className="badge accent">Pinned</span>}
             </div>
             <dl className="facts">
+              {d.subscribed_by.length > 0 && <div><dt>Subscribed on</dt><dd><AccountMarks ids={d.subscribed_by} names /></dd></div>}
               <div><dt>Watches</dt><dd className="num">{fmtNumber(d.summary?.watches ?? 0)}</dd></div>
               <div><dt>Videos watched</dt><dd className="num">{fmtNumber(d.summary?.videos ?? 0)}</dd></div>
               <div><dt>First watched</dt><dd>{fmtDate(d.summary?.first_s)}</dd></div>

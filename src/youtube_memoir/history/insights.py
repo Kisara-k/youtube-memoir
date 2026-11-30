@@ -374,6 +374,23 @@ def video_detail(conn: sqlite3.Connection, video_id: str, f: Filters) -> dict | 
             "takeout_titles": takeout_titles, "pinned": pinned}
 
 
+def _pinned(conn: sqlite3.Connection, entity_type: str, entity_id: str) -> bool:
+    return conn.execute("SELECT 1 FROM pins WHERE entity_type = ? AND entity_id = ?",
+                        (entity_type, entity_id)).fetchone() is not None
+
+
+def unwatched_video_detail(conn: sqlite3.Connection, video_id: str) -> dict:
+    """A video known only from playlists, comments or other lists: the same shape, without watches."""
+    return {"video_id": video_id, "summary": None, "watches": [], "takeout_titles": [],
+            "pinned": _pinned(conn, "video", video_id)}
+
+
+def unwatched_channel_detail(conn: sqlite3.Connection, channel_id: str) -> dict:
+    """A subscribed channel never watched."""
+    return {"channel_id": channel_id, "summary": None, "videos": [], "timeline": [], "takeout_names": [],
+            "pinned": _pinned(conn, "channel", channel_id)}
+
+
 def channel_detail(conn: sqlite3.Connection, channel_id: str, f: Filters) -> dict | None:
     where, params = f.where("watch")
     exists = conn.execute("SELECT 1 FROM events WHERE channel_id = ? LIMIT 1", (channel_id,)).fetchone()

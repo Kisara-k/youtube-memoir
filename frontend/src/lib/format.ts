@@ -36,6 +36,11 @@ export function fmtDuration(s: number | null | undefined): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`
 }
 
+/** A clip's start as a timestamp (h:mm:ss or m:ss). */
+export function clipStart(seconds: number | null | undefined): string {
+  return seconds == null ? 'start unknown' : fmtDuration(Math.round(seconds))
+}
+
 /** A span of time in words for estimates and elapsed time: "45 s", "12 min", "2 h 5 min". */
 export function fmtSpan(s: number): string {
   s = Math.max(0, Math.round(s))

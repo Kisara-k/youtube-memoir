@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # Specification: youtube-memoir
@@ -46,6 +46,12 @@ periodically or on demand, and archives thumbnails and channel images for a chos
 titles and images show the latest version with the earlier ones still viewable. Independent check:
 fixture-based tests of the refresh and archive flows; a live run with a key.
 
+### S5 (P2): Revisit playlists, subscriptions and comments
+The user's archives also hold playlists, subscriptions, comments, live chats, clips and music library
+songs. The user browses each playlist with its videos' titles (downloaded for videos never watched),
+sees which subscribed channels they actually watch, and reads back their comments with the videos they
+were written on. Independent check: counts per page match the CSV rows of the archives.
+
 ## Functional requirements
 | Id | Priority | Requirement | Scenario |
 |---|---|---|---|
@@ -72,6 +78,12 @@ fixture-based tests of the refresh and archive flows; a live run with a key.
 | R21 | P1 | Account filter chips must act as toggles over a selection that starts with every account selected; "All" shows active only when every account is selected, selects every account when it is not, and deselects every account when it is. | S1, S2 |
 | R22 | P2 | The user must be able to reorder and recolor accounts in the Overview Accounts section and in Settings, including accounts the filters hide, and set the theme mode, accent color and surface tone. Colors accept a preset or a custom color, which can be saved as a reusable swatch. | S1 |
 | R31 | P1 | Two events from the same ZIP must remain independent for near-duplicate review, including when byte-identical copies have distinct import records. | S1 |
+| R32 | P2 | Besides history, an import must read the archive's playlists (with their videos, Watch later included), subscriptions, comments, live chat messages, clips, music library songs, and the account's own channels and uploaded videos. Archives already imported must be readable again from the stored originals to add this data without changing any history figure. An archive with only such data imports it without events. Each account's playlists, subscriptions, library songs, channels and uploads are shown as of its newest export that has them; comments, live chats and clips are the union of all its exports. | S5 |
+| R33 | P2 | A Playlists page must list every playlist per account with visibility, video count, created and updated dates and how many of its videos were watched; a playlist page lists its videos in playlist order with title, channel, date added, watch count and availability, and offers a details and images download for exactly those videos. | S5 |
+| R34 | P2 | A Subscriptions page must list subscribed channels per account with watches, videos watched and last watch from the history, sortable, including channels subscribed but never watched. | S5 |
+| R35 | P2 | A Comments page must list the user's comments and live chat messages newest first with their text (mentions, links and timestamps readable), the video, the account and whether it is a reply, filtered by account, period and text, with a count per year. Clips, music library songs and uploaded videos are listed on their own tabs of a Saved page. | S5 |
+| R36 | P2 | A video page must open for any video known from history or these lists and show the playlists that hold it, the user's comments on it and clips of it; a channel page must open for a subscribed channel and show which accounts subscribe to it. | S5 |
+| R37 | P2 | Download selections must cover videos from playlists, comments, live chats, clips, the music library and uploads, and subscribed channels: "everything" includes them, and rules gain "in playlists" (all or chosen), "from other Takeout lists" (comments, live chats, clips, music library, uploads) and, for channels, "subscribed". | S4, S5 |
 
 Retired: R23 (now N7); R24 to R30 (merged into R7, R12, R22 and DESIGN.md).
 
@@ -92,7 +104,9 @@ Retired: R23 (now N7); R24 to R30 (merged into R7, R12, R22 and DESIGN.md).
 - YouTube Data API quota: 10,000 units per day by default; every list call costs 1 unit.
 
 ## Out of scope
-- Subscriptions, playlists, comments, live chats and other Takeout data.
+- Channel settings files (page, moderation, feature data, URL configs, images list) and video
+  recording locations; Takeout data outside "YouTube and YouTube Music".
+- Changing anything on YouTube (playlists, subscriptions, comments are read only).
 - Vertical (Shorts) thumbnails, video or audio downloads.
 - Hosting, multiple users, sign-in, access from other devices.
 - Recovering details of already deleted videos from third-party archives.
@@ -127,6 +141,10 @@ Retired: R23 (now N7); R24 to R30 (merged into R7, R12, R22 and DESIGN.md).
 - [x] AC32 (R22): Reordering accounts by pointer or keyboard saves the order; a failed save restores it. Check: browser check.
 - [x] AC33 (R22): A saved custom swatch survives reload in every picker. Check: browser check.
 - [x] AC34 (R7): Scrolling to the end of a result view appends rows. Check: browser check.
+- [x] AC35 (R32): Given a synthetic archive with playlists (one titled with a case-only twin, stored as `-videos(1).csv`), subscriptions, comments in several files, live chats, clips, music songs, channel and upload metadata, when imported, then each kind is stored with the expected rows and every playlist gets its own videos; importing an archive that holds only these lists creates no events; re-reading an already imported archive adds them and leaves history totals unchanged; a newer export of the same account replaces its playlists and subscriptions while comments from both exports are kept once each. Check: `uv run pytest tests/test_extras.py`.
+- [x] AC36 (R33, R34, R35, R36): Given that library, the playlists, playlist, subscriptions, comments and saved endpoints return the expected rows, counts and watched figures under account and period filters; a video known only from a playlist opens its page with the playlist listed. Check: `uv run pytest tests/test_extras.py`.
+- [x] AC37 (R37): Given rules "in playlist P", "from comments" and "subscribed", when previewed, then they match exactly those videos and channels, and "everything" includes playlist-only videos. Check: `uv run pytest tests/test_rules.py`.
+- [ ] AC38 (R33-R36, N6, N7): The Playlists, playlist, Subscriptions, Comments and Saved pages render with real data in light and dark themes at 1280 and 1024 px, link to video and channel pages, and a playlist download starts from its page. Check: browser check on the full library.
 
 Retired: AC24 to AC28 and AC30 (merged into AC11, AC23, AC32 to AC34 and DESIGN.md); the duplicate AC22 and AC23 are now AC32 and AC33.
 

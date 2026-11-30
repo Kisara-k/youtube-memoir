@@ -465,6 +465,31 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .rule-line .grow { flex: 1; }
 .pill-not { font-size: 11px; font-weight: 700; color: var(--warn); text-transform: uppercase; }
 
+/* Your lists: playlists, comments ----------------------------------------------------------- */
+.share { display: inline-flex; align-items: center; gap: var(--sp2); }
+.share .num { min-width: 3ch; text-align: right; }
+.share-bar { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: var(--hairline); overflow: hidden; }
+.share-bar span { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
+.message-list { display: flex; flex-direction: column; padding: 0 var(--sp4) var(--sp2); }
+.message-list.compact { padding: 0; margin-top: var(--sp4); }
+.message-list h3, .list-facts h3 { margin: 0 0 var(--sp2); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--text-3); }
+.message { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--sp3); padding: var(--sp3) 0; border-top: 1px solid var(--hairline); }
+.message-list > .message:first-of-type { border-top: 0; }
+.message-list.compact .message { grid-template-columns: minmax(0, 1fr); }
+.message-video { display: block; width: 112px; }
+.message-body { min-width: 0; display: flex; flex-direction: column; gap: var(--sp1); }
+.message-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp2); font-size: 12px; color: var(--text-2); }
+.message-text { margin: 0; max-width: 80ch; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.message-text .mention { font-weight: 500; }
+.message-text .hashtag { color: var(--accent-text); }
+.message-on { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--sp1); font-size: 12px; color: var(--text-2); min-width: 0; }
+.message-on a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60ch; }
+.list-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp4); }
+.list-facts p { margin: 0; font-size: 13px; display: flex; align-items: center; gap: var(--sp2); }
+ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp1); font-size: 13px; }
+ul.plain li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--sp2); }
+ul.plain li .dot { align-self: center; }
+
 /* Dialog ----------------------------------------------------------------------------------- */
 .dialog-backdrop { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .dialog { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: var(--sp5); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }

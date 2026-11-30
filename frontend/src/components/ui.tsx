@@ -18,7 +18,7 @@ export function Thumb({ videoId, archived, slot = 'main', size = 'mqdefault', cl
 }) {
   const [failedSources, setFailedSources] = useState<string[]>([])
   const local = archived?.[slot]
-  const remote = ytThumb(videoId, slot === 'main' ? size : FRAME_VARIANT[slot])
+  const remote = videoId ? ytThumb(videoId, slot === 'main' ? size : FRAME_VARIANT[slot]) : undefined
   const localSrc = local ? blobUrl(local) : undefined
   const src = [localSrc, remote].find((url) => url && !failedSources.includes(url))
   return (

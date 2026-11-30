@@ -77,6 +77,29 @@ history file. The export date is taken from the archive name (`takeout-YYYYMMDDT
 the latest record time. Without a channel file, the account is suggested from event overlap with
 existing accounts, and a high overlap is reported before a new account is created.
 
+**Takeout lists (R32).** `takeout/lists.py` parses the archive's other CSVs into `ListItem`s (pure;
+one kind per file family: `playlist`, `playlist_video`, `subscription`, `comment`, `live_chat`,
+`clip`, `music`, `channel`, `upload`). Playlist video files are named after the playlist title
+(`<title>-videos.csv`, `(n)` before `.csv` for case-only twins); they are matched to `playlists.csv`
+rows by exact title first, then case-insensitively in file order. Comment and chat text is
+Takeout's comma-joined JSON segments, stored as a JSON array; a playlist file with no matching row
+is kept as a playlist known by its file (`file:` ID). Rows go to `list_reads` (one per import and
+read, with `LISTS_VERSION`, a lists fingerprint and the file families present) and
+`list_items(read_id, kind, item_id, parent_id, position, time_s, video_id, channel_id, title, text,
+data)`. They never become observations or events, so rebuilds and history figures are untouched.
+Reads are written in the import transaction; imports with no read at the current version are read
+from `sources/` by the `lists` job (Imports page; an unreadable source is recorded as an empty read
+with its error). An import is a duplicate only when both its history and lists fingerprints are
+known: the same history with new lists becomes a list-only import of that account (no parse run,
+fingerprint `lists:<hash>`), and so does an archive with lists but no history (`channel.csv` alone
+does not count). The view `shown_list_items` is the one definition used by pages
+(`history/lists.py`), rules and downloads: per account, snapshot kinds come from the newest export
+(by `export_time`, all its parts) whose read had that file family, so an emptied list stays empty;
+comments, live chats and clips are the union of exports, newest row per ID. Rules and downloads take
+their video universe from watched videos plus the videos the shown lists name, and their channel
+universe adds subscriptions. Video and channel pages exist for any such ID. Known limit: a playlist
+video file in another part of a split export than `playlists.csv` is not matched.
+
 **Parse runs.** Observations belong to a parse run (`parser_version`). An import can be re-read from
 `sources/` under a newer parser; the new run becomes the import's active run and the earlier run's
 observations stay stored but are superseded. Events use active runs only.
@@ -236,6 +259,7 @@ Vite on port 5173 with `/api` proxied to the server on 8765. No packaging beyond
 | D6 | Details and images download only when started by hand, on saved filters, with live progress; no scheduler | accepted | 2026-11-26-manual-downloads |
 | D7 | API key in the project's git-ignored `.env`, read by the app; not the Windows Credential Manager | accepted | 2026-11-26-api-key-in-dotenv |
 | D8 | Downloads run several requests at once (details 8, images 12 by default), set per download | accepted | 2026-11-26-download-concurrency |
+| D9 | Other Takeout lists stored per import read in one generic `list_items` table, never as events; snapshot kinds shown from each account's newest export | accepted | 2026-12-01-takeout-lists |
 
 ## Risks and open questions
 - oEmbed cannot tell deleted from terminated videos (both 404); 403 means private.

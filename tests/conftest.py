@@ -14,8 +14,9 @@ from youtube_memoir.library import Library
 
 IST = timezone(timedelta(hours=5, minutes=30))
 BASE = int(datetime(2025, 3, 1, 12, 0, 0, tzinfo=UTC).timestamp())
-HIST = "Takeout/YouTube and YouTube Music/history"
-CHAN = "Takeout/YouTube and YouTube Music/channels/channel.csv"
+YT = "Takeout/YouTube and YouTube Music"
+HIST = f"{YT}/history"
+CHAN = f"{YT}/channels/channel.csv"
 
 
 @pytest.fixture(autouse=True)
@@ -96,9 +97,12 @@ def watch_json(video: str, ts: int, ms: int | None = 123, title: str | None = No
 
 def make_archive(directory: Path, name: str, watch: list[str] | list[dict] | None = None,
                  search: list[str] | list[dict] | None = None, channel: tuple | None = None,
-                 fmt: str = "html") -> Path:
+                 fmt: str = "html", extra: dict[str, str] | None = None) -> Path:
+    """``extra`` adds files by path below "Takeout/YouTube and YouTube Music/"."""
     path = directory / name
     with zipfile.ZipFile(path, "w") as zf:
+        for rel, text in (extra or {}).items():
+            zf.writestr(f"{YT}/{rel}", text)
         for kind, items in (("watch", watch), ("search", search)):
             if items is None:
                 continue

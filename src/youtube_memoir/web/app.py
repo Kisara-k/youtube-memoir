@@ -19,9 +19,9 @@ from .. import apikey, downloads, net, rules
 from ..backup import backup
 from ..catalog.refresh import channel_versions, check_key, quota_used, video_versions
 from ..catalog.youtube import YouTubeClient
-from ..history import insights
+from ..history import insights, lists
 from ..history.accounts import decide_pair, move_import, rename_account, set_timezone
-from ..history.importer import ImportError_, inspect_archive
+from ..history.importer import ImportError_, inspect_archive, pending_list_reads
 from ..jobs import JobBusy, Jobs
 from ..library import Library, now
 from ..media import images
@@ -73,7 +73,7 @@ class KeyBody(BaseModel):
 
 
 class JobBody(BaseModel):
-    kind: Literal["rebuild"]
+    kind: Literal["rebuild", "lists"]
     params: dict[str, Any] = {}
 
 
@@ -169,6 +169,7 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
                 "bounds": insights.date_bounds(conn),
                 "accounts": conn.execute("SELECT count(*) FROM accounts").fetchone()[0],
                 "pending_pairs": conn.execute("SELECT count(*) FROM near_pairs WHERE status = 'pending'").fetchone()[0],
+                "lists_pending": len(pending_list_reads(library)),
                 "media": images.stats(library)}
 
     @app.get("/api/settings")
@@ -323,9 +324,14 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
     @app.get("/api/videos/{video_id}")
     def get_video(video_id: str, accounts: str | None = F["accounts"], start: str | None = F["start"],
                   end: str | None = F["end"], platform: str = F["platform"], ads: bool = F["ads"]):
-        data = insights.video_detail(hconn(), video_id, _filters(accounts, start, end, platform, ads, None))
+        conn = hconn()
+        data = insights.video_detail(conn, video_id, _filters(accounts, start, end, platform, ads, None))
         if data is None:
-            raise HTTPException(404, "Video not found in your history")
+            if not lists.known_video(conn, video_id):
+                raise HTTPException(404, "Video not found in your history or lists")
+            data = insights.unwatched_video_detail(conn, video_id)
+        data["lists"] = lists.for_video(conn, video_id)
+        data["meta"] = lists.video_meta(conn, [video_id])[video_id]
         data["catalog"] = video_versions(library, video_id)
         data["images"] = images.image_history(library, "video", video_id)
         data["archived"] = images.current_images(library, "video", [video_id]).get(video_id, {})
@@ -336,16 +342,86 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
                      page_size: int = Query(50, ge=1, le=200), accounts: str | None = F["accounts"],
                      start: str | None = F["start"], end: str | None = F["end"],
                      platform: str = F["platform"], ads: bool = F["ads"], q: str | None = F["q"]):
-        data = insights.channels(hconn(), _filters(accounts, start, end, platform, ads, q), sort, desc, page, page_size)
+        conn = hconn()
+        data = insights.channels(conn, _filters(accounts, start, end, platform, ads, q), sort, desc, page, page_size)
         _avatars(data["rows"])
+        subscribed = lists.subscribed_channels(conn, [r["channel_id"] for r in data["rows"]])
+        for r in data["rows"]:
+            r["subscribed"] = r["channel_id"] in subscribed
+        return data
+
+    # Other Takeout lists ---------------------------------------------------------------------
+    def _list_filters(accounts: str | None, start: str | None, end: str | None, q: str | None):
+        return _filters(accounts, start, end, "all", False, q)
+
+    @app.get("/api/lists/summary")
+    def get_lists_summary(accounts: str | None = F["accounts"]):
+        return lists.lists_summary(hconn(), _list_filters(accounts, None, None, None))
+
+    @app.get("/api/playlists")
+    def get_playlists(sort: str = "updated", desc: bool = True, page: int = Query(1, ge=1),
+                      page_size: int = Query(200, ge=1, le=500), accounts: str | None = F["accounts"],
+                      q: str | None = F["q"]):
+        data = lists.playlists(hconn(), _list_filters(accounts, None, None, q), sort, desc, page, page_size)
+        cur = images.current_images(library, "video", [r["cover_video_id"] for r in data["rows"]
+                                                       if r["cover_video_id"]])
+        for r in data["rows"]:
+            r["archived"] = cur.get(r["cover_video_id"], {})
+        return data
+
+    @app.get("/api/playlists/{playlist_id}")
+    def get_playlist(playlist_id: str):
+        found = lists.playlist(hconn(), playlist_id)
+        if found is None:
+            raise HTTPException(404, "Playlist not found")
+        return {"playlist": found}
+
+    @app.get("/api/playlists/{playlist_id}/videos")
+    def get_playlist_videos(playlist_id: str, sort: str = "position", desc: bool = False,
+                            page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=500),
+                            q: str | None = F["q"]):
+        data = lists.playlist_videos(hconn(), playlist_id, sort, desc, page, page_size, (q or "").strip() or None)
+        _thumbs(data["rows"])
+        return data
+
+    @app.get("/api/subscriptions")
+    def get_subscriptions(sort: str = "watches", desc: bool = True, page: int = Query(1, ge=1),
+                          page_size: int = Query(100, ge=1, le=500), accounts: str | None = F["accounts"],
+                          start: str | None = F["start"], end: str | None = F["end"], q: str | None = F["q"],
+                          only: Literal["all", "watched", "unwatched"] = "all"):
+        data = lists.subscriptions(hconn(), _list_filters(accounts, start, end, q), sort, desc, page, page_size,
+                                   None if only == "all" else only)
+        _avatars(data["rows"])
+        return data
+
+    @app.get("/api/comments")
+    def get_comments(kind: Literal["comment", "live_chat"] = "comment", desc: bool = True,
+                     page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=500),
+                     accounts: str | None = F["accounts"], start: str | None = F["start"],
+                     end: str | None = F["end"], q: str | None = F["q"]):
+        return lists.messages(hconn(), _list_filters(accounts, start, end, q), kind, library.timezone_name(),
+                              page, page_size, desc)
+
+    @app.get("/api/saved")
+    def get_saved(kind: Literal["clip", "music", "upload"] = "clip", sort: str = "time", desc: bool = True,
+                  page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=500),
+                  accounts: str | None = F["accounts"], q: str | None = F["q"]):
+        data = lists.saved(hconn(), _list_filters(accounts, None, None, q), kind, sort, desc, page, page_size)
+        _thumbs(data["rows"])
         return data
 
     @app.get("/api/channels/{channel_id}")
     def get_channel(channel_id: str, accounts: str | None = F["accounts"], start: str | None = F["start"],
                     end: str | None = F["end"], platform: str = F["platform"], ads: bool = F["ads"]):
-        data = insights.channel_detail(hconn(), channel_id, _filters(accounts, start, end, platform, ads, None))
+        conn = hconn()
+        data = insights.channel_detail(conn, channel_id, _filters(accounts, start, end, platform, ads, None))
+        subscribed = lists.subscribed_by(conn, channel_id)
         if data is None:
-            raise HTTPException(404, "Channel not found in your history")
+            if not subscribed:
+                raise HTTPException(404, "Channel not found in your history or subscriptions")
+            data = insights.unwatched_channel_detail(conn, channel_id)
+        data["subscribed_by"] = subscribed
+        data["subscription_name"] = lists.subscription_name(conn, channel_id)
         _thumbs(data["videos"])
         data["catalog"] = channel_versions(library, channel_id)
         data["images"] = images.image_history(library, "channel", channel_id)

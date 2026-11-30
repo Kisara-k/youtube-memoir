@@ -29,4 +29,5 @@ Read this first, then open only the records you need.
 - 2026-11-27 | decision | [Insight views remember filters and sorting](records/2026-11-27-insight-navigation-and-feedback.md) - Sidebar navigation restores visited query state, timeline callouts flip by the active bar, and palette and account controls keep their state during edits [tags: ui, settings]
 - 2026-11-27 | finding | [Byte-identical ZIPs share one source for duplicate review](records/2026-11-27-same-zip-duplicate-review.md) - ZIP SHA-256 guards near-duplicate pairing even when parser settings give the same archive distinct import rows [tags: data, import]
 - 2026-11-29 | decision | [UI polish requirements merged into SPEC's lasting ones](records/2026-11-29-spec-consolidation.md) - R24 to R30 merged into R7, R12 and R22; duplicate ids resolved [tags: docs, spec]
+- 2026-12-01 | decision | [Other Takeout lists stored per import read, never as events](records/2026-12-01-takeout-lists.md) - Playlists, subscriptions, comments, chats, clips, library, uploads in one list_items table; one shown view for pages and downloads [tags: data, import, ui]
 <!-- history-index:end -->

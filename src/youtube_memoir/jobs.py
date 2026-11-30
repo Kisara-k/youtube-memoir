@@ -14,13 +14,13 @@ from typing import Any
 
 from . import downloads
 from .catalog.youtube import ApiError
-from .history.importer import ImportError_, import_archive, rebuild_all, reparse_import
+from .history.importer import ImportError_, import_archive, read_pending_lists, rebuild_all, reparse_import
 from .library import Library, now
 from .media.images import RetryLater
 from .progress import Progress
 
 log = logging.getLogger(__name__)
-KINDS = ("import", "details", "images", "rebuild", "reparse")
+KINDS = ("import", "details", "images", "rebuild", "reparse", "lists")
 FLUSH_SECONDS = 0.4
 
 
@@ -49,6 +49,8 @@ def summarize(kind: str, result: dict | None) -> str | None:
         return f"Re-read: {_n(result.get('events', 0), 'event')}, {result.get('auto_merged', 0):,} merged automatically"
     if kind == "rebuild":
         return f"Rebuilt {_n(len(result.get('accounts', {})), 'account')}"
+    if kind == "lists":
+        return result.get("message")
     return None
 
 
@@ -196,6 +198,8 @@ class Jobs:
                     **({"stopped": failed[0]["message"]} if failed and len(failed) == len(results) else {})}
         if kind == "rebuild":
             return {"accounts": rebuild_all(lib)}
+        if kind == "lists":
+            return read_pending_lists(lib, progress, cancelled)
         if kind == "reparse":
             return reparse_import(lib, int(params["import_id"]))
         if kind == "details":

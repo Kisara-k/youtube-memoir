@@ -1,7 +1,7 @@
 ﻿---
-updated: 2026-11-27
+updated: 2026-12-01
 branch: main
-history: [2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-continuous-library-pages, 2026-11-26-full-dataset-performance]
+history: [2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -12,8 +12,9 @@ previous conversation. Overwrite it at each handoff (git keeps earlier versions)
 go to `docs/history/`, not here.
 
 ## Goal
-Milestones M1 and M2 of [PLAN.md](PLAN.md) are done. Open: investigation I1 (do channel picture URLs
-change when the picture changes) and whatever the owner asks next.
+Milestone M3 (other Takeout lists: playlists, subscriptions, comments, live chats, clips, music
+library, uploads; pages and downloads) is built; only AC38's remaining browser checks are open.
+Also open: investigation I1 (do channel picture URLs change when the picture changes).
 
 ## Constraints
 - Requirements and criteria are in [SPEC.md](SPEC.md); design in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -23,7 +24,17 @@ change when the picture changes) and whatever the owner asks next.
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `pwsh -NoProfile -File scripts/verify.ps1` passes (ruff, 58 tests, frontend lint, type check, build).
+- [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 71 tests, frontend lint, type check, build), 2026-12-01.
+- [verified] M3 on a scratch copy of the full library: the lists job read 13 stored archives in
+  0.11 s; list queries 2 to 30 ms. Browser: Playlists, a playlist, Comments, Subscriptions (all and
+  never watched), Clips and more (clips, uploads), a list-only video page, a never-watched subscribed
+  channel and the new rule conditions rendered, light at about 800 px and dark at 1024 px. No layout
+  shift on Comments, no horizontal scroll, all API calls 200.
+- [unverified] AC38 at 1280 px in both themes, light at 1024 px, and starting a playlist download
+  from its page (not started, to leave quota and the owner's library alone).
+- [unverified] The owner's default library has not had its lists read: open Imports and press
+  Read lists (migration 4 runs when the server opens it). Saved download selections keep their
+  rules; add "Subscribed channels" to the details channel rule to fetch subscriptions.
 - [verified] Edge with synthetic data restored sidebar search and sort, expanded dates, applied the minimum watch count, and showed the account-colored tooltip beside the last bar.
 - [verified] Edge at 1024 and 1600 px measured the 8 px ranked scrollbar inset, with a 13 px row-to-edge clearance. A delayed account drop kept opacity at 1 and issued no settings read after success. Save errors roll back.
 - [verified] Edge exercised Save, Add color, and context-menu Delete by pointer and keyboard. The sidebar logo followed preset and custom accents.
@@ -44,6 +55,10 @@ change when the picture changes) and whatever the owner asks next.
 - [unverified] I1: picture URL behaviour when a channel changes its picture.
 
 ## Done since last handoff
+- M3: Takeout lists parsed (`takeout/lists.py`), stored per import read (migration 4,
+  `shown_list_items`), backfilled by the `lists` job, shown on Playlists, Subscriptions, Comments and
+  Clips and more pages, on video and channel pages, and selectable for downloads (`playlist`, `list`,
+  `subscribed`). History record 2026-12-01-takeout-lists.
 - Insight state survives view switching. Date fields complete partial dates by boundary and Videos has a minimum watch filter.
 - Duplicate review on rebuild matches sources by ZIP content hash even if the import records differ.
 - Music is read per video in every insight display (R20); account chips toggle over a full selection,
@@ -65,9 +80,10 @@ change when the picture changes) and whatever the owner asks next.
   The default library has one video's details and images from the validation run.
 
 ## Next steps
-1. Restart any running Memoir server and reload the tab. Use Settings > Rebuild history to recompute
-   existing duplicate-review results with the ZIP source rule.
-2. I1 when the owner asks (approach in PLAN.md).
+1. Restart any running Memoir server, open Imports and press Read lists.
+2. Finish AC38 (1280 px both themes, light 1024 px, one playlist download), then tick T17 and AC38
+   and close M3.
+3. I1 when the owner asks (approach in PLAN.md).
 
 ## Blockers and open questions
 - None.
@@ -77,7 +93,7 @@ change when the picture changes) and whatever the owner asks next.
 
 ## Run and verify
 Commands are listed under Commands in [../AGENTS.md](../AGENTS.md); they are not repeated here.
-Last verification run: `pwsh -NoProfile -File scripts/verify.ps1`, all checks passed on the work in this commit (2026-11-27).
+Last verification run: `powershell -NoProfile -File scripts/verify.ps1`, all checks passed on the work in this commit (2026-12-01).
 
 ## Gotchas
 - The server loads code at start: restart it after backend changes.
