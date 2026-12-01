@@ -1,8 +1,8 @@
 import type { SavedRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
-import { AccountMarks, Watches } from '../components/lists'
-import { Ph } from '../components/ui'
+import { AccountMarks } from '../components/lists'
+import { CountSplit, Ph } from '../components/ui'
 import { ListVideo } from '../components/VideoCell'
 import { clipStart, fmtDate, fmtDuration, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
@@ -24,10 +24,10 @@ export function Saved() {
   const [q] = useParam('q', '')
   const page = useStartingPage()
   const paging = usePagedRows<SavedRow>('/api/saved', filters, { kind: view.kind, sort, desc, q }, 100, page)
-  const video: TableColumn<SavedRow> = { id: 'video', label: 'Video', width: 34, sort: 'asc', cellClass: 'title-cell',
+  const video: TableColumn<SavedRow> = { id: 'video', label: 'Video', width: 31, sort: 'asc', cellClass: 'title-cell',
     cell: (r) => <ListVideo row={r} search={search} none="Video unknown" /> }
-  const watches: TableColumn<SavedRow> = { id: 'watches', label: 'Watches', width: 9, sort: 'desc', right: true, cellClass: 'num',
-    title: 'Your watches of the video', cell: (r) => r.video_id ? <Watches n={r.watches} /> : null }
+  const watches: TableColumn<SavedRow> = { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num',
+    title: 'Your watches of the video', cell: (r) => r.video_id ? <CountSplit n={r.watches} perAccount={r.per_account} /> : null }
   const accounts: TableColumn<SavedRow> = { id: 'accounts', label: 'Accounts', width: 12, sort: 'desc', cell: (r) => <AccountMarks ids={r.account_ids} names /> }
   const columns: Record<string, TableColumn<SavedRow>[]> = {
     clip: [

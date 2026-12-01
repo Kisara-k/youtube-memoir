@@ -91,6 +91,12 @@ def test_upload_import_and_insights(client, library, tmp_path):
     assert len(detail["watches"]) == 2 and detail["takeout_titles"][0]["title"] == "One"
     assert client.get("/api/searches").json()["rows"][0] == {
         **client.get("/api/searches").json()["rows"][0], "term": "cats", "count": 2}
+    # Every count carries its split by account, for the bars beside it.
+    account = str(client.get("/api/accounts").json()[0]["id"])
+    assert client.get("/api/searches").json()["rows"][0]["per_account"] == {account: 2}
+    assert client.get("/api/searches?sort=accounts").status_code == 200
+    channels = client.get("/api/channels?sort=accounts").json()["rows"]
+    assert all(sum(c["per_account"].values()) == c["watches"] for c in channels)
     heat = client.get("/api/heatmap").json()
     assert sum(c["count"] for c in heat) == 3
     acc = client.get("/api/accounts").json()

@@ -2,8 +2,8 @@ import type { MessagePage, MessageRow } from '../api/types'
 import { ActivityChart } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
-import { AccountMarks, RichText, Watches } from '../components/lists'
-import { Ph } from '../components/ui'
+import { AccountMarks, RichText } from '../components/lists'
+import { CountSplit, Ph } from '../components/ui'
 import { ListVideo } from '../components/VideoCell'
 import { fmtDate, fmtDateTime, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
@@ -38,7 +38,7 @@ export function Comments() {
     { id: 'video', label: 'Video', width: 30, sort: 'asc', cellClass: 'title-cell', cell: (m) => <ListVideo row={m} search={search} /> },
     { id: 'text', label: kind === 'comment' ? 'Comment' : 'Message', width: 35, sort: 'asc', cellClass: 'message-cell', cell: (m) => <MessageCell m={m} /> },
     { id: 'watches', label: 'Watches', width: 11, sort: 'desc', right: true, cellClass: 'num', title: 'Your watches of the video, in any period',
-      cell: (m) => m.video_id ? <Watches n={m.watches} /> : null },
+      cell: (m) => m.video_id ? <CountSplit n={m.watches} perAccount={m.per_account} /> : null },
     { id: 'account', label: 'Account', width: 12, sort: 'asc', cell: (m) => (
       <span data-tooltip={m.author_name ? `Written as ${m.author_name}` : undefined}><AccountMarks ids={[m.account_id]} names /></span>
     ) },

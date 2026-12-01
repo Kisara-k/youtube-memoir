@@ -1,12 +1,6 @@
 import type { Segment } from '../api/types'
-import { fmtNumber } from '../lib/format'
 import { useAccounts } from '../state/queries'
 import { AccountDot } from './ui'
-
-/** A watch count cell for list rows, where never watched is common. */
-export function Watches({ n }: { n: number }) {
-  return n ? <b>{fmtNumber(n)}</b> : <span className="muted">None</span>
-}
 
 /** Account dots with the names in a tooltip, in the user's account order. */
 export function AccountMarks({ ids, names = false }: { ids: number[]; names?: boolean }) {

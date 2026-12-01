@@ -184,6 +184,7 @@ def test_list_pages(library, tmp_path):
     assert detail["title"] == "Watch later"
     items = hl.playlist_videos(conn, "PLwl")["rows"]
     assert [(i["position"], i["video_id"], i["watches"]) for i in items] == [(1, vid(4), 0), (2, vid(1), 2)]
+    assert items[1]["per_account"] == {str(acc): 2} and items[0]["per_account"] == {}
     assert hl.playlists(conn, Filters(accounts=[acc + 1]))["total"] == 0
     subs = hl.subscriptions(conn, Filters())["rows"]
     assert {s["channel_id"] for s in subs} == {SUB_A, SUB_B} and all(s["watches"] == 0 for s in subs)

@@ -3,7 +3,7 @@ import type { SubscriptionRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
 import { AccountMarks } from '../components/lists'
-import { Availability, Avatar, Changed, Ph } from '../components/ui'
+import { Availability, Avatar, Changed, CountSplit, Ph } from '../components/ui'
 import { blobUrl, fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
@@ -28,7 +28,7 @@ export function Subscriptions() {
         {c.name_changed && <Changed label="Renamed" />}
       </Link>
     ) },
-    { id: 'watches', label: 'Watches', width: 13, sort: 'desc', right: true, cellClass: 'num', cell: (c) => c.watches ? <b>{fmtNumber(c.watches)}</b> : <span className="muted">None</span> },
+    { id: 'watches', label: 'Watches', width: 13, sort: 'desc', right: true, cellClass: 'num', cell: (c) => <CountSplit n={c.watches} perAccount={c.per_account} /> },
     { id: 'videos', label: 'Videos', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (c) => fmtNumber(c.videos) },
     { id: 'accounts', label: 'Subscribed on', width: 12, sort: 'desc', cell: (c) => <AccountMarks ids={c.account_ids} /> },
     { id: 'first', label: 'First watched', width: 12, sort: 'desc', cellClass: 'num', cell: (c) => fmtDate(c.first_s) },

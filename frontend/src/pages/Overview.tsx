@@ -8,7 +8,7 @@ import { AccountsCard } from '../components/AccountsCard'
 import { ActivityChart, Heatmap, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { ScrollMore } from '../components/ScrollMore'
-import { Avatar, Empty, ErrorBox, Ph, Skeleton, Thumb } from '../components/ui'
+import { AccountSplit, Avatar, Empty, ErrorBox, Ph, Skeleton, Thumb } from '../components/ui'
 import { blobUrl, fmtDay, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch } from '../state/filters'
 import { usePagedRows, useScrollBox, type Paging } from '../state/paging'
@@ -130,6 +130,7 @@ export function Overview() {
                 <span className="fill" style={{ width: `${(v.watches / tv[0].watches) * 100}%` }} />
                 <Thumb videoId={v.video_id} archived={v.archived} className="thumb-xs" />
                 <span className="label" title={v.title ?? v.video_id}>{v.title ?? v.video_id}</span>
+                <AccountSplit perAccount={v.per_account} />
                 <span className="value">{fmtNumber(v.watches)}</span>
               </Link>
             ))}
@@ -144,6 +145,7 @@ export function Overview() {
                 <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
                 <span className="label" title={c.name ?? c.channel_id}>{c.name ?? c.channel_id}</span>
                 <span className="muted num rank-meta">{plural(c.videos, 'video')}</span>
+                <AccountSplit perAccount={c.per_account} />
                 <span className="value">{fmtNumber(c.watches)}</span>
               </Link>
             ))}

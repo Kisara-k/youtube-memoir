@@ -106,7 +106,12 @@ def watch_counts(conn: sqlite3.Connection, ids: list[str], f: Filters | None = N
                                          max(time_s) AS last_s FROM events e
                                   WHERE {where} AND e.video_id IN ({','.join('?' * len(chunk))})
                                   GROUP BY video_id""", params + chunk):
-            out[r["video_id"]] = {"watches": r["n"], "first_s": r["first_s"], "last_s": r["last_s"]}
+            out[r["video_id"]] = {"watches": r["n"], "first_s": r["first_s"], "last_s": r["last_s"],
+                                  "per_account": {}}
+        for r in conn.execute(f"""SELECT video_id, account_id, sum(multiplicity) AS n FROM events e
+                                  WHERE {where} AND e.video_id IN ({','.join('?' * len(chunk))})
+                                  GROUP BY video_id, account_id""", params + chunk):
+            out[r["video_id"]]["per_account"][str(r["account_id"])] = r["n"]
     return out
 
 
@@ -125,6 +130,7 @@ def _decorate(conn: sqlite3.Connection, rows: list[dict], f: Filters | None = No
         c = counts.get(vid, {})
         r["watches"] = c.get("watches", 0)
         r["last_watch_s"] = c.get("last_s")
+        r["per_account"] = c.get("per_account", {})
 
 
 # Playlists ----------------------------------------------------------------------------------
@@ -242,7 +248,7 @@ def subscriptions(conn: sqlite3.Connection, f: Filters, sort: str = "watches", d
     for s in _items(conn, ("subscription",), f):
         row = by_channel.setdefault(s["item_id"], {"channel_id": s["item_id"], "takeout_name": s["title"],
                                                    "account_ids": [], "watches": 0, "videos": 0,
-                                                   "first_s": None, "last_s": None})
+                                                   "first_s": None, "last_s": None, "per_account": {}})
         row["account_ids"].append(s["account_id"])
     ids = list(by_channel)
     where, params = f.where("watch")
@@ -254,6 +260,10 @@ def subscriptions(conn: sqlite3.Connection, f: Filters, sort: str = "watches", d
                               params + chunk):
             by_channel[r["channel_id"]].update(watches=r["n"], videos=r["v"], first_s=r["first_s"],
                                                last_s=r["last_s"])
+        for r in conn.execute(f"""SELECT channel_id, account_id, sum(multiplicity) AS n FROM events e
+                                  WHERE {where} AND e.channel_id IN ({marks}) GROUP BY channel_id, account_id""",
+                              params + chunk):
+            by_channel[r["channel_id"]]["per_account"][str(r["account_id"])] = r["n"]
         for r in conn.execute(f"""SELECT channel_id, title, handle, avatar_url, availability, name_versions
                                   FROM cat.channel_current WHERE channel_id IN ({marks})""", chunk):
             by_channel[r["channel_id"]].update(name=r["title"], handle=r["handle"], avatar_url=r["avatar_url"],
@@ -336,7 +346,8 @@ def messages(conn: sqlite3.Connection, f: Filters, kind: str, tz_name: str, page
                      "video_id": i["video_id"], "video_title": i["video_title"],
                      "video_channel_id": i["video_channel_id"], "video_channel_name": i["video_channel_name"],
                      "availability": i["availability"], "title_changed": i["title_changed"],
-                     "duration_s": i["duration_s"], "watches": i["watches"], "last_watch_s": i["last_watch_s"]})
+                     "duration_s": i["duration_s"], "watches": i["watches"], "last_watch_s": i["last_watch_s"],
+                     "per_account": i["per_account"]})
     out = _page(rows, _MESSAGE_SORTS.get(sort, _MESSAGE_SORTS["time"]), desc, page, page_size)
     # Per year and account, in the timeline shape the charts use.
     out["timeline"] = [{"period": y, "account_id": a, "count": n} for (y, a), n in sorted(years.items())]

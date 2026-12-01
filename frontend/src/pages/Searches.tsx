@@ -5,7 +5,7 @@ import type { SearchRow, SeriesPoint } from '../api/types'
 import { ActivityChart, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
-import { AccountDot, Ph } from '../components/ui'
+import { AccountDot, AccountSplit, Ph } from '../components/ui'
 import { fmtDate, fmtDateTime, fmtNumber } from '../lib/format'
 import { useFilters, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
@@ -36,8 +36,8 @@ export function Searches() {
       <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(r.term)}`} title={r.term} target="_blank" rel="noreferrer noopener">{r.term}</a>
     ) },
     { id: 'count', label: 'Times', width: 9, sort: 'desc', right: true, cellClass: 'num', cell: (r) => <b>{fmtNumber(r.count)}</b> },
-    { id: 'accounts', label: 'Accounts', width: 16, cell: (r) => (
-      <span className="account-marks" title={r.account_ids.map(labelFor).join(', ')}>{r.account_ids.map((id) => <AccountDot key={id} id={id} />)}</span>
+    { id: 'accounts', label: 'Accounts', width: 16, sort: 'desc', title: 'Accounts that searched it', cell: (r) => (
+      <span className="row" style={{ flexWrap: 'nowrap' }}><AccountSplit perAccount={r.per_account} /><span className="num muted">{r.accounts}</span></span>
     ) },
     { id: 'first', label: 'First searched', width: 16, sort: 'desc', cellClass: 'num', cell: (r) => fmtDate(r.first_s) },
     { id: 'last', label: 'Last searched', width: 15, sort: 'desc', cellClass: 'num', cell: (r) => fmtDate(r.last_s) },

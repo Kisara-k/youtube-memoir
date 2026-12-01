@@ -45,6 +45,13 @@ dark and light themes. Tokens live in
 - The video hero has a lower-right row of three 16:9 stills. It preserves those three positions when
   an image fails and fits the strip to the width beside the main thumbnail.
 
+## Account splits
+- Every watch or search count shows its split by account: a 52 x 6 px stacked bar in account
+  colors, one segment per account, sized by share, with names and counts in its label. Where a table
+  has an Accounts column (Videos, Channels, Searches) the bar sits there beside the number of
+  accounts; elsewhere it sits to the left of the count in the Watches column, which still sorts by
+  watches. Ranked lists and detail facts show it beside the count too.
+
 ## Your lists
 - Sidebar group "Your lists" between Insights and Library: Playlists, Subscriptions, Comments,
   Clips and more. List pages show only the filters that apply (accounts; period where items are

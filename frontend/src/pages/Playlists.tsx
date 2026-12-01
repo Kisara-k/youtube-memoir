@@ -6,9 +6,9 @@ import { api, qs } from '../api/client'
 import type { Page, PlaylistEntry, PlaylistInfo, PlaylistRow, RuleNode, UnionRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
-import { AccountMarks, Watches } from '../components/lists'
+import { AccountMarks } from '../components/lists'
 import { ListVideo } from '../components/VideoCell'
-import { AccountDot, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
+import { AccountDot, CountSplit, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
 import { fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
@@ -231,9 +231,9 @@ function PlaylistVideos({ view, setView, chosen, setChosen }: ViewProps) {
   const count = chosen === null ? all.data?.total : chosen.length
   const columns: TableColumn<UnionRow>[] = [
     { id: 'title', label: 'Video', width: 38, sort: 'asc', cellClass: 'title-cell', cell: (v) => <ListVideo row={v} search={search} /> },
-    { id: 'playlists', label: 'Playlists', width: 26, sort: 'desc', title: 'The chosen playlists that hold the video, the one it was added to first leading',
+    { id: 'playlists', label: 'Playlists', width: 23, sort: 'desc', title: 'The chosen playlists that hold the video, the one it was added to first leading',
       cell: (v) => <PlaylistTags playlists={v.playlists} search={search} /> },
-    { id: 'watches', label: 'Watches', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (v) => <Watches n={v.watches} /> },
+    { id: 'watches', label: 'Watches', width: 13, sort: 'desc', right: true, cellClass: 'num', cell: (v) => <CountSplit n={v.watches} perAccount={v.per_account} /> },
     { id: 'added', label: 'First added', width: 13, sort: 'desc', cellClass: 'num', title: 'The earliest date it was added to any of these playlists',
       cell: (v) => fmtDate(v.first_added_s) },
     { id: 'last', label: 'Last watched', width: 13, sort: 'desc', cellClass: 'num', cell: (v) => fmtDate(v.last_watch_s) },
@@ -284,7 +284,7 @@ export function PlaylistDetail() {
   const columns: TableColumn<PlaylistEntry>[] = [
     { id: 'position', label: '#', width: 6, sort: 'asc', right: true, cellClass: 'num', cell: (v) => v.position },
     { id: 'title', label: 'Video', width: 50, sort: 'asc', cellClass: 'title-cell', cell: (v) => <ListVideo row={v} search={search} /> },
-    { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (v) => <Watches n={v.watches} /> },
+    { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (v) => <CountSplit n={v.watches} perAccount={v.per_account} /> },
     { id: 'added', label: 'Added', width: 15, sort: 'desc', cellClass: 'num', cell: (v) => fmtDate(v.time_s) },
     { id: 'last', label: 'Last watched', width: 17, sort: 'desc', cellClass: 'num', cell: (v) => fmtDate(v.last_watch_s) },
   ]

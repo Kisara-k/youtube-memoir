@@ -5,7 +5,7 @@ import { api, qs } from '../api/client'
 import type { ImageVersion, RuleNode, VideoDetail as Detail, VideoLists } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { RichText } from '../components/lists'
-import { AccountDot, Availability, Changed, Empty, ErrorBox, LoadingRows, Thumb } from '../components/ui'
+import { AccountDot, Availability, Changed, CountSplit, Empty, ErrorBox, LoadingRows, Thumb } from '../components/ui'
 import { keepSameItem, useAccounts } from '../state/queries'
 import { blobUrl, clipStart, fmtAgo, fmtBytes, fmtDate, fmtDateTime, fmtDuration, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch } from '../state/filters'
@@ -180,7 +180,7 @@ export function VideoDetail() {
               {d.pinned && <span className="badge accent">Pinned</span>}
             </div>
             <dl className="facts">
-              <div><dt>Watches</dt><dd className="num">{fmtNumber(s?.watches ?? 0)}</dd></div>
+              <div><dt>Watches</dt><dd className="num"><CountSplit n={s?.watches ?? 0} perAccount={Object.fromEntries(perAccount)} none="0" /></dd></div>
               <div><dt>First watched</dt><dd>{fmtDate(s?.first_s)}</dd></div>
               <div><dt>Last watched</dt><dd>{fmtDate(s?.last_s)}</dd></div>
               <div><dt>Accounts</dt><dd>{[...perAccount.entries()].map(([id, n]) => `${labelFor(id)} (${n})`).join(', ') || (s ? 'None in this selection' : 'Never watched')}</dd></div>

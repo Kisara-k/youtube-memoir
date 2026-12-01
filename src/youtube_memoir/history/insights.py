@@ -277,7 +277,7 @@ def _decorate_videos(conn: sqlite3.Connection, rows: list[dict], where: str, par
         row["per_year"] = per_year.get(vid, {})
 
 
-_CHANNEL_SORTS = {"watches": "watches", "videos": "videos", "first": "first_s", "last": "last_s"}
+_CHANNEL_SORTS = {"watches": "watches", "videos": "videos", "accounts": "accounts", "first": "first_s", "last": "last_s"}
 
 
 def channels(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: bool = True,
@@ -299,7 +299,15 @@ def channels(conn: sqlite3.Connection, f: Filters, sort: str = "watches", desc: 
         FROM {src} WHERE {where}
         GROUP BY e.channel_id ORDER BY {order} {'DESC' if desc else 'ASC'}, e.channel_id
         LIMIT ? OFFSET ?""", params + [page_size, (max(page, 1) - 1) * page_size])
+    per_acc: dict[str, dict] = {}
+    if rows:
+        ids = [r["channel_id"] for r in rows]
+        for r in conn.execute(f"""SELECT e.channel_id, e.account_id, sum(e.multiplicity) AS n FROM {src}
+                                  WHERE {where} AND e.channel_id IN ({','.join('?' * len(ids))})
+                                  GROUP BY e.channel_id, e.account_id""", params + ids):
+            per_acc.setdefault(r["channel_id"], {})[str(r["account_id"])] = r["n"]
     for row in rows:
+        row["per_account"] = per_acc.get(row["channel_id"], {})
         cur = conn.execute("SELECT title, handle, avatar_url, availability, name_versions "
                            "FROM cat.channel_current WHERE channel_id = ?", (row["channel_id"],)).fetchone()
         latest = conn.execute("""SELECT channel_name FROM events WHERE channel_id = ? AND channel_name
@@ -319,7 +327,7 @@ def search_terms(conn: sqlite3.Connection, f: Filters, sort: str = "count", desc
     if f.q:
         where += " AND e.item_key LIKE ? ESCAPE '\\'"
         params = params + [_like(f.q)]
-    order = {"count": "count", "first": "first_s", "last": "last_s", "term": "term"}.get(sort, "count")
+    order = {"count": "count", "first": "first_s", "last": "last_s", "term": "term", "accounts": "accounts"}.get(sort, "count")
     total = conn.execute(f"SELECT count(*) FROM (SELECT 1 FROM events e WHERE {where} GROUP BY lower(item_key))",
                          params).fetchone()[0]
     rows = _rows(conn, f"""
@@ -329,8 +337,16 @@ def search_terms(conn: sqlite3.Connection, f: Filters, sort: str = "count", desc
         FROM events e WHERE {where}
         GROUP BY term ORDER BY {order} {'DESC' if desc else 'ASC'}, term
         LIMIT ? OFFSET ?""", params + [page_size, (max(page, 1) - 1) * page_size])
+    per_acc: dict[str, dict] = {}
+    if rows:
+        terms = [r["term"] for r in rows]
+        for r in conn.execute(f"""SELECT lower(e.item_key) AS term, e.account_id, sum(e.multiplicity) AS n
+                                  FROM events e WHERE {where} AND lower(e.item_key) IN ({','.join('?' * len(terms))})
+                                  GROUP BY term, e.account_id""", params + terms):
+            per_acc.setdefault(r["term"], {})[str(r["account_id"])] = r["n"]
     for row in rows:
         row["account_ids"] = [int(x) for x in (row["account_ids"] or "").split(",") if x]
+        row["per_account"] = per_acc.get(row["term"], {})
     return {"total": total, "page": page, "page_size": page_size, "rows": rows}
 
 

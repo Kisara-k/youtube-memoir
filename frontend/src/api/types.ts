@@ -61,6 +61,7 @@ export interface ChannelRow {
   name_changed: boolean
   archived?: Archived
   subscribed?: boolean
+  per_account: Record<string, number>
 }
 
 /** Video facts every list row carries (catalog title, else the newest Takeout title). */
@@ -74,6 +75,8 @@ export interface ListVideo {
   duration_s: number | null
   watches: number
   last_watch_s: number | null
+  /** Watches per account id. */
+  per_account: Record<string, number>
   archived?: Archived
 }
 
@@ -124,6 +127,7 @@ export interface SubscriptionRow {
   name_changed: boolean
   account_ids: number[]
   watches: number
+  per_account: Record<string, number>
   videos: number
   first_s: number | null
   last_s: number | null
@@ -190,6 +194,8 @@ export interface SearchRow {
   last_s: number
   accounts: number
   account_ids: number[]
+  /** Searches per account id. */
+  per_account: Record<string, number>
 }
 
 export interface Page<T> {

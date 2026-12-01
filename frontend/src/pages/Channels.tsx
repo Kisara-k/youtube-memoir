@@ -7,7 +7,7 @@ import { ActivityChart } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
 import { AccountMarks } from '../components/lists'
-import { Availability, Avatar, Changed, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
+import { AccountSplit, Availability, Avatar, Changed, CountSplit, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
 import { blobUrl, fmtAgo, fmtDate, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { ImageHistory } from './VideoDetail'
@@ -34,7 +34,9 @@ export function Channels() {
     ) },
     { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (c) => <b>{fmtNumber(c.watches)}</b> },
     { id: 'videos', label: 'Videos', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (c) => fmtNumber(c.videos) },
-    { id: 'accounts', label: 'Accounts', width: 11, right: true, cellClass: 'num', cell: (c) => c.accounts },
+    { id: 'accounts', label: 'Accounts', width: 12, sort: 'desc', title: 'Accounts that watched it', cell: (c) => (
+      <span className="row" style={{ flexWrap: 'nowrap' }}><AccountSplit perAccount={c.per_account} /><span className="num muted">{c.accounts}</span></span>
+    ) },
     { id: 'first', label: 'First watched', width: 16, sort: 'desc', cellClass: 'num', cell: (c) => fmtDate(c.first_s) },
     { id: 'last', label: 'Last watched', width: 15, sort: 'desc', cellClass: 'num', cell: (c) => fmtDate(c.last_s) },
   ]
@@ -93,7 +95,7 @@ export function ChannelDetail() {
             </div>
             <dl className="facts">
               {d.subscribed_by.length > 0 && <div><dt>Subscribed on</dt><dd><AccountMarks ids={d.subscribed_by} names /></dd></div>}
-              <div><dt>Watches</dt><dd className="num">{fmtNumber(d.summary?.watches ?? 0)}</dd></div>
+              <div><dt>Watches</dt><dd className="num"><CountSplit n={d.summary?.watches ?? 0} perAccount={d.summary?.per_account} none="0" /></dd></div>
               <div><dt>Videos watched</dt><dd className="num">{fmtNumber(d.summary?.videos ?? 0)}</dd></div>
               <div><dt>First watched</dt><dd>{fmtDate(d.summary?.first_s)}</dd></div>
               <div><dt>Last watched</dt><dd>{fmtDate(d.summary?.last_s)}</dd></div>
@@ -122,7 +124,7 @@ export function ChannelDetail() {
                         <span className="text"><span className="t">{v.title ?? v.video_id}</span></span>
                       </Link>
                     </td>
-                    <td className="r num">{fmtNumber(v.watches)}</td>
+                    <td className="r num"><CountSplit n={v.watches} perAccount={v.per_account} /></td>
                     <td className="num">{fmtDate(v.last_s)}</td>
                   </tr>
                 ))}

@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowDown, ArrowUp, Film, History, Inbox } from 'lucide-react'
 import { useState, type ReactNode, type ThHTMLAttributes } from 'react'
 import type { Archived } from '../api/types'
-import { blobUrl, ytThumb } from '../lib/format'
+import { blobUrl, fmtNumber, ytThumb } from '../lib/format'
 import { useAccounts } from '../state/queries'
 
 export function AccountDot({ id }: { id: number }) {
@@ -109,6 +109,17 @@ export function AccountSplit({ perAccount }: { perAccount: Record<string, number
   return (
     <span className="acct-stack" role="img" aria-label={label} title={label}>
       {entries.map(([id, n]) => <span key={id} style={{ width: `${(n / total) * 100}%`, background: colorFor(Number(id)) }} />)}
+    </span>
+  )
+}
+
+/** A count with its per-account split beside it, right-aligned so the numbers line up. */
+export function CountSplit({ n, perAccount, none = 'None' }: { n: number; perAccount?: Record<string, number>; none?: string }) {
+  if (!n) return <span className="muted">{none}</span>
+  return (
+    <span className="count-split">
+      {perAccount && Object.keys(perAccount).length > 0 && <AccountSplit perAccount={perAccount} />}
+      <b>{fmtNumber(n)}</b>
     </span>
   )
 }
