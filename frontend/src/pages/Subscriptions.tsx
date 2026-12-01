@@ -28,9 +28,9 @@ export function Subscriptions() {
         {c.name_changed && <Changed label="Renamed" />}
       </Link>
     ) },
-    { id: 'accounts', label: 'Subscribed on', width: 12, sort: 'desc', cell: (c) => <AccountMarks ids={c.account_ids} /> },
     { id: 'watches', label: 'Watches', width: 13, sort: 'desc', right: true, cellClass: 'num', cell: (c) => c.watches ? <b>{fmtNumber(c.watches)}</b> : <span className="muted">None</span> },
     { id: 'videos', label: 'Videos', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (c) => fmtNumber(c.videos) },
+    { id: 'accounts', label: 'Subscribed on', width: 12, sort: 'desc', cell: (c) => <AccountMarks ids={c.account_ids} /> },
     { id: 'first', label: 'First watched', width: 12, sort: 'desc', cellClass: 'num', cell: (c) => fmtDate(c.first_s) },
     { id: 'last', label: 'Last watched', width: 13, sort: 'desc', cellClass: 'num', cell: (c) => fmtDate(c.last_s) },
   ]
