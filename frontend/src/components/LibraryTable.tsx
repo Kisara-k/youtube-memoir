@@ -14,6 +14,8 @@ export type TableColumn<T> = {
   right?: boolean
   cellClass?: string
   title?: string
+  /** Header content in place of the label (the label still names the column for layout and assistive tech). */
+  header?: ReactNode
   cell: (row: T) => ReactNode
 }
 
@@ -34,8 +36,9 @@ export function LibrarySearch({ label, placeholder }: { label: string; placehold
   </label>
 }
 
-export function LibraryTable<T>({ name, label, columns, paging, rowKey, sorting, toolbar, emptyTitle, emptyText }: {
+export function LibraryTable<T>({ name, label, columns, paging, rowKey, rowSelected, sorting, toolbar, emptyTitle, emptyText }: {
   name: string; label: string; columns: TableColumn<T>[]; paging: Paging<T>; rowKey: (row: T) => string | number
+  rowSelected?: (row: T) => boolean
   sorting?: [string, boolean, (field: string, desc: boolean) => void]; toolbar: ReactNode; emptyTitle: string; emptyText?: string
 }) {
   const layout = useColumnLayout(name, columns.map((column) => column.id))
@@ -73,12 +76,13 @@ export function LibraryTable<T>({ name, label, columns, paging, rowKey, sorting,
               <SortHeader key={column.id} field={column.id} label={column.label} sort={sort ?? ''} desc={!!desc} onSort={onSort}
                 right={column.right} firstDesc={column.sort === 'desc'} title={column.title} thProps={thProps}>{handle}</SortHeader>
             ) : (
-              <th key={column.id} {...thProps} className={`${props.className}${column.right ? ' r' : ''}`} tabIndex={0} title={column.title}>
-                {column.label}{handle}
+              <th key={column.id} {...thProps} className={`${props.className}${column.right ? ' r' : ''}`} tabIndex={0} title={column.title}
+                aria-label={column.header ? column.label : undefined}>
+                {column.header ?? column.label}{handle}
               </th>
             )
           })}</tr></thead>
-          <tbody>{paging.rows.map((row) => <tr key={rowKey(row)}>{ordered.map((column) => (
+          <tbody>{paging.rows.map((row) => <tr key={rowKey(row)} className={rowSelected?.(row) ? 'selected' : undefined}>{ordered.map((column) => (
             <td key={column.id} className={[column.cellClass, column.right ? 'r' : ''].filter(Boolean).join(' ')}>{column.cell(row)}</td>
           ))}</tr>)}</tbody>
         </table>

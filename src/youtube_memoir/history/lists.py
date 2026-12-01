@@ -303,8 +303,13 @@ def _local_day(ts: int | None, tz: ZoneInfo) -> str | None:
     return datetime.fromtimestamp(ts, tz).date().isoformat() if ts is not None else None
 
 
+_MESSAGE_SORTS = {"time": lambda r: (r["time_s"] or 0, r["item_id"]),
+                  "video": lambda r: _text_key(r["video_title"]), "watches": lambda r: r["watches"],
+                  "account": lambda r: r["account_id"], "text": lambda r: _text_key(r["text"])}
+
+
 def messages(conn: sqlite3.Connection, f: Filters, kind: str, tz_name: str, page: int = 1,
-             page_size: int = 100, desc: bool = True) -> dict:
+             page_size: int = 100, desc: bool = True, sort: str = "time") -> dict:
     if kind not in MESSAGE_KINDS:
         raise ValueError("kind must be comment or live_chat")
     tz = ZoneInfo(tz_name)
@@ -330,8 +335,9 @@ def messages(conn: sqlite3.Connection, f: Filters, kind: str, tz_name: str, page
                      "author_channel_id": i["channel_id"], "author_name": authors.get(i["channel_id"]),
                      "video_id": i["video_id"], "video_title": i["video_title"],
                      "video_channel_id": i["video_channel_id"], "video_channel_name": i["video_channel_name"],
-                     "availability": i["availability"]})
-    out = _page(rows, lambda r: (r["time_s"] or 0, r["item_id"]), desc, page, page_size)
+                     "availability": i["availability"], "title_changed": i["title_changed"],
+                     "duration_s": i["duration_s"], "watches": i["watches"], "last_watch_s": i["last_watch_s"]})
+    out = _page(rows, _MESSAGE_SORTS.get(sort, _MESSAGE_SORTS["time"]), desc, page, page_size)
     # Per year and account, in the timeline shape the charts use.
     out["timeline"] = [{"period": y, "account_id": a, "count": n} for (y, a), n in sorted(years.items())]
     return out
@@ -340,7 +346,9 @@ def messages(conn: sqlite3.Connection, f: Filters, kind: str, tz_name: str, page
 # Clips, music library, uploads --------------------------------------------------------------
 
 _SAVED_SORTS = {"time": lambda r: r["time_s"], "title": lambda r: _text_key(r["title"]),
-                "watches": lambda r: r["watches"], "video": lambda r: _text_key(r["video_title"])}
+                "watches": lambda r: r["watches"], "video": lambda r: _text_key(r["video_title"]),
+                "accounts": lambda r: len(r["account_ids"]), "last": lambda r: r["last_watch_s"],
+                "part": lambda r: r.get("start_s"), "privacy": lambda r: _text_key(r.get("privacy"))}
 
 
 def saved(conn: sqlite3.Connection, f: Filters, kind: str, sort: str = "time", desc: bool = True,

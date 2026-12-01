@@ -139,7 +139,7 @@ export interface Segment {
   videoLink?: { externalVideoId?: string; startTimeSeconds?: number }
 }
 
-export interface MessageRow {
+export interface MessageRow extends ListVideo {
   item_id: string
   kind: 'comment' | 'live_chat'
   account_id: number
@@ -150,11 +150,6 @@ export interface MessageRow {
   is_reply: boolean
   author_channel_id: string | null
   author_name: string | null
-  video_id: string | null
-  video_title: string | null
-  video_channel_id: string | null
-  video_channel_name: string | null
-  availability: string
 }
 
 export interface MessagePage extends Page<MessageRow> {

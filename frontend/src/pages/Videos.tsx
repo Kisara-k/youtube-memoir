@@ -1,10 +1,9 @@
-import { Music2 } from 'lucide-react'
-import { Link } from 'react-router'
 import type { VideoRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
-import { AccountSplit, Availability, Changed, Ph, Thumb, YearBars } from '../components/ui'
-import { fmtDate, fmtDuration, fmtNumber } from '../lib/format'
+import { AccountSplit, Ph, YearBars } from '../components/ui'
+import { VideoCell } from '../components/VideoCell'
+import { fmtDate, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
 
@@ -25,18 +24,8 @@ export function Videos() {
   const years = activeYears.length ? Array.from({ length: lastYear - firstYear + 1 }, (_, index) => String(firstYear + index)) : []
   const columns: TableColumn<VideoRow>[] = [
     { id: 'video', label: 'Video', width: 38, sort: 'asc', title: 'Sort by title', cellClass: 'title-cell', cell: (v) => (
-      <Link to={`/videos/${v.video_id}${search}`} className="cell-video">
-        <Thumb videoId={v.video_id} archived={v.archived} />
-        <span className="text">
-          <span className="t" title={v.title ?? undefined}>{v.title ?? <span className="muted">Title unknown ({v.video_id})</span>}</span>
-          <span className="c">
-            <span className="c-text">{v.channel_name ?? 'Channel unknown'}{v.duration_s ? `, ${fmtDuration(v.duration_s)}` : ''}</span>
-            {v.music && <span className="badge mini" title="Music video: played on YouTube Music at least once"><Music2 aria-hidden="true" />Music</span>}
-            <Availability value={v.availability} />
-            {v.title_changed && <Changed label="Title changed" />}
-          </span>
-        </span>
-      </Link>
+      <VideoCell videoId={v.video_id} title={v.title} channel={v.channel_name} durationS={v.duration_s} availability={v.availability}
+        titleChanged={v.title_changed} music={v.music} archived={v.archived} search={search} />
     ) },
     { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (v) => <b>{fmtNumber(v.watches)}</b> },
     { id: 'accounts', label: 'Accounts', width: 12, sort: 'desc', title: 'Accounts that watched it', cell: (v) => (

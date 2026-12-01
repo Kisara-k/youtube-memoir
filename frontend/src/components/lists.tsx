@@ -1,7 +1,12 @@
-import { Link } from 'react-router'
-import type { Archived, Segment } from '../api/types'
+import type { Segment } from '../api/types'
+import { fmtNumber } from '../lib/format'
 import { useAccounts } from '../state/queries'
-import { AccountDot, Availability, Changed, Thumb } from './ui'
+import { AccountDot } from './ui'
+
+/** A watch count cell for list rows, where never watched is common. */
+export function Watches({ n }: { n: number }) {
+  return n ? <b>{fmtNumber(n)}</b> : <span className="muted">None</span>
+}
 
 /** Account dots with the names in a tooltip, in the user's account order. */
 export function AccountMarks({ ids, names = false }: { ids: number[]; names?: boolean }) {
@@ -12,24 +17,6 @@ export function AccountMarks({ ids, names = false }: { ids: number[]; names?: bo
       {sorted.map((id) => <AccountDot key={id} id={id} />)}
       {names && sorted.map(labelFor).join(', ')}
     </span>
-  )
-}
-
-/** A video in a list row: thumbnail, title (or that it is not downloaded yet) and channel. */
-export function ListVideoCell({ videoId, title, channel, availability, titleChanged, archived, search, sub }: {
-  videoId: string; title: string | null; channel: string | null; availability?: string; titleChanged?: boolean
-  archived?: Archived; search: string; sub?: string | null
-}) {
-  return (
-    <Link to={`/videos/${videoId}${search}`} className="cell-video">
-      <Thumb videoId={videoId} archived={archived} />
-      <span className="text">
-        <span className={title ? 't' : 't muted'}>{title ?? 'Title not downloaded yet'}</span>
-        <span className="c">{sub ?? channel ?? videoId}</span>
-      </span>
-      {availability && <Availability value={availability} />}
-      {titleChanged && <Changed label="Title changed" />}
-    </Link>
   )
 }
 

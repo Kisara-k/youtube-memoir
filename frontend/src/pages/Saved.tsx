@@ -1,9 +1,10 @@
 import type { SavedRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
-import { AccountMarks, ListVideoCell } from '../components/lists'
+import { AccountMarks, Watches } from '../components/lists'
 import { Ph } from '../components/ui'
-import { clipStart, fmtDate, fmtDuration, fmtNumber, plural } from '../lib/format'
+import { ListVideo } from '../components/VideoCell'
+import { clipStart, fmtDate, fmtDuration, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
 
@@ -12,10 +13,6 @@ const VIEWS = [
   { kind: 'music', label: 'Music library', noun: 'library song', sort: 'title', desc: false },
   { kind: 'upload', label: 'Uploads', noun: 'uploaded video', sort: 'time', desc: true },
 ] as const
-
-function Watches({ row }: { row: SavedRow }) {
-  return row.watches ? <b>{fmtNumber(row.watches)}</b> : <span className="muted">Not watched</span>
-}
 
 export function Saved() {
   const [filters] = useFilters()
@@ -27,36 +24,41 @@ export function Saved() {
   const [q] = useParam('q', '')
   const page = useStartingPage()
   const paging = usePagedRows<SavedRow>('/api/saved', filters, { kind: view.kind, sort, desc, q }, 100, page)
-  const video = (r: SavedRow, sub?: string | null) => r.video_id
-    ? <ListVideoCell videoId={r.video_id} title={r.video_title} channel={r.video_channel_name} availability={r.availability}
-      titleChanged={r.title_changed} archived={r.archived} search={search} sub={sub} />
-    : <span className="muted">No video</span>
-  const accounts: TableColumn<SavedRow> = { id: 'accounts', label: 'Account', width: 12, cell: (r) => <AccountMarks ids={r.account_ids} names /> }
+  const video: TableColumn<SavedRow> = { id: 'video', label: 'Video', width: 34, sort: 'asc', cellClass: 'title-cell',
+    cell: (r) => <ListVideo row={r} search={search} none="Video unknown" /> }
+  const watches: TableColumn<SavedRow> = { id: 'watches', label: 'Watches', width: 9, sort: 'desc', right: true, cellClass: 'num',
+    title: 'Your watches of the video', cell: (r) => r.video_id ? <Watches n={r.watches} /> : null }
+  const accounts: TableColumn<SavedRow> = { id: 'accounts', label: 'Accounts', width: 12, sort: 'desc', cell: (r) => <AccountMarks ids={r.account_ids} names /> }
   const columns: Record<string, TableColumn<SavedRow>[]> = {
     clip: [
-      { id: 'title', label: 'Clip', width: 24, sort: 'asc', cell: (r) => r.video_id
+      video,
+      { id: 'title', label: 'Clip', width: 20, sort: 'asc', cell: (r) => r.video_id
         ? <a href={`https://www.youtube.com/clip/${r.item_id}`} target="_blank" rel="noreferrer noopener" data-tooltip={r.title ?? undefined}>{r.title ?? 'Untitled clip'}</a>
         : <span data-tooltip={r.title ?? undefined}>{r.title ?? 'Untitled clip'}</span> },
-      { id: 'video', label: 'From video', width: 34, sort: 'asc', cellClass: 'title-cell', cell: (r) => video(r) },
-      { id: 'part', label: 'Part', width: 16, cellClass: 'num', title: 'Where the clip starts, and its length',
+      { id: 'part', label: 'Part', width: 12, sort: 'asc', cellClass: 'num', title: 'Where the clip starts, and its length',
         cell: (r) => r.start_s == null ? <span className="muted">Unknown</span>
           : <span>{clipStart(r.start_s)}{r.duration_s != null ? ` for ${fmtDuration(Math.round(r.duration_s))}` : ''}</span> },
-      { id: 'time', label: 'Made', width: 14, sort: 'desc', cellClass: 'num', cell: (r) => fmtDate(r.time_s) },
+      watches,
       accounts,
+      { id: 'time', label: 'Made', width: 13, sort: 'desc', cellClass: 'num', cell: (r) => fmtDate(r.time_s) },
     ],
     music: [
-      { id: 'title', label: 'Song', width: 22, sort: 'asc', cell: (r) => <b title={r.title ?? undefined}>{r.title ?? 'Untitled'}</b> },
-      { id: 'artist', label: 'Artist and album', width: 22, cell: (r) => <span className="secondary">{[...(r.artists ?? []), r.album].filter(Boolean).join(', ') || 'Unknown'}</span> },
-      { id: 'video', label: 'Video', width: 32, sort: 'asc', cellClass: 'title-cell', cell: (r) => video(r) },
-      { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (r) => <Watches row={r} /> },
+      video,
+      { id: 'title', label: 'Song', width: 18, sort: 'asc', cell: (r) => <b data-tooltip={r.title ?? undefined}>{r.title ?? 'Untitled'}</b> },
+      { id: 'artist', label: 'Artist and album', width: 18, cell: (r) => <span className="secondary">{[...(r.artists ?? []), r.album].filter(Boolean).join(', ') || 'Unknown'}</span> },
+      watches,
       accounts,
+      { id: 'last', label: 'Last watched', width: 13, sort: 'desc', cellClass: 'num', cell: (r) => fmtDate(r.last_watch_s) },
     ],
     upload: [
-      { id: 'video', label: 'Video', width: 46, sort: 'asc', cellClass: 'title-cell', cell: (r) => video(r, [r.category, r.privacy].filter(Boolean).join(', ')) },
-      { id: 'length', label: 'Length', width: 10, right: true, cellClass: 'num', cell: (r) => fmtDuration(r.duration_s) || 'Unknown' },
-      { id: 'time', label: 'Published', width: 15, sort: 'desc', cellClass: 'num', cell: (r) => fmtDate(r.time_s) },
-      { id: 'watches', label: 'Your watches', width: 15, sort: 'desc', right: true, cellClass: 'num', cell: (r) => <Watches row={r} /> },
+      // Takeout's own metadata names an upload even before its details are downloaded.
+      { ...video, width: 44, cell: (r) => <ListVideo row={{ ...r, video_title: r.video_title ?? r.title }} search={search} /> },
+      { id: 'privacy', label: 'Visibility', width: 12, sort: 'asc', cell: (r) => (
+        <span data-tooltip={r.category ? `Category: ${r.category}` : undefined}>{r.privacy ?? <span className="muted">Unknown</span>}</span>
+      ) },
+      watches,
       accounts,
+      { id: 'time', label: 'Published', width: 13, sort: 'desc', cellClass: 'num', cell: (r) => fmtDate(r.time_s) },
     ],
   }
   return (

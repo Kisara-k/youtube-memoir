@@ -471,6 +471,16 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .share-bar { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: var(--hairline); overflow: hidden; }
 .share-bar span { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
 .row-pick { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; vertical-align: middle; }
+table.data tbody tr.selected td { background: var(--raised); }
+table.data tbody tr.selected:hover td { background: var(--raised-hover); }
+.selection-bar { display: flex; align-items: center; gap: var(--sp2); margin-left: auto; }
+.selection-bar > span { color: var(--text-2); font-size: 13px; }
+table.library-table td.message-cell { white-space: normal; }
+.cell-message { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  overflow-wrap: anywhere; line-height: 18px; max-height: 36px; }
+.cell-message .badge.mini { margin-right: var(--sp1); vertical-align: 1px; }
+.cell-message .mention { font-weight: 500; }
+.cell-message .hashtag { color: var(--accent-text); }
 .tag-row { display: flex; align-items: center; gap: var(--sp1); min-width: 0; overflow: hidden; }
 .tag { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 11px; min-width: 0; flex: 0 1 auto;
   background: var(--raised); color: var(--text-2); font-size: 12px; text-decoration: none; }

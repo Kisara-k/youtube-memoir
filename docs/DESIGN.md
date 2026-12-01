@@ -49,18 +49,24 @@ dark and light themes. Tokens live in
 - Sidebar group "Your lists" between Insights and Library: Playlists, Subscriptions, Comments,
   Clips and more. List pages show only the filters that apply (accounts; period where items are
   dated or watches are counted).
-- Playlists and Subscriptions are library tables. "Watched" pairs the count with a 56 x 6 px
-  share bar (series slot 1 on the hairline track). Visibility and "Subscribed" are 16 px mini badges.
-- Playlists has two views in one segmented control: Playlists (with a Pick checkbox column; picking
-  shows "Show their videos together") and Videos together. The combined view chooses playlists in a
-  popover (filter field, All and None, grouped by account) and tags each video with up to two playlist
-  chips (account dot and title, the earliest-added first) plus "+N"; "First added" is the earliest
-  date across the chosen playlists.
+- Every list page is a library table in the Videos table's order: the subject (one shared video cell:
+  thumbnail, title, then channel, length and inline badges), the list's own details, Watches,
+  Accounts, then dates. "Watched" pairs the count with a 56 x 6 px share bar (series slot 1 on the
+  hairline track). Visibility and "Subscribed" are 16 px mini badges.
+- Playlists has two views in one segmented control, Videos (the default) and Playlists. The
+  Playlists table selects rows with a plain checkbox column whose header ticks every listed row or
+  clears; selected rows take the raised shade and the toolbar shows "N selected", a primary "Show their
+  videos" and a ghost "Clear". No selection means every playlist and shows no ticks. The Videos view
+  chooses playlists in a popover (filter field, All and None, grouped by account) and tags each video
+  with up to two playlist chips (account dot and title, the earliest-added first) plus "+N"; "First
+  added" is the earliest date across the chosen playlists.
 - Videos never watched and not yet downloaded read "Title not downloaded yet" in muted text, with
   the video ID as the second line.
-- Comments are a message list, not a table: 112 px thumbnail, then author, date and Reply badge,
-  the text (wrapping, at most 80ch, mentions, links and video times as links), and "On <video>"
-  below. Rows are separated by hairlines inside one card; a per-year stacked chart sits above.
+- Comments: Video, Comment (rich text clamped to two 18 px lines, Reply and Paid as leading mini
+  badges, the whole text in the tooltip), Watches of the video, Account, Written. A per-year stacked
+  chart sits above. Clips: Video, Clip, Part, Watches, Accounts, Made; music library: Video, Song,
+  Artist and album, Watches, Accounts, Last watched; uploads: Video, Visibility, Watches, Accounts,
+  Published.
 - The video page adds an "On your lists" card (playlists, upload, library song, clips, then the
   comments as a compact message list) only when the video is on a list.
 

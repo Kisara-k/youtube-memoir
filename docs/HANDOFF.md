@@ -61,8 +61,10 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   `shown_list_items`), backfilled by the `lists` job, shown on Playlists, Subscriptions, Comments and
   Clips and more pages, on video and channel pages, and selectable for downloads (`playlist`, `list`,
   `subscribed`). History record 2026-12-01-takeout-lists.
-- Playlists "Videos together" view (chosen playlists, tags, earliest added date, "In more than
-  one") and the `read-lists` CLI command.
+- Playlists opens on its Videos view (chosen playlists, tags, earliest added date, "In more than
+  one"); the Playlists view selects rows for it. The `read-lists` CLI command.
+- List tables (comments, clips, music library, uploads, playlist videos, subscriptions) follow the
+  Videos table's column order and share its video cell (`components/VideoCell.tsx`).
 - Insight state survives view switching. Date fields complete partial dates by boundary and Videos has a minimum watch filter.
 - Duplicate review on rebuild matches sources by ZIP content hash even if the import records differ.
 - Music is read per video in every insight display (R20); account chips toggle over a full selection,

@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, ListFilter, RefreshCw } from 'lucide-react'
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { api, qs } from '../api/client'
 import type { Page, PlaylistEntry, PlaylistInfo, PlaylistRow, RuleNode, UnionRow } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
-import { AccountMarks, ListVideoCell } from '../components/lists'
+import { AccountMarks, Watches } from '../components/lists'
+import { ListVideo } from '../components/VideoCell'
 import { AccountDot, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
 import { fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
@@ -36,27 +37,28 @@ function usePlaylistChoice(): [string[] | null, (ids: string[] | null) => void] 
   return [chosen, set]
 }
 
-/** One URL update that switches the view and drops the other view's sort and search. */
-function useView(): [string, (view: string) => void] {
+/** One URL update that switches the view and drops the other view's sort and search. Videos is the default. */
+function useView(): [View, (view: View) => void] {
   const [params, setParams] = useSearchParams()
-  const view = params.get('view') ?? 'lists'
-  const set = useCallback((next: string) => setParams((prev) => {
+  const raw = params.get('view')
+  const view: View = raw === 'playlists' || raw === 'lists' ? 'playlists' : 'videos'
+  const set = useCallback((next: View) => setParams((prev) => {
     const p = new URLSearchParams(prev)
-    if (next === 'lists') p.delete('view')
+    if (next === 'videos') p.delete('view')
     else p.set('view', next)
-    for (const k of ['sort', 'dir', 'page', 'q']) p.delete(k)
+    for (const k of ['sort', 'dir', 'page', 'q', 'several']) p.delete(k)
     return p
   }, { replace: true }), [setParams])
   return [view, set]
 }
 
-function ViewSwitch({ view, setView, chosen }: { view: string; setView: (v: string) => void; chosen: string[] | null }) {
+type View = 'videos' | 'playlists'
+
+function ViewSwitch({ view, setView }: { view: View; setView: (v: View) => void }) {
   return (
     <div className="seg" role="group" aria-label="View">
-      <button aria-pressed={view === 'lists'} onClick={() => setView('lists')}>Playlists</button>
-      <button aria-pressed={view === 'videos'} onClick={() => setView('videos')}>
-        {chosen && chosen.length ? `Videos of ${plural(chosen.length, 'playlist')}` : 'Videos together'}
-      </button>
+      <button aria-pressed={view === 'videos'} onClick={() => setView('videos')}>Videos</button>
+      <button aria-pressed={view === 'playlists'} onClick={() => setView('playlists')}>Playlists</button>
     </div>
   )
 }
@@ -69,7 +71,15 @@ export function Playlists() {
     : <PlaylistTable view={view} setView={setView} chosen={chosen} setChosen={setChosen} />
 }
 
-interface ViewProps { view: string; setView: (v: string) => void; chosen: string[] | null; setChosen: (ids: string[] | null) => void }
+interface ViewProps { view: View; setView: (v: View) => void; chosen: string[] | null; setChosen: (ids: string[] | null) => void }
+
+/** Header checkbox: ticks every listed row, or clears the selection when any row is ticked. */
+function SelectAll({ count, total, onChange }: { count: number; total: number; onChange: () => void }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (ref.current) ref.current.indeterminate = count > 0 && count < total }, [count, total])
+  return <input ref={ref} type="checkbox" className="row-pick" checked={total > 0 && count === total} onChange={onChange}
+    aria-label={count ? 'Clear the selection' : 'Select every listed playlist'} />
+}
 
 function PlaylistTable({ view, setView, chosen, setChosen }: ViewProps) {
   const [filters] = useFilters()
@@ -79,30 +89,38 @@ function PlaylistTable({ view, setView, chosen, setChosen }: ViewProps) {
   const [q] = useParam('q', '')
   const page = useStartingPage()
   const paging = usePagedRows<PlaylistRow>('/api/playlists', filters, { sort, desc, q }, 200, page)
+  // No explicit choice (every playlist) shows no ticks: the table selects, the Videos view falls back to all.
   const picked = new Set(chosen ?? [])
-  const toggle = (id: string) => {
+  const listed = paging.rows?.map((p) => p.playlist_id) ?? []
+  const pickedListed = listed.filter((pid) => picked.has(pid)).length
+  const toggle = (pid: string) => {
     const next = new Set(picked)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
+    if (next.has(pid)) next.delete(pid)
+    else next.add(pid)
     setChosen(next.size ? [...next] : null)
   }
   const columns: TableColumn<PlaylistRow>[] = [
-    { id: 'pick', label: 'Pick', width: 6, title: 'Choose playlists to see their videos together', cell: (p) => (
-      <input type="checkbox" className="row-pick" checked={picked.has(p.playlist_id)} onChange={() => toggle(p.playlist_id)}
-        aria-label={`Choose ${p.title ?? 'this playlist'} for the combined view`} />
-    ) },
-    { id: 'title', label: 'Playlist', width: 38, sort: 'asc', cellClass: 'title-cell', cell: (p) => (
+    { id: 'select', label: 'Select', width: 5,
+      header: <SelectAll count={pickedListed} total={listed.length} onChange={() => setChosen(picked.size ? null : listed)} />,
+      cell: (p) => (
+        <input type="checkbox" className="row-pick" checked={picked.has(p.playlist_id)} onChange={() => toggle(p.playlist_id)}
+          aria-label={`Select ${p.title ?? 'this playlist'}`} />
+      ) },
+    { id: 'title', label: 'Playlist', width: 39, sort: 'asc', cellClass: 'title-cell', cell: (p) => (
       <Link to={`/playlists/${encodeURIComponent(p.playlist_id)}${search}`} className="cell-video">
         <Thumb videoId={p.cover_video_id ?? ''} archived={p.archived} />
         <span className="text"><span className="t">{p.title ?? 'Untitled playlist'}</span>
-          <span className="c">{p.from_file_only ? 'Only its video file was in the archive' : p.order === 'Manual' ? 'Manual order' : p.order ?? ''}</span></span>
-        {visibilityLabel(p.visibility)}
+          <span className="c">
+            <span className="c-text">{p.from_file_only ? 'Only its video file was in the archive' : p.order === 'Manual' ? 'Manual order' : p.order ?? ''}</span>
+            {visibilityLabel(p.visibility)}
+          </span>
+        </span>
       </Link>
     ) },
-    { id: 'account', label: 'Account', width: 10, sort: 'asc', cell: (p) => <AccountMarks ids={[p.account_id]} names /> },
     { id: 'videos', label: 'Videos', width: 9, sort: 'desc', right: true, cellClass: 'num', cell: (p) => <b>{fmtNumber(p.videos)}</b> },
-    { id: 'watched', label: 'Watched', width: 13, sort: 'desc', title: 'Videos in the playlist watched at least once, by any account',
+    { id: 'watched', label: 'Watched', width: 12, sort: 'desc', title: 'Videos in the playlist watched at least once, by any account',
       cell: (p) => <WatchedShare watched={p.watched} total={p.videos} /> },
+    { id: 'account', label: 'Account', width: 11, sort: 'asc', cell: (p) => <AccountMarks ids={[p.account_id]} names /> },
     { id: 'created', label: 'Created', width: 12, sort: 'desc', cellClass: 'num', cell: (p) => fmtDate(p.created_s) },
     { id: 'updated', label: 'Updated', width: 12, sort: 'desc', cellClass: 'num', cell: (p) => fmtDate(p.updated_s) },
   ]
@@ -111,14 +129,16 @@ function PlaylistTable({ view, setView, chosen, setChosen }: ViewProps) {
       <PageHead title="Playlists" sub={paging.total === undefined ? <Ph width="12em" /> : `${plural(paging.total, 'playlist')}, Watch later included, as of each account's newest export`} />
       <FilterBar showPlatform={false} showPeriod={false} showAds={false} />
       <LibraryTable name="playlists" label="Playlists" columns={columns} paging={paging} sorting={sorting} rowKey={(p) => p.playlist_id}
+        rowSelected={(p) => picked.has(p.playlist_id)}
         emptyTitle="No playlists" emptyText="Playlists come from Takeout archives that include YouTube playlists. Archives imported earlier can be read again on the Imports page."
         toolbar={<>
-          <ViewSwitch view={view} setView={setView} chosen={chosen} />
+          <ViewSwitch view={view} setView={setView} />
           <LibrarySearch label="Search playlists" placeholder="Search playlist names" />
-          {picked.size > 0 && <>
-            <button className="btn primary" onClick={() => setView('videos')}>Show their videos together</button>
-            <button className="btn ghost" onClick={() => setChosen(null)}>Clear choice</button>
-          </>}
+          {picked.size > 0 && <div className="selection-bar" role="group" aria-label="Selection">
+            <span className="num">{fmtNumber(picked.size)} selected</span>
+            <button className="btn primary" onClick={() => setView('videos')}>Show their videos</button>
+            <button className="btn ghost" onClick={() => setChosen(null)}>Clear</button>
+          </div>}
         </>} />
     </div>
   )
@@ -210,16 +230,13 @@ function PlaylistVideos({ view, setView, chosen, setChosen }: ViewProps) {
   const first = paging.data?.pages[0] as (Page<UnionRow> & { entries: number; in_several: number }) | undefined
   const count = chosen === null ? all.data?.total : chosen.length
   const columns: TableColumn<UnionRow>[] = [
-    { id: 'title', label: 'Video', width: 40, sort: 'asc', cellClass: 'title-cell', cell: (v) => (
-      <ListVideoCell videoId={v.video_id} title={v.video_title} channel={v.video_channel_name} availability={v.availability}
-        titleChanged={v.title_changed} archived={v.archived} search={search} />
-    ) },
+    { id: 'title', label: 'Video', width: 38, sort: 'asc', cellClass: 'title-cell', cell: (v) => <ListVideo row={v} search={search} /> },
     { id: 'playlists', label: 'Playlists', width: 26, sort: 'desc', title: 'The chosen playlists that hold the video, the one it was added to first leading',
       cell: (v) => <PlaylistTags playlists={v.playlists} search={search} /> },
+    { id: 'watches', label: 'Watches', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (v) => <Watches n={v.watches} /> },
     { id: 'added', label: 'First added', width: 13, sort: 'desc', cellClass: 'num', title: 'The earliest date it was added to any of these playlists',
       cell: (v) => fmtDate(v.first_added_s) },
-    { id: 'watches', label: 'Watches', width: 10, sort: 'desc', right: true, cellClass: 'num', cell: (v) => v.watches ? <b>{fmtNumber(v.watches)}</b> : <span className="muted">None</span> },
-    { id: 'last', label: 'Last watched', width: 11, sort: 'desc', cellClass: 'num', cell: (v) => fmtDate(v.last_watch_s) },
+    { id: 'last', label: 'Last watched', width: 13, sort: 'desc', cellClass: 'num', cell: (v) => fmtDate(v.last_watch_s) },
   ]
   const sub = !first || count === undefined ? <Ph width="16em" />
     : `${plural(first.total, 'video')} from ${plural(count, 'playlist')}, ${fmtNumber(first.in_several)} in more than one`
@@ -231,7 +248,7 @@ function PlaylistVideos({ view, setView, chosen, setChosen }: ViewProps) {
         emptyTitle={chosen?.length === 0 ? 'No playlists chosen' : several ? 'No video is in more than one of these playlists' : 'No videos match'}
         emptyText={chosen?.length === 0 ? 'Choose playlists to see their videos together.' : undefined}
         toolbar={<>
-          <ViewSwitch view={view} setView={setView} chosen={chosen} />
+          <ViewSwitch view={view} setView={setView} />
           <PlaylistPicker all={all.data?.rows ?? []} chosen={chosen} setChosen={setChosen} />
           <label className="check"><input type="checkbox" checked={!!several} onChange={(e) => setSeveral(e.target.checked ? '1' : null)} />In more than one</label>
           <LibrarySearch label="Search these videos" placeholder="Search titles and channels" />
@@ -251,6 +268,7 @@ export function PlaylistDetail() {
   const [q] = useParam('q', '')
   const page = useStartingPage()
   const id = encodeURIComponent(playlistId)
+  const listUrl = `/playlists${search}${search ? '&' : '?'}view=playlists`
   const info = useQuery({ queryKey: ['playlist', playlistId], queryFn: () => api.get<{ playlist: PlaylistInfo }>(`/api/playlists/${id}`) })
   const paging = usePagedRows<PlaylistEntry>(`/api/playlists/${id}/videos`, { ...filters, accounts: [], none: false, start: null, end: null }, { sort, desc, q }, 100, page)
   // One-off downloads for exactly this playlist's videos; the saved Downloads selections stay as they are.
@@ -265,20 +283,17 @@ export function PlaylistDetail() {
   })
   const columns: TableColumn<PlaylistEntry>[] = [
     { id: 'position', label: '#', width: 6, sort: 'asc', right: true, cellClass: 'num', cell: (v) => v.position },
-    { id: 'title', label: 'Video', width: 50, sort: 'asc', cellClass: 'title-cell', cell: (v) => (
-      <ListVideoCell videoId={v.video_id} title={v.video_title} channel={v.video_channel_name} availability={v.availability}
-        titleChanged={v.title_changed} archived={v.archived} search={search} />
-    ) },
+    { id: 'title', label: 'Video', width: 50, sort: 'asc', cellClass: 'title-cell', cell: (v) => <ListVideo row={v} search={search} /> },
+    { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (v) => <Watches n={v.watches} /> },
     { id: 'added', label: 'Added', width: 15, sort: 'desc', cellClass: 'num', cell: (v) => fmtDate(v.time_s) },
-    { id: 'watches', label: 'Watches', width: 12, sort: 'desc', right: true, cellClass: 'num', cell: (v) => v.watches ? <b>{fmtNumber(v.watches)}</b> : <span className="muted">Not watched</span> },
     { id: 'last', label: 'Last watched', width: 17, sort: 'desc', cellClass: 'num', cell: (v) => fmtDate(v.last_watch_s) },
   ]
-  if (info.error) return <div className="page"><PageHead title="Playlist" crumbs={<Link to={`/playlists${search}`}>Playlists</Link>} /><ErrorBox error={info.error} /></div>
+  if (info.error) return <div className="page"><PageHead title="Playlist" crumbs={<Link to={listUrl}>Playlists</Link>} /><ErrorBox error={info.error} /></div>
   const p = info.data?.playlist
   const started = details.isSuccess || images.isSuccess
   return (
     <div className="page">
-      <PageHead title={p ? p.title ?? 'Untitled playlist' : 'Playlist'} crumbs={<Link to={`/playlists${search}`}>Playlists</Link>}
+      <PageHead title={p ? p.title ?? 'Untitled playlist' : 'Playlist'} crumbs={<Link to={listUrl}>Playlists</Link>}
         actions={p && <>
           {!p.from_file_only && <a className="btn ghost" href={`https://www.youtube.com/playlist?list=${id}`} target="_blank" rel="noreferrer noopener"><ExternalLink />Open on YouTube</a>}
           <button className="btn" onClick={() => details.mutate()} disabled={details.isPending}

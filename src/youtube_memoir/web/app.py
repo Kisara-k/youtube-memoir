@@ -406,12 +406,14 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
         return data
 
     @app.get("/api/comments")
-    def get_comments(kind: Literal["comment", "live_chat"] = "comment", desc: bool = True,
+    def get_comments(kind: Literal["comment", "live_chat"] = "comment", sort: str = "time", desc: bool = True,
                      page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=500),
                      accounts: str | None = F["accounts"], start: str | None = F["start"],
                      end: str | None = F["end"], q: str | None = F["q"]):
-        return lists.messages(hconn(), _list_filters(accounts, start, end, q), kind, library.timezone_name(),
-                              page, page_size, desc)
+        data = lists.messages(hconn(), _list_filters(accounts, start, end, q), kind, library.timezone_name(),
+                              page, page_size, desc, sort)
+        _thumbs(data["rows"])
+        return data
 
     @app.get("/api/saved")
     def get_saved(kind: Literal["clip", "music", "upload"] = "clip", sort: str = "time", desc: bool = True,

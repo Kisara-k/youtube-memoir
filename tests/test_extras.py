@@ -190,6 +190,10 @@ def test_list_pages(library, tmp_path):
     msgs = hl.messages(conn, Filters(), "comment", "UTC")
     assert msgs["total"] == 3 and msgs["rows"][0]["item_id"] == "c3" and msgs["rows"][1]["is_reply"]
     assert hl.messages(conn, Filters(q="comma"), "comment", "UTC")["total"] == 1
+    # Table sorts: oldest first reverses the default, and every row carries its video's watch count.
+    oldest = hl.messages(conn, Filters(), "comment", "UTC", desc=False)["rows"]
+    assert [m["item_id"] for m in oldest] == [m["item_id"] for m in reversed(msgs["rows"])]
+    assert all("watches" in m for m in hl.messages(conn, Filters(), "comment", "UTC", sort="watches")["rows"])
     day = __import__("datetime").datetime.fromtimestamp(BASE, __import__("datetime").UTC).date().isoformat()
     assert hl.messages(conn, Filters(start=day, end=day), "comment", "UTC")["total"] == 3
     assert hl.messages(conn, Filters(start="2030-01-01"), "comment", "UTC")["total"] == 0
