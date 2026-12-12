@@ -30,4 +30,5 @@ Read this first, then open only the records you need.
 - 2026-11-27 | finding | [Byte-identical ZIPs share one source for duplicate review](records/2026-11-27-same-zip-duplicate-review.md) - ZIP SHA-256 guards near-duplicate pairing even when parser settings give the same archive distinct import rows [tags: data, import]
 - 2026-11-29 | decision | [UI polish requirements merged into SPEC's lasting ones](records/2026-11-29-spec-consolidation.md) - R24 to R30 merged into R7, R12 and R22; duplicate ids resolved [tags: docs, spec]
 - 2026-12-01 | decision | [Other Takeout lists stored per import read, never as events](records/2026-12-01-takeout-lists.md) - Playlists, subscriptions, comments, chats, clips, library, uploads in one list_items table; one shown view for pages and downloads [tags: data, import, ui]
+- 2026-12-12 | decision | [Appearance moves to the shared theme-kit, with a glass look and optional cross-app sync](records/2026-12-12-theme-kit-glass.md) - Roles derive from two seeds via the vendored theme-kit; backend stores a local theme or follows a shared file; franziska-style green glass default [tags: ui, design, settings]
 <!-- history-index:end -->

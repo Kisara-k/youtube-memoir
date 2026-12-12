@@ -29,6 +29,15 @@ def isolated_key(monkeypatch, tmp_path):
     return env_file
 
 
+@pytest.fixture(autouse=True)
+def isolated_theme(monkeypatch, tmp_path):
+    """Tests never touch the shared theme in %APPDATA%: theme-kit reads and writes a temporary file."""
+    from youtube_memoir.web import theme_kit
+    path = tmp_path / "theme" / "current.json"
+    monkeypatch.setenv(theme_kit.ENV_VAR, str(path))
+    return path
+
+
 def vid(n: int) -> str:
     return f"vid{n:08d}".replace("0", "A")[:11].ljust(11, "x")
 

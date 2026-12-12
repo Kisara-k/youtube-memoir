@@ -9,7 +9,7 @@ import { ColorSwatch, SavedColorMenu } from '../components/CustomColorPicker'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
-import { ACCENTS, setAppearance, SURFACES, useAppearance, type Mode } from '../lib/appearance'
+import { ACCENT_PRESETS, RADIUS_PRESETS, setAppearance, setSource, SURFACE_PRESETS, useAppearance, type Mode } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
@@ -84,8 +84,19 @@ function AppearanceCard() {
   const a = useAppearance()
   return (
     <section className="card" aria-label="Appearance">
-      <div className="card-head"><h2>Appearance</h2><span className="hint">Saved in this browser</span></div>
+      <div className="card-head">
+        <h2>Appearance</h2>
+        <span className="hint">{a.source === 'shared' ? 'Shared with other apps' : 'This app only'}</span>
+      </div>
       <div className="stack">
+        <div className="field-row">
+          <span className="field-label">Sync</span>
+          <label className="check" title={a.sharedPath || undefined}>
+            <input type="checkbox" checked={a.source === 'shared'}
+              onChange={(e) => setSource(e.target.checked ? 'shared' : 'local')} />
+            Use the theme shared with other apps on this computer
+          </label>
+        </div>
         <div className="field-row">
           <span className="field-label" id="ap-mode">Theme</span>
           <div className="seg" role="group" aria-labelledby="ap-mode">
@@ -97,24 +108,50 @@ function AppearanceCard() {
           </div>
         </div>
         <div className="field-row">
+          <span className="field-label" id="ap-material">Material</span>
+          <div className="seg" role="group" aria-labelledby="ap-material">
+            <button aria-pressed={a.material === 'glass'} onClick={() => setAppearance({ material: 'glass' })}>Glass</button>
+            <button aria-pressed={a.material === 'solid'} onClick={() => setAppearance({ material: 'solid' })}>Solid</button>
+          </div>
+        </div>
+        <div className="field-row">
           <span className="field-label" id="ap-accent">Accent</span>
           <div className="swatches" role="group" aria-labelledby="ap-accent">
-            {ACCENTS.map((x) => (
-              <ColorSwatch key={x.value} label={x.label} color={x.swatch} selected={a.accent === x.value} onSelect={() => setAppearance({ accent: x.value })} />
+            {ACCENT_PRESETS.map((x) => (
+              <ColorSwatch key={x.value} label={x.label} color={x.value} selected={a.accent === x.value} onSelect={() => setAppearance({ accent: x.value })} />
             ))}
-            <SavedColorMenu label="Accent color palette" selection={a.accent}
-              seed={ACCENTS.find((preset) => preset.value === a.accent)?.swatch ?? '#426778'} onSelect={(accent) => setAppearance({ accent })} />
+            <SavedColorMenu label="Accent color palette" selection={ACCENT_PRESETS.some((x) => x.value === a.accent) ? '' : a.accent}
+              seed={a.accent} onSelect={(accent) => setAppearance({ accent })} />
           </div>
         </div>
         <div className="field-row">
           <span className="field-label" id="ap-surface">Surfaces</span>
           <div className="row" role="group" aria-labelledby="ap-surface">
             <div className="seg">
-              {SURFACES.map((s) => (
+              {SURFACE_PRESETS.map((s) => (
                 <button key={s.value} aria-pressed={a.surface === s.value} onClick={() => setAppearance({ surface: s.value })}>{s.label}</button>
               ))}
             </div>
-            <SavedColorMenu label="Surface color palette" selection={a.surface} seed="#527889" onSelect={(surface) => setAppearance({ surface })} />
+            <SavedColorMenu label="Surface color palette" selection={SURFACE_PRESETS.some((x) => x.value === a.surface) ? '' : a.surface}
+              seed={a.surface} onSelect={(surface) => setAppearance({ surface })} />
+          </div>
+        </div>
+        <div className="field-row">
+          <span className="field-label" id="ap-corners">Corners</span>
+          <div className="seg" role="group" aria-labelledby="ap-corners">
+            {RADIUS_PRESETS.map((r) => (
+              <button key={r.value} aria-pressed={a.radius === r.value} onClick={() => setAppearance({ radius: r.value })}>{r.label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="field-row">
+          <span className="field-label" id="ap-border">Outlines</span>
+          <div className="seg" role="group" aria-labelledby="ap-border">
+            {(['none', 'subtle', 'strong'] as const).map((b) => (
+              <button key={b} aria-pressed={a.border === b} onClick={() => setAppearance({ border: b })}>
+                {b === 'none' ? 'None' : b === 'subtle' ? 'Subtle' : 'Strong'}
+              </button>
+            ))}
           </div>
         </div>
         <div className="row appearance-preview" aria-hidden="true">

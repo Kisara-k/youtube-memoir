@@ -26,6 +26,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "extra_tz_offsets": {},            # abbreviation -> minutes east of UTC
     "account_order": [],               # account ids in display order; others follow by id
     "account_colors": {},              # account id (string) -> series palette slot 1..8 or #rrggbb
+    "appearance_source": "local",      # "local" (appearance_theme) or "shared" (theme-kit shared file)
+    "appearance_theme": None,          # theme-kit contract v1; None means the kit's default
 }
 
 

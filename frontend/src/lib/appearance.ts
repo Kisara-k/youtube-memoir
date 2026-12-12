@@ -1,97 +1,124 @@
 import { useSyncExternalStore } from 'react'
+import { api } from '../api/client'
+import {
+  ACCENT_PRESETS, applyTheme, DEFAULT_THEME, parseTheme, RADIUS_PRESETS, resolveMode, SURFACE_PRESETS,
+  type Theme, type ThemeMode,
+} from '../theme-kit/theme'
 import { isHexColor, type HexColor } from './colors'
 
 /**
- * Appearance preferences: light or dark mode, accent and surface tone. They belong to this browser
- * (localStorage), are applied as data attributes on <html> and resolved by tokens.css. index.html
- * applies the saved values before first paint; keep its inline script in step with apply().
+ * Appearance through theme-kit (src/theme-kit, vendored; see docs/DESIGN.md). The backend keeps the
+ * theme: this app's own (`local`) or the theme shared with other apps on this computer (`shared`).
+ * localStorage holds only a pre-paint cache of the effective theme, read by index.html before the
+ * first paint, and the saved color palette.
  */
-export type Mode = 'system' | 'dark' | 'light'
-export type Accent = 'tempo' | 'indigo' | 'blue' | 'teal' | 'green' | 'orange' | 'rose' | 'violet' | 'slate'
-export type Surface = 'neutral' | 'cool' | 'warm'
+export type Mode = ThemeMode
+export type Source = 'local' | 'shared'
+export { ACCENT_PRESETS, RADIUS_PRESETS, SURFACE_PRESETS }
 
-export interface Appearance {
-  mode: Mode
-  accent: Accent | HexColor
-  surface: Surface | HexColor
+interface ThemeState { source: Source; theme: Theme; local: Theme | null; shared: Theme | null; shared_path: string }
+
+export interface Appearance extends Theme {
+  source: Source
+  sharedPath: string
+  hasShared: boolean
   palette: HexColor[]
 }
 
-/** Presets; `swatch` previews each one (the dark-mode --accent from tokens.css). */
-export const ACCENTS: { value: Accent; label: string; swatch: string }[] = [
-  { value: 'tempo', label: 'Tempo', swatch: '#426778' },
-  { value: 'indigo', label: 'Indigo', swatch: '#5b5bf0' }, { value: 'blue', label: 'Blue', swatch: '#2f6fdf' },
-  { value: 'teal', label: 'Teal', swatch: '#0b7d72' }, { value: 'green', label: 'Green', swatch: '#2a7d38' },
-  { value: 'orange', label: 'Orange', swatch: '#b94f0c' }, { value: 'rose', label: 'Rose', swatch: '#d0335e' },
-  { value: 'violet', label: 'Violet', swatch: '#8a4ee8' }, { value: 'slate', label: 'Slate', swatch: '#5a6676' },
-]
-export const SURFACES: { value: Surface; label: string }[] = [
-  { value: 'neutral', label: 'Neutral' }, { value: 'cool', label: 'Cool' }, { value: 'warm', label: 'Warm' },
-]
-export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', accent: 'tempo', surface: 'neutral', palette: [] }
+const CACHE_KEY = 'memoir-theme-cache'
+const PALETTE_KEY = 'memoir-palette'
+const LEGACY_KEY = 'memoir-appearance'
+const POLL_MS = 15_000
 
-const KEY = 'memoir-appearance'
-const LEGACY_KEY = 'memoir-theme'
+function readJson(key: string): unknown {
+  try { return JSON.parse(localStorage.getItem(key) || 'null') } catch { return null }
+}
 
-function load(): Appearance {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || 'null') as Partial<Appearance> | null
-    const legacy = localStorage.getItem(LEGACY_KEY) as Mode | null
-    const a = { ...DEFAULT_APPEARANCE, ...(legacy ? { mode: legacy } : {}), ...(saved ?? {}) }
-    return {
-      mode: (['system', 'dark', 'light'] as Mode[]).includes(a.mode) ? a.mode : 'system',
-      accent: isHexColor(a.accent) || ACCENTS.some((x) => x.value === a.accent) ? a.accent : DEFAULT_APPEARANCE.accent,
-      surface: isHexColor(a.surface) || SURFACES.some((x) => x.value === a.surface) ? a.surface : DEFAULT_APPEARANCE.surface,
-      palette: Array.isArray(a.palette) ? [...new Set(a.palette.filter(isHexColor).map((hex) => hex.toLowerCase() as HexColor))] : [],
-    }
-  } catch {
-    return DEFAULT_APPEARANCE
-  }
+function initialPalette(): HexColor[] {
+  const saved = readJson(PALETTE_KEY) ?? (readJson(LEGACY_KEY) as { palette?: unknown } | null)?.palette
+  return Array.isArray(saved) ? [...new Set(saved.filter(isHexColor).map((hex) => hex.toLowerCase() as HexColor))] : []
 }
 
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
-let current = load()
+let current: Appearance = {
+  ...parseTheme(readJson(CACHE_KEY)), source: 'local', sharedPath: '', hasShared: false, palette: initialPalette(),
+}
+let state: ThemeState | null = null
+let requestSeq = 0
 const listeners = new Set<() => void>()
 
-export function resolvedTheme(a: Appearance = current): 'dark' | 'light' {
-  if (a.mode === 'system') return media?.matches === false ? 'light' : 'dark'
-  return a.mode
+function themeOf(a: Appearance): Theme {
+  return parseTheme(a)
 }
 
-function apply() {
-  const root = document.documentElement
-  root.dataset.theme = resolvedTheme()
-  for (const role of ['accent', 'surface'] as const) {
-    const value = current[role]
-    const custom = isHexColor(value)
-    root.dataset[role] = custom ? 'custom' : value
-    if (custom) root.style.setProperty(`--${role}-seed`, value)
-    else root.style.removeProperty(`--${role}-seed`)
-  }
-}
-
-media?.addEventListener('change', () => {
-  if (current.mode !== 'system') return
-  apply()
+function publish(next: Appearance) {
+  current = next
+  applyTheme(themeOf(next), document.documentElement, media?.matches)
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(themeOf(next))) } catch { /* cache only */ }
   listeners.forEach((l) => l())
-})
+}
 
-export function setAppearance(next: Partial<Appearance>) {
-  current = { ...current, ...next }
+function adopt(s: ThemeState) {
+  state = s
+  const same = JSON.stringify(themeOf(current)) === JSON.stringify(s.theme)
+  if (same && current.source === s.source && current.hasShared === !!s.shared && current.sharedPath === s.shared_path) return
+  publish({ ...current, ...s.theme, source: s.source, sharedPath: s.shared_path, hasShared: !!s.shared })
+}
+
+async function save(source: Source, theme: Theme) {
+  const seq = ++requestSeq
   try {
-    localStorage.setItem(KEY, JSON.stringify(current))
-    localStorage.removeItem(LEGACY_KEY)
-  } catch { /* storage unavailable: the choice lasts for this page only */ }
-  apply()
+    const s = await api.put<ThemeState>('/api/theme', { source, theme })
+    if (seq === requestSeq) adopt(s)
+  } catch { /* keep the applied theme; the next refresh reconciles */ }
+}
+
+async function refresh() {
+  const seq = requestSeq
+  try {
+    const s = await api.get<ThemeState>('/api/theme')
+    if (seq !== requestSeq) return
+    // First run after the move from browser storage: carry over the saved light or dark choice.
+    const legacy = readJson(LEGACY_KEY) as { mode?: unknown } | null
+    if (legacy && s.source === 'local' && !s.local) {
+      try { localStorage.removeItem(LEGACY_KEY); localStorage.setItem(PALETTE_KEY, JSON.stringify(current.palette)) } catch { /* ignore */ }
+      await save('local', parseTheme({ ...DEFAULT_THEME, mode: legacy.mode }))
+      return
+    }
+    adopt(s)
+  } catch { /* offline or server restarting: keep the cached theme */ }
+}
+
+export function setAppearance(patch: Partial<Theme>) {
+  const theme = parseTheme({ ...themeOf(current), ...patch })
+  publish({ ...current, ...theme })
+  void save(current.source, theme)
+}
+
+/** Switch between this app's own theme and the shared one. Joining adopts the shared theme if any. */
+export function setSource(source: Source) {
+  if (source === current.source) return
+  const theme = source === 'shared' ? state?.shared ?? themeOf(current) : state?.local ?? themeOf(current)
+  publish({ ...current, ...theme, source })
+  void save(source, theme)
+}
+
+function setPalette(palette: HexColor[]) {
+  try { localStorage.setItem(PALETTE_KEY, JSON.stringify(palette)) } catch { /* this page only */ }
+  current = { ...current, palette }
   listeners.forEach((l) => l())
 }
 
 export function rememberColor(color: HexColor) {
-  if (!current.palette.includes(color)) setAppearance({ palette: [...current.palette, color] })
+  if (!current.palette.includes(color)) setPalette([...current.palette, color])
 }
 
 export function forgetColor(color: HexColor) {
-  setAppearance({ palette: current.palette.filter((saved) => saved !== color) })
+  setPalette(current.palette.filter((saved) => saved !== color))
+}
+
+export function resolvedTheme(a: Appearance = current): 'dark' | 'light' {
+  return resolveMode(a.mode, media?.matches)
 }
 
 function subscribe(l: () => void) {
@@ -108,4 +135,18 @@ export function useResolvedTheme(): 'dark' | 'light' {
   return useSyncExternalStore(subscribe, () => resolvedTheme())
 }
 
-apply()
+media?.addEventListener('change', () => {
+  if (current.mode === 'system') publish(current)
+})
+
+// Follow changes other apps make to the shared theme: on return to the window, and while visible.
+if (typeof window !== 'undefined') {
+  window.addEventListener('focus', () => void refresh())
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void refresh() })
+  setInterval(() => {
+    if (current.source === 'shared' && document.visibilityState === 'visible') void refresh()
+  }, POLL_MS)
+}
+
+applyTheme(themeOf(current), document.documentElement, media?.matches)
+void refresh()

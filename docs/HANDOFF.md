@@ -1,7 +1,7 @@
 ﻿---
-updated: 2026-12-01
+updated: 2026-12-12
 branch: main
-history: [2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -24,7 +24,8 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 72 tests, frontend lint, type check, build), 2026-12-01.
+- [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 77 tests, frontend lint, type check, build), 2026-12-12.
+- [verified] Appearance now uses the shared theme-kit (history 2026-12-12-theme-kit-glass): green glass default, Settings has Sync, material, corners and outlines. Browser-checked on `.library` with the shared file redirected; the owner's default library has not been opened with it yet (its old accent and surface choices are replaced, only light or dark carries over).
 - [verified] M3 on a scratch copy of the full library: the lists job read 13 stored archives in
   0.11 s; list queries 2 to 30 ms. Browser: Playlists, a playlist, Comments, Subscriptions (all and
   never watched), Clips and more (clips, uploads), a list-only video page, a never-watched subscribed

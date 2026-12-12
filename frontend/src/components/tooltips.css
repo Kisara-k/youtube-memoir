@@ -3,7 +3,7 @@
   width: max-content;
   padding: var(--sp2) 10px;
   border-radius: var(--r-ctl);
-  background: var(--raised);
+  background: var(--popover-solid);
   color: var(--text);
   box-shadow: var(--shadow);
   font-size: var(--fs-label);
@@ -35,7 +35,7 @@
   width: 7px;
   height: 7px;
   transform: translateX(-50%) rotate(45deg);
-  background: var(--raised);
+  background: var(--popover-solid);
 }
 
 .anchored-tooltip[data-below]::before { top: auto; bottom: 100%; }

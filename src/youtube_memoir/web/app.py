@@ -25,6 +25,7 @@ from ..history.importer import ImportError_, inspect_archive, pending_list_reads
 from ..jobs import JobBusy, Jobs
 from ..library import Library, now
 from ..media import images
+from . import theme_kit
 
 FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
 Kind = Literal["details", "images"]
@@ -84,6 +85,22 @@ class StartBody(BaseModel):
 
 class BackupBody(BaseModel):
     include_thumbnails: bool = False
+
+
+class ThemeBody(BaseModel):
+    source: Literal["local", "shared"]
+    theme: dict[str, Any]
+
+
+def theme_state(library: Library) -> dict[str, Any]:
+    """Appearance as theme-kit sees it: where it comes from, the effective theme and both candidates."""
+    settings = library.settings()
+    local = settings["appearance_theme"] and theme_kit.parse_theme(settings["appearance_theme"])
+    shared = theme_kit.read_shared()
+    source = settings["appearance_source"] if settings["appearance_source"] in ("local", "shared") else "local"
+    effective = (shared if source == "shared" else None) or local or theme_kit.parse_theme({})
+    return {"source": source, "theme": effective, "local": local or None, "shared": shared,
+            "shared_path": str(theme_kit.shared_path())}
 
 
 def _filters(accounts: str | None, start: str | None, end: str | None, platform: str,
@@ -188,6 +205,20 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
         except KeyError as exc:
             raise HTTPException(400, str(exc)) from exc
         return get_settings()
+
+    @app.get("/api/theme")
+    def get_theme():
+        return theme_state(library)
+
+    @app.put("/api/theme")
+    def put_theme(body: ThemeBody):
+        if body.source == "shared":
+            theme_kit.write_shared(body.theme)
+            library.update_settings({"appearance_source": "shared"})
+        else:
+            library.update_settings({"appearance_source": "local",
+                                     "appearance_theme": theme_kit.parse_theme(body.theme)})
+        return theme_state(library)
 
     @app.put("/api/settings/api-key")
     def put_key(body: KeyBody):

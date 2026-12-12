@@ -4,7 +4,8 @@
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: var(--page);
+  background: var(--page-glow), var(--page);
+  background-attachment: fixed;
   color: var(--text);
   font: var(--fs-body)/1.45 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -57,7 +58,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .crumbs { font-size: 12px; color: var(--text-3); margin-bottom: var(--sp1); }
 
 /* Cards ------------------------------------------------------------------------------------ */
-.card { background: var(--card); border-radius: var(--r-card); padding: var(--sp4); min-width: 0; }
+.card {
+  background: var(--card); border-radius: var(--r-card); padding: var(--sp4); min-width: 0;
+  box-shadow: inset 0 0 0 1px var(--card-border), var(--card-highlight);
+}
 .card.flush { padding: 0; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp3); margin-bottom: var(--sp3); min-height: 24px; }
 .card-head h2, .card-title { font-size: 13px; font-weight: 600; margin: 0; }
@@ -137,7 +141,7 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; 
 .field-error {
   position: absolute; z-index: 6; inset: calc(100% + var(--sp1)) auto auto 0; width: max-content;
   max-width: min(22rem, 70vw); padding: var(--sp1) var(--sp2); border-radius: var(--r-ctl);
-  background: var(--card); color: var(--danger); box-shadow: var(--shadow); font-size: var(--fs-label);
+  background: var(--popover-solid); color: var(--danger); box-shadow: var(--shadow); font-size: var(--fs-label);
 }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 
@@ -179,7 +183,7 @@ button.kpi.on:hover { background: var(--raised); }
   padding-inline-end: var(--sp2);
   margin-inline-end: calc(-1 * var(--sp2));
 }
-.rank-scroll .rank-head { position: sticky; top: 0; z-index: 2; background: var(--card); flex: 0 0 var(--overview-head); }
+.rank-scroll .rank-head { position: sticky; top: 0; z-index: 2; background: var(--card-solid); flex: 0 0 var(--overview-head); }
 .rank-row:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; box-shadow: none; }
 .rank-empty { padding: var(--sp2); }
 .scroll-more { flex: none; min-height: 2px; font-size: var(--fs-label); text-align: center; color: var(--text-2); }
@@ -192,7 +196,7 @@ button.kpi.on:hover { background: var(--raised); }
 table.data { width: 100%; border-collapse: collapse; font-size: var(--fs-table); }
 table.data th {
   text-align: left; font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .02em;
-  padding: 8px 10px; white-space: nowrap; border-bottom: 1px solid var(--hairline); position: sticky; top: 0; background: var(--card);
+  padding: 8px 10px; white-space: nowrap; border-bottom: 1px solid var(--hairline); position: sticky; top: 0; background: var(--card-solid);
 }
 table.data th.r, table.data td.r { text-align: right; }
 table.data th button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
@@ -351,7 +355,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
   display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
 }
 .swatch svg { width: 14px; height: 14px; }
-.swatch:is([aria-pressed="true"], .swatch-current) { box-shadow: 0 0 0 1px var(--card), 0 0 0 3px var(--text-2); }
+.swatch:is([aria-pressed="true"], .swatch-current) { box-shadow: 0 0 0 1px var(--card-solid), 0 0 0 3px var(--text-2); }
 .swatch-add { background: var(--raised); box-shadow: inset 0 0 0 1px var(--input-border); }
 .swatch-add:hover { background: var(--raised-hover); color: var(--text); }
 .swatch:not(.swatch-add):hover { filter: brightness(1.13); }
@@ -376,10 +380,10 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .account-date { max-width: 26%; overflow: hidden; text-overflow: ellipsis; }
 .with-stats .account-row .value { min-width: 4ch; text-align: right; }
 .account-sample { display: block; flex: none; width: 14px; height: 14px; border-radius: 50%; }
-.account-color .account-sample { box-shadow: 0 0 0 2px var(--card); width: 12px; height: 12px; }
+.account-color .account-sample { box-shadow: 0 0 0 2px var(--card-solid); width: 12px; height: 12px; }
 .color-popover {
   border: 1px solid var(--input-border); border-radius: var(--r-card); padding: var(--sp2);
-  background: var(--card); color: var(--text); box-shadow: var(--shadow);
+  background: var(--popover); color: var(--text); box-shadow: var(--shadow); backdrop-filter: var(--glass-blur);
   max-width: calc(100vw - 2 * var(--sp3)); max-height: calc(100dvh - 2 * var(--sp3)); width: 258px;
 }
 .color-popover:has(> .palette-row):not(.account-picker) {
@@ -519,6 +523,6 @@ ul.plain li .dot { align-self: center; }
 
 /* Dialog ----------------------------------------------------------------------------------- */
 .dialog-backdrop { position: fixed; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 50; }
-.dialog { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: var(--sp5); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
+.dialog { background: var(--popover); backdrop-filter: var(--glass-blur); border-radius: var(--r-card); box-shadow: var(--shadow), inset 0 0 0 1px var(--card-border); padding: var(--sp5); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; }
 .dialog h2 { margin: 0 0 var(--sp3); font-size: 17px; }
 .dialog .actions { display: flex; justify-content: flex-end; gap: var(--sp2); margin-top: var(--sp4); }

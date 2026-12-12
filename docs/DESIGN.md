@@ -2,8 +2,10 @@
 
 Visual direction and tokens for the web interface. Reference-grounded: derived from captured
 analytics dashboards (KPI strip plus chart card, ranked lists with proportional bars, sidebar
-navigation). Tempo's blue-gray accent, neutral surfaces and calendar swatches inform the current
-dark and light themes. Tokens live in
+navigation). Since 2026-12-12 the surfaces follow the owner's franziska-studio glass look (owner's
+reference): green-tinted charcoal, a soft accent glow on the page, translucent panels with a faint
+tinted hairline. Theme roles come from the shared theme-kit (`frontend/src/theme-kit/`, vendored
+from `C:\Dev\Agentic\Tooling\ui-theming\theme-kit`; never edit the copy). Tokens live in
 `frontend/src/styles/tokens.css`; components use only those variables.
 
 ## Layout
@@ -78,30 +80,35 @@ dark and light themes. Tokens live in
   comments as a compact message list) only when the video is on a list.
 
 ## Color roles
-| Role | Dark | Light |
-|---|---|---|
-| Page plane | `#101112` | `#f4f6f7` |
-| Card surface | `#151617` | `#ffffff` |
-| Raised / selected | `#1b1c1e` | `#f7f8f9` |
-| Hover | `#222326` | `#e9edef` |
-| List bar / account row | `#202123` | `#edf0f2` |
-| Hairline / gridline | `#2a2b2e` | `#dce1e4` |
-| Text primary | `#f2f2f2` | `#20272c` |
-| Text secondary | `#b7b8bb` | `#4e5961` |
-| Text muted | `#8a8d92` | `#626d75` |
-| Accent (primary button) | `#426778` | `#3e7185` |
-| Accent text, focus ring | `#adc1c9` | `#274d5d` |
-| Warning / danger text | `#f0b44c` / `#f07a7a` | `#a16207` / `#b91c1c` |
+Every theme role derives from two seeds (accent, surface) in OKLCH: the seed's hue and a capped
+chroma are kept, lightness is fixed per role. Default seeds: surface `#2f6f5a`, accent `#5fe0a8`.
 
-Customization (Settings): theme mode (match system, light, dark); nine accent presets (Tempo default,
-indigo, blue, teal, green, orange, rose, violet, slate), each with a dark and a light `--accent` that carries
-white text at 4.5:1 or more and an `--accent-text` for text and focus rings; surface tones neutral
-(default, the table above), cool and warm, each a full set of plane, card, raised, bar, hairline and
-input colors. A matching round control opens the saved palette. The plus slot opens a saturation and
-hue picker with a hex value and preview. Save applies the draft. Add color keeps it as a reusable
-swatch, with Delete color available from its context menu. Custom accents derive separate button and text colors. Custom surfaces
-use the selected hue as a tint, with fixed lightness levels for the theme's planes and controls.
-Hover shades are derived with `color-mix`. The sidebar mark follows the active accent.
+| Role (memoir token: kit token) | Dark lightness | Light lightness |
+|---|---|---|
+| Page plane (`--page`: `--t-bg`), plus `--page-glow` | 0.183 | 0.962 |
+| Card (`--card`: `--t-panel`) | 0.216 at 74% opacity (glass) | 0.995 at 72% |
+| Sticky headers, swatch rings (`--card-solid`) | 0.216 opaque | 0.993 opaque |
+| Popovers, dialogs (`--popover`, blurred) / tooltips (`--popover-solid`) | 0.25 at 90% / opaque | 0.99 |
+| Raised, hover, list bar | light tint at 6%, 10%, 5% | dark tint at 5.5%, 9.5%, 5% |
+| Hairline / input border | light tint at 9% / 16% | dark tint at 10% / 20% |
+| Text primary, secondary, muted | 0.945, 0.76, 0.64 | 0.24, 0.42, 0.50 |
+| Accent (primary button, white text) | seed lightness clamped to 0.38 to 0.50 | same |
+| Accent text, focus ring | clamped to 0.77 to 0.86 | clamped to 0.36 to 0.46 |
+| Warning / danger / good text | `#e6b455` / `#f0736a` / `#4cc38a` | `#a16207` / `#b91c1c` / `#15803d` |
+
+Glass: cards are translucent over a fixed page glow (accent at 7% top left, surface at 16% bottom
+right); they carry a 1 px inset hairline (`--card-border`) and a faint top highlight. Blur
+(`backdrop-filter`) is used only where content passes beneath: the filter bar, popovers and dialogs.
+Solid material makes panels and fills opaque and drops the glow.
+
+Customization (Settings, Appearance): Sync (use the theme shared with other apps on this computer,
+or this app's own); theme mode (match system, light, dark); material (glass, solid); nine accent seed
+presets (Mint default, Tempo, indigo, blue, teal, orange, rose, violet, slate) plus the saved-palette
+control; surface presets Green (default), Neutral, Cool, Warm plus a custom tint; corners Sharp 2,
+Small 5, Medium 8 (default), Round 12 px; outlines None, Subtle (default), Strong. The palette control
+opens a saturation and hue picker with a hex value and preview; Add color keeps it as a reusable
+swatch, with Delete color in its context menu. The theme is stored by the backend (`/api/theme`);
+the browser keeps only a pre-paint cache and the saved palette. The sidebar mark follows the accent.
 
 Data colors: Sky, Tangerine, Peacock, Gold, Flamingo, Basil, Lavender and Tomato, in that slot order.
 Dark surfaces use brighter swatches and light surfaces use deeper values. Custom account colors
@@ -116,7 +123,8 @@ hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch
 - KPI values 22 px / 600 (proportional figures); body 14 px; tables 13 px with tabular figures.
 
 ## Shape and spacing
-- Spacing scale 4, 8, 12, 16, 24, 32. Card radius 8 px, controls 6 px, list bars and chart data-ends 4 px.
+- Spacing scale 4, 8, 12, 16, 24, 32. Radii follow the Corners setting (base r, default 8 px): cards
+  r, controls 0.625 r, list bars and chart data-ends 0.5 r.
 - Controls 30 px high; table rows 34 px; inputs have a shaded fill and one muted border.
 - Buttons: primary filled accent; secondary shaded (`raised`) with hover one step lighter; ghost for
   utility actions. Focus: 2 px accent ring with 2 px offset.
