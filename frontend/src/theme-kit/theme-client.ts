@@ -4,7 +4,6 @@
  * - The stylesheet link (id "theme-kit-css") is server-rendered CSS; this client swaps it to a new
  *   version only after the new one has loaded, so there is no flash.
  * - `data-theme` on <html> mirrors the CSS `--t-mode` for app tokens and JS that key on it.
- * - Live preview injects unsaved CSS as a <style> until the committed version has loaded.
  * - Transports are pluggable: `sseTransport` for an HTTP backend, a Tauri `listen` wrapper later.
  */
 
@@ -12,19 +11,16 @@ export type Unsubscribe = () => void;
 export type Transport = (onVersion: (version: string) => void) => Unsubscribe;
 
 export interface ThemeClient {
-  /** Show CSS for unsaved settings; null removes it. */
-  setPreview(css: string | null): void;
   /** Check for a new version now (after a save, on focus). */
   refresh(): Promise<void>;
   /** The resolved mode currently shown. */
   mode(): 'light' | 'dark';
-  /** Called after each applied change (new version, preview, system mode change). */
+  /** Called after each applied change (new version, system mode change). */
   onChange(listener: () => void): Unsubscribe;
   stop(): void;
 }
 
 const LINK_ID = 'theme-kit-css';
-const PREVIEW_ID = 'theme-kit-preview';
 
 /** Copy the stylesheet's `--t-mode` into `data-theme`. */
 export function syncMode(): 'light' | 'dark' {
@@ -44,8 +40,6 @@ export function startThemeClient(options: { href: string; transport?: Transport 
     listeners.forEach((l) => l());
   };
 
-  const removePreview = () => document.getElementById(PREVIEW_ID)?.remove();
-
   const swap = (next: string) => {
     if (next === version) return;
     version = next;
@@ -61,7 +55,6 @@ export function startThemeClient(options: { href: string; transport?: Transport 
       }
       old?.remove();
       link.id = LINK_ID;
-      removePreview();
       changed();
     };
     link.onerror = () => link.remove();
@@ -92,20 +85,6 @@ export function startThemeClient(options: { href: string; transport?: Transport 
   syncMode();
 
   return {
-    setPreview(css) {
-      if (css === null) {
-        removePreview();
-      } else {
-        let style = document.getElementById(PREVIEW_ID) as HTMLStyleElement | null;
-        if (!style) {
-          style = document.createElement('style');
-          style.id = PREVIEW_ID;
-          document.head.append(style);
-        }
-        style.textContent = css;
-      }
-      changed();
-    },
     refresh,
     mode: syncMode,
     onChange(listener) {

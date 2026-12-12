@@ -263,22 +263,6 @@ class Store:
         out = render(st.theme, mode=st.appearance.mode, contrast=st.appearance.contrast, transparency=transparency)
         return out, _digest(out.css.encode()), st
 
-    def preview(self, patch: dict[str, Any], *, transparency: bool = True) -> Rendered:
-        """Render an unsaved patch over the current state (DESIGN D12)."""
-        st = self.state()
-        appearance = st.appearance
-        theme_id = patch.get("theme") if patch.get("theme") in st.themes else appearance.theme
-        base = st.themes.get(theme_id, st.base_theme)
-        overrides = dict(appearance.overrides.get(base.id, {}))
-        for key, value in (patch.get("overrides") or {}).get(base.id, {}).items():
-            if value is None:
-                overrides.pop(key, None)
-            elif key in OVERRIDE_KEYS and style_value(key, value, key, []) is not None:
-                overrides[key] = value
-        mode = patch.get("mode", appearance.mode)
-        contrast = patch.get("contrast", appearance.contrast)
-        return render(apply_overrides(base, overrides), mode=mode, contrast=contrast, transparency=transparency)
-
     # Writing -------------------------------------------------------------------------------------
     def _patch_file(self, path: Path, *, app_file: bool, edit) -> None:
         """Re-read, check, edit with tomlkit and replace if the file did not change meanwhile."""

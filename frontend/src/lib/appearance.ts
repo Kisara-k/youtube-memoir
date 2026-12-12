@@ -5,8 +5,8 @@ import { isHexColor, type HexColor } from './colors'
 
 /**
  * Appearance through theme-kit 2 (src/theme-kit, vendored from Tooling/ui-theming; see docs/DESIGN.md).
- * The backend owns the theme files and renders /api/theme.css; this module keeps the Settings state,
- * sends changes, and previews unsaved ones. Nothing about the theme is kept in browser storage.
+ * The backend owns the theme files and renders /api/theme.css; this module keeps the Settings state
+ * and saves each change at once. Nothing about the theme is kept in browser storage.
  */
 export type Mode = 'system' | 'light' | 'dark'
 export type Follow = 'shared' | 'app'
@@ -43,14 +43,11 @@ export interface ThemePatch {
 
 export interface Appearance {
   state: ThemeState | null
-  /** Unsaved changes shown as a preview. */
-  draft: Partial<Effective>
   error: string | null
   palette: HexColor[]
 }
 
-const COMMIT_IDLE_MS = 400
-let current: Appearance = { state: null, draft: {}, error: null, palette: [] }
+let current: Appearance = { state: null, error: null, palette: [] }
 const listeners = new Set<() => void>()
 
 function publish(next: Partial<Appearance>) {
@@ -85,46 +82,16 @@ export async function updateAppearance(patch: ThemePatch) {
     await client.refresh()
   } catch (err) {
     if (seq === requestSeq) publish({ error: err instanceof Error ? err.message : String(err) })
-    client.setPreview(null)
   }
 }
 
-// Live preview: render unsaved values server-side, show them at once, commit after a pause.
-let previewSeq = 0
-let commitTimer: ReturnType<typeof setTimeout> | undefined
-export function previewAppearance(changes: Partial<Effective>) {
+/** Change customizations of the active theme; saved at once as overrides (null removes one). */
+export function customize(changes: Partial<Record<OverrideKey, string | number | null>>) {
   const state = current.state
-  if (!state) return
-  const draft = { ...current.draft, ...changes }
-  publish({ draft })
-  const seq = ++previewSeq
-  void fetch('/api/theme/preview', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Memoir': '1' },
-    body: JSON.stringify({ overrides: { [state.theme]: draft } }),
-  }).then(async (res) => { if (res.ok && seq === previewSeq) client.setPreview(await res.text()) }).catch(() => {})
-  clearTimeout(commitTimer)
-  commitTimer = setTimeout(() => void commitDraft(), COMMIT_IDLE_MS)
-}
-
-export async function commitDraft() {
-  clearTimeout(commitTimer)
-  const state = current.state
-  const draft = current.draft
-  if (!state || !Object.keys(draft).length) return
-  previewSeq++ // ignore late previews
-  publish({ draft: {} })
-  await updateAppearance({ overrides: { [state.theme]: draft } })
-}
-
-/** Remove one customization of the active theme (back to the theme file's value). */
-export function resetOverride(key: OverrideKey) {
-  const state = current.state
-  if (state) void updateAppearance({ overrides: { [state.theme]: { [key]: null } } })
+  if (state) void updateAppearance({ overrides: { [state.theme]: changes } })
 }
 
 export async function saveThemeAs(name: string) {
-  await commitDraft()
   try {
     adopt(await api.post<ThemeState>('/api/theme/save-as', { name }))
     await client.refresh()

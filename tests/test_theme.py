@@ -52,13 +52,6 @@ def test_follow_app_keeps_its_own_file(client, isolated_theme):
     assert not (isolated_theme / "shared" / "appearance.toml").exists()
 
 
-def test_preview_returns_css_without_writing(client, isolated_theme):
-    res = client.post("/api/theme/preview", headers=H, json={"overrides": {"glass-green": {"accent": "#ff00aa"}}})
-    assert res.status_code == 200 and "--t-accent:" in res.text
-    assert res.text != client.get("/api/theme.css").text
-    assert not (isolated_theme / "shared" / "appearance.toml").exists()
-
-
 def test_save_as_creates_and_selects_a_theme(client, isolated_theme):
     client.put("/api/theme", headers=H, json={"overrides": {"glass-green": {"accent": "#f59a5b"}}})
     body = client.post("/api/theme/save-as", headers=H, json={"name": "Sunset"}).json()

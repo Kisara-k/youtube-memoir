@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-12
 branch: main
-history: [2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -28,7 +28,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
 - [verified] Appearance uses theme-kit 2 (history 2026-12-12-theme-kit-2). Browser-checked on `.library` with both theme folders redirected to a scratch folder:
   - migration from 1.0.0 rows
   - a hand edit reaching the open page within 1 s with no reload
-  - preview then commit
+  - each customization click saving at once (the preview path was removed afterwards; see history 2026-12-12-theme-direct-save)
   - Sync, save-as and more contrast
   - light and dark
   - the solid fallback from both the backend switch and the browser media query

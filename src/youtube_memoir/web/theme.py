@@ -112,11 +112,6 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
             raise HTTPException(400, str(exc)) from exc
         return state()
 
-    @app.post("/api/theme/preview")
-    def preview_theme(patch: ThemePatch):
-        css = store.preview(patch.body(), transparency=system.transparency_enabled()).css
-        return Response(css, media_type="text/css", headers={"Cache-Control": "no-store"})
-
     @app.post("/api/theme/save-as")
     def save_as(body: SaveAsBody):
         try:

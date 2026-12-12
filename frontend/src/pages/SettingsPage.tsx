@@ -10,7 +10,7 @@ import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import {
-  previewAppearance, revealThemesFolder, saveThemeAs, updateAppearance, useAppearance, type Effective, type Mode, type Outline,
+  customize, revealThemesFolder, saveThemeAs, updateAppearance, useAppearance, type Effective, type Mode, type Outline,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 
@@ -94,13 +94,13 @@ const OUTLINES: { label: string; value: Outline }[] = [{ label: 'None', value: '
 const MODES: { label: string; value: Mode }[] = [{ label: 'Match system', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
 
 function AppearanceCard() {
-  const { state, draft, error } = useAppearance()
+  const { state, error } = useAppearance()
   const [name, setName] = useState('')
   if (!state) return <section className="card" aria-label="Appearance"><div className="card-head"><h2>Appearance</h2></div><LoadingRows rows={3} /></section>
-  const v: Effective = { ...state.effective, ...draft }
+  const v: Effective = state.effective
   const customized = Object.keys(state.overrides).length > 0
   const themeName = state.themes.find((t) => t.id === state.theme)?.name ?? state.theme
-  const set = (changes: Partial<Effective>) => previewAppearance(changes)
+  const set = (changes: Partial<Effective>) => customize(changes)
   return (
     <section className="card" aria-label="Appearance">
       <div className="card-head">
@@ -190,7 +190,7 @@ function AppearanceCard() {
         <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void saveThemeAs(name.trim()); setName('') } }}>
           <input className="input" value={name} maxLength={60} placeholder="New theme name" aria-label="New theme name" onChange={(e) => setName(e.target.value)} />
           <button className="btn" type="submit" disabled={!name.trim()}>Save as theme</button>
-          {customized && <button className="btn ghost" type="button" onClick={() => void updateAppearance({ overrides: { [state.theme]: { accent: null, surface: null, material: null, radius: null, outline: null } } })}>
+          {customized && <button className="btn ghost" type="button" onClick={() => customize({ accent: null, surface: null, material: null, radius: null, outline: null })}>
             Reset to {themeName}
           </button>}
         </form>

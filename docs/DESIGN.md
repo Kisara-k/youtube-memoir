@@ -116,8 +116,8 @@ Customization (Settings, Appearance):
 - "Customize <theme>": material, accent presets (Green, Blue, Amber, Rose, Violet) plus the
   saved-palette control, surface presets (Green, Neutral, Blue, Plum) plus a custom tint, corners
   (Square 0, Small 4, Medium 8, Large 12 px) and outlines.
-- Changes preview at once and are saved after 0.4 s. They are stored as overrides of that theme in
-  the appearance file. "Save as theme" writes them as a new theme file, and "Reset to <theme>"
+- Each change is saved at once and the page restyles. Changes are stored as overrides of that theme
+  in the appearance file. "Save as theme" writes them as a new theme file, and "Reset to <theme>"
   removes them.
 - A note appears when the accent had to move noticeably to stay readable. Problems in theme files
   are listed under the card.

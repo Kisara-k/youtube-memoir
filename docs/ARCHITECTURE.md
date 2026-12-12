@@ -129,12 +129,12 @@ set, 2026-11-26: overview 136 ms (music) and 174 ms (YouTube) against 78 ms unfi
 `account_colors` in the settings table), so they follow the library and its backups. Color values
 accept a numeric palette slot or a validated `#rrggbb` seed. Appearance is not a library setting:
 `web/theme.py` wires the vendored theme-kit (`web/theme_kit/`) to `/api/theme` (state, patch),
-`/api/theme/preview`, `/api/theme/save-as`, `/api/theme/reveal`, `/api/theme.css` (ETag, no-cache)
+`/api/theme/save-as`, `/api/theme/reveal`, `/api/theme.css` (ETag, no-cache)
 and `/api/theme/events` (SSE version stream from a `watchfiles` watcher). Files: themes and the
 shared appearance in `%APPDATA%\Agentic\theme\` (`AGENTIC_THEME_DIR`), this app's own
 `appearance.toml` (with `follow`) in `%APPDATA%\youtube-memoir\` (`MEMOIR_CONFIG_DIR`). `index.html`
 links the stylesheet render-blocking and sets `data-theme` from its `--t-mode` before first paint;
-`lib/appearance.ts` keeps Settings state, previews and commits. The saved color swatches live in the
+`lib/appearance.ts` keeps Settings state and saves each change at once. The saved color swatches live in the
 appearance file too. On first start the 1.0.0 `appearance_*` settings rows are migrated and deleted. An
 empty account selection is sent as `accounts=none` and matches nothing. Table column order is per
 browser too (`memoir-columns-<table>`, `lib/columns.ts`).
@@ -147,7 +147,7 @@ order in the drag-end render so the drag preview and saved row order meet withou
 frame. The response reconciles the settings cache without a second fetch after success. A failure
 restores the previous values. The swatch picker uses native popover dismissal and focus recovery.
 Accent, surface and account pickers share a `react-colorful` 5.7 editor. Save applies the draft to the
-active role. Add color stores the draft in the browser palette, and the saved swatch's context menu
+active role. Add color stores the draft in the saved palette (the appearance file), and the saved swatch's context menu
 can remove it independently of active colors. The sidebar mark uses the derived accent tokens.
 
 **URL state.** Filters, sort and search live in the URL. The sidebar remembers each visited view's
