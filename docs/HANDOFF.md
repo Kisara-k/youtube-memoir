@@ -1,7 +1,7 @@
-﻿---
+---
 updated: 2026-12-12
 branch: main
-history: [2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -24,8 +24,16 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 77 tests, frontend lint, type check, build), 2026-12-12.
-- [verified] Appearance now uses the shared theme-kit (history 2026-12-12-theme-kit-glass): green glass default, Settings has Sync, material, corners and outlines. Browser-checked on `.library` with the shared file redirected; the owner's default library has not been opened with it yet (its old accent and surface choices are replaced, only light or dark carries over).
+- [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 82 tests, frontend lint, type check, build), 2026-12-12.
+- [verified] Appearance uses theme-kit 2 (history 2026-12-12-theme-kit-2). Browser-checked on `.library` with both theme folders redirected to a scratch folder:
+  - migration from 1.0.0 rows
+  - a hand edit reaching the open page within 1 s with no reload
+  - preview then commit
+  - Sync, save-as and more contrast
+  - light and dark
+  - the solid fallback from both the backend switch and the browser media query
+- [verified] The owner's Windows "Transparency effects" is off (`EnableTransparency = 0`), so the real app shows solid surfaces. Glass was viewed only by injecting the glass block (debug).
+- [unknown] The owner's default library has not been started with kit 2 yet. Its 1.0.0 appearance rows migrate on first start.
 - [verified] M3 on a scratch copy of the full library: the lists job read 13 stored archives in
   0.11 s; list queries 2 to 30 ms. Browser: Playlists, a playlist, Comments, Subscriptions (all and
   never watched), Clips and more (clips, uploads), a list-only video page, a never-watched subscribed

@@ -6,25 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
     <title>YouTube Memoir</title>
-    <script>
-      // Apply the cached theme before first paint (no flash). Mirrors applyTheme() in
-      // src/theme-kit/theme.ts; the cache is written by src/lib/appearance.ts.
-      (function () {
-        try {
-          var t = JSON.parse(localStorage.getItem('memoir-theme-cache') || 'null') ||
-            { mode: (JSON.parse(localStorage.getItem('memoir-appearance') || 'null') || {}).mode };
-          var root = document.documentElement;
-          var dark = t.mode === 'dark' || (t.mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-          root.dataset.theme = dark ? 'dark' : 'light';
-          if (t.material) root.dataset.tMaterial = t.material;
-          if (t.border) root.dataset.tBorder = t.border;
-          var hex = /^#[\da-f]{6}$/i;
-          if (hex.test(t.accent)) root.style.setProperty('--t-accent-seed', t.accent);
-          if (hex.test(t.surface)) root.style.setProperty('--t-surface-seed', t.surface);
-          if (typeof t.radius === 'number') root.style.setProperty('--t-radius', t.radius + 'px');
-        } catch (e) {}
-      })();
-    </script>
+    <!-- theme-kit (src/theme-kit/prepaint.html): server-rendered theme, data-theme set before first paint -->
+    <link rel="stylesheet" id="theme-kit-css" href="/api/theme.css" vite-ignore />
+    <script>document.documentElement.dataset.theme = getComputedStyle(document.documentElement).getPropertyValue('--t-mode').trim() === 'light' ? 'light' : 'dark';</script>
   </head>
   <body>
     <div id="root"></div>

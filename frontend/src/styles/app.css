@@ -60,7 +60,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Cards ------------------------------------------------------------------------------------ */
 .card {
   background: var(--card); border-radius: var(--r-card); padding: var(--sp4); min-width: 0;
-  box-shadow: inset 0 0 0 1px var(--card-border), var(--card-highlight);
+  box-shadow: inset 0 0 0 1px var(--card-border);
 }
 .card.flush { padding: 0; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp3); margin-bottom: var(--sp3); min-height: 24px; }
@@ -124,8 +124,8 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; 
 /* Filter bar ------------------------------------------------------------------------------- */
 .filterbar {
   position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp2) var(--sp3);
-  padding: var(--sp2) var(--sp3); background: color-mix(in srgb, var(--page) 88%, transparent);
-  backdrop-filter: blur(8px); margin: 0 calc(-1 * var(--sp3)); border-radius: var(--r-card);
+  padding: var(--sp2) var(--sp3); background: var(--popover);
+  backdrop-filter: var(--glass-blur); margin: 0 calc(-1 * var(--sp3)); border-radius: var(--r-card);
 }
 .filterbar .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* Accounts get a row of their own, its height reserved before the chips load, so the bar (and
@@ -361,6 +361,8 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .swatch:not(.swatch-add):hover { filter: brightness(1.13); }
 .swatch:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 .appearance-preview { padding: var(--sp3); border-radius: var(--r-ctl); background: var(--page); }
+.subhead { font-size: var(--fs-label); font-weight: 600; color: var(--text-2); margin: var(--sp2) 0 0; text-transform: none; }
+.theme-warnings { margin: 0; padding: var(--sp2) var(--sp3) var(--sp2) var(--sp5); border-radius: var(--r-ctl); background: var(--t-warning-subtle); color: var(--text); font-size: var(--fs-label); }
 .accent-link { color: var(--accent-text); font-size: 13px; }
 .account-list { list-style: none; margin-block: 0; margin-inline-start: 0; padding-block: 0; padding-inline-start: 0; display: flex; flex-direction: column; gap: var(--overview-gap, 2px); position: relative; }
 .accounts-card .card-head { flex-wrap: wrap; gap: var(--sp1) var(--sp3); }

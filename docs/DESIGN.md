@@ -4,8 +4,9 @@ Visual direction and tokens for the web interface. Reference-grounded: derived f
 analytics dashboards (KPI strip plus chart card, ranked lists with proportional bars, sidebar
 navigation). Since 2026-12-12 the surfaces follow the owner's franziska-studio glass look (owner's
 reference): green-tinted charcoal, a soft accent glow on the page, translucent panels with a faint
-tinted hairline. Theme roles come from the shared theme-kit (`frontend/src/theme-kit/`, vendored
-from `C:\Dev\Agentic\Tooling\ui-theming\theme-kit`; never edit the copy). Tokens live in
+tinted hairline. Theme roles come from the shared theme-kit 2 (`src/youtube_memoir/web/theme_kit/`
+and `frontend/src/theme-kit/`, vendored from `C:\Dev\Agentic\Tooling\ui-theming`, whose DESIGN.md
+and research/ give the reasons; never edit the copies). Tokens live in
 `frontend/src/styles/tokens.css`; components use only those variables.
 
 ## Layout
@@ -80,35 +81,46 @@ from `C:\Dev\Agentic\Tooling\ui-theming\theme-kit`; never edit the copy). Tokens
   comments as a compact message list) only when the video is on a list.
 
 ## Color roles
-Every theme role derives from two seeds (accent, surface) in OKLCH: the seed's hue and a capped
-chroma are kept, lightness is fixed per role. Default seeds: surface `#2f6f5a`, accent `#5fe0a8`.
+Themes are TOML files (bundled: Glass Green, the default; Tempo; Graphite). Each has an accent and a
+surface seed, optional light-mode seeds, and a style (material, corner radius, outlines). The backend
+resolves every role and serves the result as `/api/theme.css`. Each role is measured against every
+background it is used on and adjusted in lightness until it passes WCAG 2.2: 4.5:1 for text, 3:1 for
+control borders, focus and the accent fill. Under more contrast the targets are 7:1 and 4.5:1. So
+the values below are starting points, not fixed values; the kit's `vectors/resolve.v1.json` has the
+resolved colors.
 
-| Role (memoir token: kit token) | Dark lightness | Light lightness |
+| Memoir token | Kit role | Notes |
 |---|---|---|
-| Page plane (`--page`: `--t-bg`), plus `--page-glow` | 0.183 | 0.962 |
-| Card (`--card`: `--t-panel`) | 0.216 at 74% opacity (glass) | 0.995 at 72% |
-| Sticky headers, swatch rings (`--card-solid`) | 0.216 opaque | 0.993 opaque |
-| Popovers, dialogs (`--popover`, blurred) / tooltips (`--popover-solid`) | 0.25 at 90% / opaque | 0.99 |
-| Raised, hover, list bar | light tint at 6%, 10%, 5% | dark tint at 5.5%, 9.5%, 5% |
-| Hairline / input border | light tint at 9% / 16% | dark tint at 10% / 20% |
-| Text primary, secondary, muted | 0.945, 0.76, 0.64 | 0.24, 0.42, 0.50 |
-| Accent (primary button, white text) | seed lightness clamped to 0.38 to 0.50 | same |
-| Accent text, focus ring | clamped to 0.77 to 0.86 | clamped to 0.36 to 0.46 |
-| Warning / danger / good text | `#e6b455` / `#f0736a` / `#4cc38a` | `#a16207` / `#b91c1c` / `#15803d` |
+| `--page`, `--page-glow` | `--t-bg`, `--t-glow-1`, `--t-glow-2` | the glow gradient is composed here (accent top left, surface top right) |
+| `--card` / `--card-solid` | `--t-panel` / `--t-panel-solid` | glass panel alpha is solved per theme (Glass Green dark: 0.87) |
+| `--popover` / `--popover-solid` | `--t-overlay` / `--t-overlay-solid` | popovers, dialogs and the sticky filter bar; near-opaque so text passes over any content |
+| `--raised`, `--raised-hover`, `--bar`, `--input` | same names | translucent tints over panels |
+| `--card-border` | `--t-outline` | panel edge from the Outlines setting (none, subtle, strong) |
+| `--hairline` / `--input-border` | `--t-line` / `--t-control-border` | control border always at least 3:1 |
+| `--text`, `--text-2`, `--text-3` | same names | all at least 4.5:1 on every surface |
+| `--accent`, `--accent-hover`, `--on-accent`, `--accent-text` | same names | on-accent is black or white, whichever measures higher |
+| `--focus` ring | `--t-focus` | |
+| `--warn`, `--danger`, `--good` | `--t-warning`, `--t-danger`, `--t-success` | measured like text |
 
-Glass: cards are translucent over a fixed page glow (accent at 7% top left, surface at 16% bottom
-right); they carry a 1 px inset hairline (`--card-border`) and a faint top highlight. Blur
-(`backdrop-filter`) is used only where content passes beneath: the filter bar, popovers and dialogs.
-Solid material makes panels and fills opaque and drops the glow.
+Glass: panels are translucent over the page glow and carry a 1 px inset outline. Blur is used only
+where content passes beneath: the filter bar, popovers and dialogs. Glass switches to solid when the
+system asks for reduced transparency (including the Windows "Transparency effects" switch, which the
+backend also reads), more contrast or forced colors. On the owner's machine that switch is off, so
+the app shows the solid variant until it is turned on.
 
-Customization (Settings, Appearance): Sync (use the theme shared with other apps on this computer,
-or this app's own); theme mode (match system, light, dark); material (glass, solid); nine accent seed
-presets (Mint default, Tempo, indigo, blue, teal, orange, rose, violet, slate) plus the saved-palette
-control; surface presets Green (default), Neutral, Cool, Warm plus a custom tint; corners Sharp 2,
-Small 5, Medium 8 (default), Round 12 px; outlines None, Subtle (default), Strong. The palette control
-opens a saturation and hue picker with a hex value and preview; Add color keeps it as a reusable
-swatch, with Delete color in its context menu. The theme is stored by the backend (`/api/theme`);
-the browser keeps only a pre-paint cache and the saved palette. The sidebar mark follows the accent.
+Customization (Settings, Appearance):
+- Sync: follow the appearance shared with other apps on this computer, or keep this app's own.
+- Theme list, with Open themes folder.
+- Mode: match system, light or dark.
+- Contrast: standard or more.
+- "Customize <theme>": material, accent presets (Green, Blue, Amber, Rose, Violet) plus the
+  saved-palette control, surface presets (Green, Neutral, Blue, Plum) plus a custom tint, corners
+  (Square 0, Small 4, Medium 8, Large 12 px) and outlines.
+- Changes preview at once and are saved after 0.4 s. They are stored as overrides of that theme in
+  the appearance file. "Save as theme" writes them as a new theme file, and "Reset to <theme>"
+  removes them.
+- A note appears when the accent had to move noticeably to stay readable. Problems in theme files
+  are listed under the card.
 
 Data colors: Sky, Tangerine, Peacock, Gold, Flamingo, Basil, Lavender and Tomato, in that slot order.
 Dark surfaces use brighter swatches and light surfaces use deeper values. Custom account colors

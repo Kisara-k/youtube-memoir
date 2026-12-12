@@ -1,35 +1,35 @@
 /* Design tokens: see docs/DESIGN.md. Components use only these variables.
-   Theme roles alias theme-kit (src/theme-kit, vendored, do not edit); status, data and layout
+   Theme roles alias theme-kit's --t-* properties, served by the backend as /api/theme.css (linked in
+   index.html) with every text, border and fill pair contrast-checked. Data colors, shadows and layout
    tokens are this app's own. */
-@import '../theme-kit/theme-kit.css';
 
 :root {
   --page: var(--t-bg);
   --card: var(--t-panel);
   --card-solid: var(--t-panel-solid);
-  --popover: var(--t-overlay-panel);
+  --popover: var(--t-overlay);
   --popover-solid: var(--t-overlay-solid);
-  --card-border: var(--t-panel-border);
-  --card-highlight: var(--t-highlight);
+  --card-border: var(--t-outline);
   --glass-blur: var(--t-blur);
-  --page-glow: var(--t-glow);
+  --page-glow: radial-gradient(ellipse 70% 55% at 12% -8%, var(--t-glow-1), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 92% 4%, var(--t-glow-2), transparent 70%);
   --raised: var(--t-raised);
   --raised-hover: var(--t-raised-hover);
   --bar: var(--t-bar);
   --hairline: var(--t-line);
   --input: var(--t-input);
-  --input-border: var(--t-line-strong);
+  --input-border: var(--t-control-border);
   --text: var(--t-text);
   --text-2: var(--t-text-2);
   --text-3: var(--t-text-3);
   --accent: var(--t-accent);
-  --accent-hover: color-mix(in srgb, var(--accent) 90%, var(--page));
+  --accent-hover: var(--t-accent-hover);
   --accent-text: var(--t-accent-text);
   --scroll-thumb: color-mix(in srgb, var(--accent-text) 55%, transparent);
   --on-accent: var(--t-on-accent);
-  --warn: #e6b455;
-  --danger: #f0736a;
-  --good: #4cc38a;
+  --warn: var(--t-warning);
+  --danger: var(--t-danger);
+  --good: var(--t-success);
   --overlay: rgba(0, 0, 0, 0.55);
   --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 
@@ -41,17 +41,13 @@
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --fs-title: 22px; --fs-body: 14px; --fs-table: 13px; --fs-label: 12px; --fs-kpi: 22px;
   --sp1: 4px; --sp2: 8px; --sp3: 12px; --sp4: 16px; --sp5: 24px; --sp6: 32px;
-  --r-card: var(--t-radius-md); --r-ctl: var(--t-radius-sm); --r-mark: var(--t-radius-xs);
+  --r-card: var(--t-radius); --r-ctl: var(--t-radius-sm); --r-mark: var(--t-radius-xs);
   --ctl-h: 30px; --row-h: 34px; --sidebar: 216px;
-  --focus: 0 0 0 2px var(--page), 0 0 0 4px var(--accent-text);
+  --focus: 0 0 0 2px var(--page), 0 0 0 4px var(--t-focus);
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root[data-theme="light"] {
-  --accent-hover: color-mix(in srgb, var(--accent) 84%, #000000);
-  --warn: #a16207;
-  --danger: #b91c1c;
-  --good: #15803d;
   --overlay: rgba(0, 0, 0, 0.3);
   --shadow: 0 12px 32px rgba(20, 40, 30, 0.14);
 

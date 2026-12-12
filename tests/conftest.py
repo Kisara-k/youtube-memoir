@@ -31,11 +31,12 @@ def isolated_key(monkeypatch, tmp_path):
 
 @pytest.fixture(autouse=True)
 def isolated_theme(monkeypatch, tmp_path):
-    """Tests never touch the shared theme in %APPDATA%: theme-kit reads and writes a temporary file."""
-    from youtube_memoir.web import theme_kit
-    path = tmp_path / "theme" / "current.json"
-    monkeypatch.setenv(theme_kit.ENV_VAR, str(path))
-    return path
+    """Tests never touch the real theme folders in %APPDATA% or depend on the Windows transparency switch."""
+    root = tmp_path / "theme"
+    monkeypatch.setenv("AGENTIC_THEME_DIR", str(root / "shared"))
+    monkeypatch.setenv("MEMOIR_CONFIG_DIR", str(root / "app"))
+    monkeypatch.setenv("AGENTIC_THEME_TRANSPARENCY", "1")
+    return root
 
 
 def vid(n: int) -> str:

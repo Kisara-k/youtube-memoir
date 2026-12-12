@@ -127,10 +127,15 @@ set, 2026-11-26: overview 136 ms (music) and 174 ms (YouTube) against 78 ms unfi
 
 **Display preferences.** Account order and colors are library settings (`account_order`,
 `account_colors` in the settings table), so they follow the library and its backups. Color values
-accept a numeric palette slot or a validated `#rrggbb` seed. Theme mode, accent, surface tone and
-the shared reusable swatches are per browser (`localStorage` `memoir-appearance`). A preset sets the corresponding `<html>` data
-attribute. A custom value sets the `custom` attribute value and a CSS seed property. `index.html`
-applies them before first paint and `tokens.css` derives the rendered theme. An
+accept a numeric palette slot or a validated `#rrggbb` seed. Appearance is not a library setting:
+`web/theme.py` wires the vendored theme-kit (`web/theme_kit/`) to `/api/theme` (state, patch),
+`/api/theme/preview`, `/api/theme/save-as`, `/api/theme/reveal`, `/api/theme.css` (ETag, no-cache)
+and `/api/theme/events` (SSE version stream from a `watchfiles` watcher). Files: themes and the
+shared appearance in `%APPDATA%\Agentic\theme\` (`AGENTIC_THEME_DIR`), this app's own
+`appearance.toml` (with `follow`) in `%APPDATA%\youtube-memoir\` (`MEMOIR_CONFIG_DIR`). `index.html`
+links the stylesheet render-blocking and sets `data-theme` from its `--t-mode` before first paint;
+`lib/appearance.ts` keeps Settings state, previews and commits. The saved color swatches live in the
+appearance file too. On first start the 1.0.0 `appearance_*` settings rows are migrated and deleted. An
 empty account selection is sent as `accounts=none` and matches nothing. Table column order is per
 browser too (`memoir-columns-<table>`, `lib/columns.ts`).
 

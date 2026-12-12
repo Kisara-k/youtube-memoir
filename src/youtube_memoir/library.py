@@ -26,9 +26,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "extra_tz_offsets": {},            # abbreviation -> minutes east of UTC
     "account_order": [],               # account ids in display order; others follow by id
     "account_colors": {},              # account id (string) -> series palette slot 1..8 or #rrggbb
-    "appearance_source": "local",      # "local" (appearance_theme) or "shared" (theme-kit shared file)
-    "appearance_theme": None,          # theme-kit contract v1; None means the kit's default
 }
+# Appearance lives in theme-kit files (web/theme.py), not here; the 1.0.0 rows are migrated and dropped.
 
 
 def default_library_path() -> Path:
@@ -126,6 +125,19 @@ class Library:
                              "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                              (key, json.dumps(value)))
         return self.settings()
+
+    def legacy_settings(self, keys: tuple[str, ...]) -> dict[str, Any]:
+        """Stored values of retired settings keys (not in DEFAULT_SETTINGS), for one-time migrations."""
+        marks = ", ".join("?" * len(keys))
+        rows = self.history.read().execute(f"SELECT key, value FROM settings WHERE key IN ({marks})", keys).fetchall()
+        return {r["key"]: json.loads(r["value"]) for r in rows}
+
+    def drop_settings(self, keys: tuple[str, ...]) -> None:
+        if not keys:
+            return
+        marks = ", ".join("?" * len(keys))
+        with self.history.write() as conn:
+            conn.execute(f"DELETE FROM settings WHERE key IN ({marks})", keys)
 
     def timezone_name(self) -> str:
         name = self.setting("display_timezone")

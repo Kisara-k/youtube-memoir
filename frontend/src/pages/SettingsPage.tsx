@@ -9,7 +9,9 @@ import { ColorSwatch, SavedColorMenu } from '../components/CustomColorPicker'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
-import { ACCENT_PRESETS, RADIUS_PRESETS, setAppearance, setSource, SURFACE_PRESETS, useAppearance, type Mode } from '../lib/appearance'
+import {
+  previewAppearance, revealThemesFolder, saveThemeAs, updateAppearance, useAppearance, type Effective, type Mode, type Outline,
+} from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
@@ -80,78 +82,101 @@ function PreferencesCard({ settings }: { settings: Settings }) {
   )
 }
 
+const ACCENT_PRESETS = [
+  { label: 'Green', value: '#5fe0a8' }, { label: 'Blue', value: '#5b9cf5' }, { label: 'Amber', value: '#f5a25b' },
+  { label: 'Rose', value: '#f06b8f' }, { label: 'Violet', value: '#a78bfa' },
+]
+const SURFACE_PRESETS = [
+  { label: 'Green', value: '#2f6f5a' }, { label: 'Neutral', value: '#5f6368' }, { label: 'Blue', value: '#3d5a80' }, { label: 'Plum', value: '#6a4c7a' },
+]
+const RADIUS_PRESETS = [{ label: 'Square', value: 0 }, { label: 'Small', value: 4 }, { label: 'Medium', value: 8 }, { label: 'Large', value: 12 }]
+const OUTLINES: { label: string; value: Outline }[] = [{ label: 'None', value: 'none' }, { label: 'Subtle', value: 'subtle' }, { label: 'Strong', value: 'strong' }]
+const MODES: { label: string; value: Mode }[] = [{ label: 'Match system', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
+
 function AppearanceCard() {
-  const a = useAppearance()
+  const { state, draft, error } = useAppearance()
+  const [name, setName] = useState('')
+  if (!state) return <section className="card" aria-label="Appearance"><div className="card-head"><h2>Appearance</h2></div><LoadingRows rows={3} /></section>
+  const v: Effective = { ...state.effective, ...draft }
+  const customized = Object.keys(state.overrides).length > 0
+  const themeName = state.themes.find((t) => t.id === state.theme)?.name ?? state.theme
+  const set = (changes: Partial<Effective>) => previewAppearance(changes)
   return (
     <section className="card" aria-label="Appearance">
       <div className="card-head">
         <h2>Appearance</h2>
-        <span className="hint">{a.source === 'shared' ? 'Shared with other apps' : 'This app only'}</span>
+        <span className="hint" title={state.paths.active}>{state.follow === 'shared' ? 'Shared with other apps' : 'This app only'}</span>
       </div>
       <div className="stack">
         <div className="field-row">
           <span className="field-label">Sync</span>
-          <label className="check" title={a.sharedPath || undefined}>
-            <input type="checkbox" checked={a.source === 'shared'}
-              onChange={(e) => setSource(e.target.checked ? 'shared' : 'local')} />
-            Use the theme shared with other apps on this computer
+          <label className="check">
+            <input type="checkbox" checked={state.follow === 'shared'}
+              onChange={(e) => void updateAppearance({ follow: e.target.checked ? 'shared' : 'app' })} />
+            Use the appearance shared with other apps on this computer
           </label>
         </div>
         <div className="field-row">
-          <span className="field-label" id="ap-mode">Theme</span>
-          <div className="seg" role="group" aria-labelledby="ap-mode">
-            {(['system', 'light', 'dark'] as Mode[]).map((m) => (
-              <button key={m} aria-pressed={a.mode === m} onClick={() => setAppearance({ mode: m })}>
-                {m === 'system' ? 'Match system' : m === 'light' ? 'Light' : 'Dark'}
-              </button>
-            ))}
+          <label className="field-label" htmlFor="ap-theme">Theme</label>
+          <div className="row">
+            <select id="ap-theme" className="select" value={state.theme} onChange={(e) => void updateAppearance({ theme: e.target.value })}>
+              {state.themes.map((t) => <option key={t.id} value={t.id}>{t.name}{t.source === 'user' ? ' (yours)' : ''}</option>)}
+            </select>
+            <button className="btn ghost" onClick={revealThemesFolder} title={state.paths.themes}>Open themes folder</button>
           </div>
         </div>
         <div className="field-row">
+          <span className="field-label" id="ap-mode">Mode</span>
+          <div className="seg" role="group" aria-labelledby="ap-mode">
+            {MODES.map((m) => <button key={m.value} aria-pressed={state.mode === m.value} onClick={() => void updateAppearance({ mode: m.value })}>{m.label}</button>)}
+          </div>
+        </div>
+        <div className="field-row">
+          <span className="field-label" id="ap-contrast">Contrast</span>
+          <div className="seg" role="group" aria-labelledby="ap-contrast">
+            <button aria-pressed={state.contrast === 'standard'} onClick={() => void updateAppearance({ contrast: 'standard' })}>Standard</button>
+            <button aria-pressed={state.contrast === 'more'} onClick={() => void updateAppearance({ contrast: 'more' })}>More</button>
+          </div>
+        </div>
+
+        <h3 className="subhead">Customize {themeName}</h3>
+        <div className="field-row">
           <span className="field-label" id="ap-material">Material</span>
           <div className="seg" role="group" aria-labelledby="ap-material">
-            <button aria-pressed={a.material === 'glass'} onClick={() => setAppearance({ material: 'glass' })}>Glass</button>
-            <button aria-pressed={a.material === 'solid'} onClick={() => setAppearance({ material: 'solid' })}>Solid</button>
+            <button aria-pressed={v.material === 'glass'} onClick={() => set({ material: 'glass' })}>Glass</button>
+            <button aria-pressed={v.material === 'solid'} onClick={() => set({ material: 'solid' })}>Solid</button>
           </div>
         </div>
         <div className="field-row">
           <span className="field-label" id="ap-accent">Accent</span>
           <div className="swatches" role="group" aria-labelledby="ap-accent">
             {ACCENT_PRESETS.map((x) => (
-              <ColorSwatch key={x.value} label={x.label} color={x.value} selected={a.accent === x.value} onSelect={() => setAppearance({ accent: x.value })} />
+              <ColorSwatch key={x.value} label={x.label} color={x.value} selected={v.accent === x.value} onSelect={() => set({ accent: x.value })} />
             ))}
-            <SavedColorMenu label="Accent color palette" selection={ACCENT_PRESETS.some((x) => x.value === a.accent) ? '' : a.accent}
-              seed={a.accent} onSelect={(accent) => setAppearance({ accent })} />
+            <SavedColorMenu label="Accent color palette" selection={ACCENT_PRESETS.some((x) => x.value === v.accent) ? '' : v.accent}
+              seed={v.accent} onSelect={(accent) => set({ accent })} />
           </div>
         </div>
         <div className="field-row">
           <span className="field-label" id="ap-surface">Surfaces</span>
           <div className="row" role="group" aria-labelledby="ap-surface">
             <div className="seg">
-              {SURFACE_PRESETS.map((s) => (
-                <button key={s.value} aria-pressed={a.surface === s.value} onClick={() => setAppearance({ surface: s.value })}>{s.label}</button>
-              ))}
+              {SURFACE_PRESETS.map((x) => <button key={x.value} aria-pressed={v.surface === x.value} onClick={() => set({ surface: x.value })}>{x.label}</button>)}
             </div>
-            <SavedColorMenu label="Surface color palette" selection={SURFACE_PRESETS.some((x) => x.value === a.surface) ? '' : a.surface}
-              seed={a.surface} onSelect={(surface) => setAppearance({ surface })} />
+            <SavedColorMenu label="Surface color palette" selection={SURFACE_PRESETS.some((x) => x.value === v.surface) ? '' : v.surface}
+              seed={v.surface} onSelect={(surface) => set({ surface })} />
           </div>
         </div>
         <div className="field-row">
           <span className="field-label" id="ap-corners">Corners</span>
           <div className="seg" role="group" aria-labelledby="ap-corners">
-            {RADIUS_PRESETS.map((r) => (
-              <button key={r.value} aria-pressed={a.radius === r.value} onClick={() => setAppearance({ radius: r.value })}>{r.label}</button>
-            ))}
+            {RADIUS_PRESETS.map((r) => <button key={r.value} aria-pressed={v.radius === r.value} onClick={() => set({ radius: r.value })}>{r.label}</button>)}
           </div>
         </div>
         <div className="field-row">
-          <span className="field-label" id="ap-border">Outlines</span>
-          <div className="seg" role="group" aria-labelledby="ap-border">
-            {(['none', 'subtle', 'strong'] as const).map((b) => (
-              <button key={b} aria-pressed={a.border === b} onClick={() => setAppearance({ border: b })}>
-                {b === 'none' ? 'None' : b === 'subtle' ? 'Subtle' : 'Strong'}
-              </button>
-            ))}
+          <span className="field-label" id="ap-outline">Outlines</span>
+          <div className="seg" role="group" aria-labelledby="ap-outline">
+            {OUTLINES.map((o) => <button key={o.value} aria-pressed={v.outline === o.value} onClick={() => set({ outline: o.value })}>{o.label}</button>)}
           </div>
         </div>
         <div className="row appearance-preview" aria-hidden="true">
@@ -161,6 +186,18 @@ function AppearanceCard() {
           <span className="badge accent">12</span>
           <a className="accent-link">Link text</a>
         </div>
+        {state.accent_moved > 0.1 && <p className="muted">The accent was adjusted so text and controls stay readable.</p>}
+        <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void saveThemeAs(name.trim()); setName('') } }}>
+          <input className="input" value={name} maxLength={60} placeholder="New theme name" aria-label="New theme name" onChange={(e) => setName(e.target.value)} />
+          <button className="btn" type="submit" disabled={!name.trim()}>Save as theme</button>
+          {customized && <button className="btn ghost" type="button" onClick={() => void updateAppearance({ overrides: { [state.theme]: { accent: null, surface: null, material: null, radius: null, outline: null } } })}>
+            Reset to {themeName}
+          </button>}
+        </form>
+        {error && <ErrorBox error={error} />}
+        {state.warnings.length > 0 && <ul className="theme-warnings" aria-label="Theme file problems">
+          {state.warnings.map((w) => <li key={w}>{w}</li>)}
+        </ul>}
       </div>
     </section>
   )

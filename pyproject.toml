@@ -11,9 +11,11 @@ dependencies = [
     "httpx>=0.28.1",
     "platformdirs>=4.14.8",
     "python-multipart>=0.0.34",
+    "tomlkit>=0.15.3",
     "tzdata>=2026.6",
     "tzlocal>=5.4.5",
     "uvicorn[standard]>=0.54.0",
+    "watchfiles>=1.3.0",
 ]
 
 [project.scripts]

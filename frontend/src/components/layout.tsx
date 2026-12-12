@@ -2,7 +2,7 @@ import { BarChart3, Bookmark, Download, FileInput, GitMerge, ListOrdered, ListVi
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import type { Platform } from '../api/types'
-import { setAppearance, useResolvedTheme } from '../lib/appearance'
+import { updateAppearance, useResolvedTheme } from '../lib/appearance'
 import { accountSelection, useFilters, useSidebarSearch } from '../state/filters'
 import { useAccounts, useJobs, useStatus } from '../state/queries'
 import { DateField } from './DateField'
@@ -34,7 +34,7 @@ export function Shell() {
     previousPath.current = pathname
   }, [pathname, navigation])
   const theme = useResolvedTheme()
-  const toggle = () => setAppearance({ mode: theme === 'dark' ? 'light' : 'dark' })
+  const toggle = () => void updateAppearance({ mode: theme === 'dark' ? 'light' : 'dark' })
   const status = useStatus()
   useEffect(() => {
     if (status.data?.timezone) document.documentElement.dataset.tz = status.data.timezone
