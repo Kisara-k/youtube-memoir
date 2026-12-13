@@ -15,7 +15,7 @@ From the repository root.
 - Requirements only in `docs/SPEC.md`, design only in `docs/ARCHITECTURE.md`; link, don't restate.
 - Meaningful change: follow `docs/DEVELOPMENT.md`. Over 3 substantive files: plan first.
 - Done means the check ran; report command and result.
-- Commit locally without asking; never push unasked.
+- Commit locally without asking. With a remote, push finished, verified work (ordinary pushes only); force, delete or mirror pushes need approval.
 - Record decisions in `docs/history/`; update `docs/HANDOFF.md` before stopping.
 - `input/` holds personal Takeout archives: never commit or copy them into tests or docs; tests build synthetic archives.
 
