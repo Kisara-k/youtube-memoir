@@ -1,4 +1,4 @@
-"""Appearance endpoints over the vendored theme-kit (Tooling/ui-theming, DESIGN "youtube-memoir integration")."""
+"""Appearance endpoints over the vendored theme-kit (Libraries/theme-kit, DESIGN "youtube-memoir integration")."""
 
 from __future__ import annotations
 

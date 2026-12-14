@@ -4,7 +4,7 @@ import { sseTransport, startThemeClient } from '../theme-kit/theme-client'
 import { isHexColor, type HexColor } from './colors'
 
 /**
- * Appearance through theme-kit 2 (src/theme-kit, vendored from Tooling/ui-theming; see docs/DESIGN.md).
+ * Appearance through theme-kit 2 (src/theme-kit, vendored from Libraries/theme-kit; see docs/DESIGN.md).
  * The backend owns the theme files and renders /api/theme.css; this module keeps the Settings state
  * and saves each change at once. Nothing about the theme is kept in browser storage.
  */

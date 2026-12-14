@@ -1,4 +1,4 @@
-"""Appearance endpoints over theme-kit 2 (Tooling/ui-theming DESIGN, youtube-memoir integration)."""
+"""Appearance endpoints over theme-kit 2 (Libraries/theme-kit DESIGN, youtube-memoir integration)."""
 
 import json
 

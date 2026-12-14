@@ -5,7 +5,7 @@ analytics dashboards (KPI strip plus chart card, ranked lists with proportional 
 navigation). Since 2026-12-12 the surfaces follow the owner's franziska-studio glass look (owner's
 reference): green-tinted charcoal, a soft accent glow on the page, translucent panels with a faint
 tinted hairline. Theme roles come from the shared theme-kit 2 (`src/youtube_memoir/web/theme_kit/`
-and `frontend/src/theme-kit/`, vendored from `C:\Dev\Agentic\Tooling\ui-theming`, whose DESIGN.md
+and `frontend/src/theme-kit/`, vendored from the workspace library `Libraries/theme-kit`, whose DESIGN.md
 and research/ give the reasons; never edit the copies). Tokens live in
 `frontend/src/styles/tokens.css`; components use only those variables.
 
