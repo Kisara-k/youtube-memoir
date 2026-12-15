@@ -16,12 +16,18 @@ export function NumberField({ value, onChange, min, max, step = 1, unit, buttons
   'aria-label'?: string; 'aria-labelledby'?: string; 'aria-describedby'?: string
 }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const [seen, setSeen] = useState(value)
   const latest = useRef(value)
   const timer = useRef(0)
   useEffect(() => { latest.current = value }, [value])
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, Math.round(n)))
+  // A value that arrives from outside (a reset, another control) replaces what is being typed.
+  if (value !== seen) {
+    setSeen(value)
+    if (draft !== null && !(/^-?\d+$/.test(draft) && clamp(Number(draft)) === value)) setDraft(null)
+  }
   const set = (n: number) => {
     const next = clamp(n)
     if (next !== latest.current) { latest.current = next; onChange(next) }

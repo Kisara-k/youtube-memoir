@@ -131,6 +131,9 @@ Customization (Settings, Appearance):
   explain that either. "Reset to <theme>" clears these too.
 - Settings follows `frontend/src/ui-kit/README.md`, "Settings pages": wording from shipping apps,
   everything applies at once (Preferences has no Save button), units inside number fields.
+- The time zone is a searchable dropdown (`Combobox`). The API key card says only that the key stays
+  on this computer; when the key comes from an environment variable the field is replaced by that
+  reason. The Fields border slider shows "Set by Increase contrast" while that switch is on.
 
 ## Controls
 Every control comes from `frontend/src/ui-kit/` (its README has the convention, the control list and

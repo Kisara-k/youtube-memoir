@@ -307,6 +307,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .job:last-child { border-bottom: 0; }
 /* Settings: appearance and accounts ---------------------------------------------------------- */
 .field-row { display: flex; align-items: center; gap: var(--sp3); flex-wrap: wrap; }
+.field-note { flex-basis: 100%; margin: -6px 0 0 calc(132px + var(--sp3)); font-size: 12px; }
 .field-label { width: 132px; font-size: 12px; font-weight: 500; color: var(--text-2); }
 .swatches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .swatch {

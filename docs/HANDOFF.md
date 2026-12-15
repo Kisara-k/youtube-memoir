@@ -35,7 +35,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   (history 2026-12-15-no-shared-appearance). `Libraries/theme-kit` still has the shared mode.
 - [open] The owner decides: remove sharing from `Libraries/theme-kit` itself, and whether theme
   files in `%APPDATA%\Agentic\theme\themes\` become per app.
-- [open] Not done: a searchable dropdown for the 400-entry time zone list; per-setting reset.
+- [open] Not done: per-setting reset.
 - [open] The owner decides whether this moves into `Libraries/theme-kit` (the folder, plus
   `--t-control-radius`, `--t-field-border-color`, `--t-button-border-color` as theme style keys).
 - [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 82 tests, frontend lint, type check, build), 2026-12-12.

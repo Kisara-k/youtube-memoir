@@ -145,6 +145,28 @@
     }
   }
 
+  /* Searchable dropdown (Combobox.tsx): a text field that filters a listbox popover ------------ */
+  .combobox { position: relative; display: inline-flex; width: 240px; max-width: 100%; vertical-align: middle; }
+  .combobox .input { width: 100%; padding-inline-end: 28px; text-overflow: ellipsis; cursor: pointer; }
+  .combobox .input[aria-expanded="true"] { cursor: text; }
+  .combobox .input::placeholder { color: var(--t-text-2); }
+  .combobox-icon {
+    position: absolute; inset-block: 0; inset-inline-end: 8px; margin: auto 0; width: 14px; height: 14px;
+    color: var(--t-text-3); pointer-events: none; transition: rotate var(--ui-duration) var(--ui-ease);
+  }
+  .combobox:hover .combobox-icon { color: var(--t-text); }
+  .combobox:has([aria-expanded="true"]) .combobox-icon { rotate: 180deg; }
+  .popover.combobox-list {
+    width: anchor-size(width); min-width: 12em; max-height: min(22rem, 60dvh); overflow-y: auto; flex-wrap: nowrap;
+    scrollbar-width: thin; scrollbar-color: var(--t-text-3) transparent;
+  }
+  .combobox-list:not(:popover-open) { display: none; }
+  .combobox-list .menu-item { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 22px; }
+  .combobox-list .menu-item:hover { background: transparent; color: var(--t-text-2); }
+  .combobox-list .menu-item[data-active] { background: var(--ui-menu-item-bg-hover); color: var(--t-text); }
+  .combobox-list .menu-item[aria-selected="true"] { color: var(--t-text); font-weight: 500; }
+  .combobox-empty { padding: 6px 8px; color: var(--t-text-3); font-size: var(--ui-control-font-size); }
+
   /* Number field (NumberField.tsx) ----------------------------------------------------------- */
   .stepper { position: relative; display: inline-flex; width: 96px; vertical-align: middle; --stepper-end: 26px; }
   .stepper.no-buttons { --stepper-end: 8px; }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Settings, Status } from '../api/types'
@@ -14,6 +14,7 @@ import {
   type ControlValues, type Effective, type Mode,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
+import { Combobox } from '../ui-kit/Combobox'
 import { NumberField } from '../ui-kit/NumberField'
 import { Slider } from '../ui-kit/Slider'
 import { toast } from '../ui-kit/toast'
@@ -24,19 +25,23 @@ function ApiKeyCard({ settings }: { settings: Settings }) {
   const save = useMutation({ mutationFn: () => api.put('/api/settings/api-key', { key }), onSuccess: () => { setKey(''); test.reset(); qc.invalidateQueries(); toast('API key saved') } })
   const clear = useMutation({ mutationFn: () => api.del('/api/settings/api-key'), onSuccess: () => { test.reset(); qc.invalidateQueries() } })
   const test = useMutation({ mutationFn: () => api.post<{ ok: boolean; message: string }>('/api/settings/api-key/test') })
+  const fromEnvironment = settings.api_key === 'environment'
   return (
     <section className="card" aria-label="YouTube Data API key">
-      <div className="card-head"><h2>YouTube Data API key</h2>{settings.api_key ? <span className="badge good">Set ({settings.api_key})</span> : <span className="badge">Not set</span>}</div>
+      <div className="card-head"><h2>YouTube Data API key</h2>{settings.api_key ? <span className="badge good">Set</span> : <span className="badge">Not set</span>}</div>
       <p className="secondary" style={{ marginTop: 0 }}>
-        Needed only for video and channel details (titles, channels, lengths, availability) and channel pictures. The key is kept as
-        YOUTUBE_DATA_API_V3_KEY in the project's .env file (ignored by Git), is never shown again and is sent nowhere except YouTube.
+        Needed only for video and channel details (titles, channels, lengths, availability) and channel pictures.
+        The key stays on this computer, is never shown again and is sent only to YouTube.
       </p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (key.trim()) save.mutate() }}>
-        <KeyRound size={16} className="muted" aria-hidden="true" />
-        <input className="input" style={{ width: 340 }} type="password" autoComplete="off" placeholder={settings.api_key ? 'Replace the key' : 'Paste your API key'} value={key} onChange={(e) => setKey(e.target.value)} aria-label="API key" />
-        <button className="btn primary" type="submit" disabled={key.trim().length < 10 || save.isPending}>Save key</button>
-        {settings.api_key && <button className="btn" type="button" onClick={() => test.mutate()} disabled={test.isPending} title="One API call, 1 quota unit">{test.isPending ? 'Testing' : 'Test key'}</button>}
+        {!fromEnvironment && <>
+          <KeyRound size={16} className="muted" aria-hidden="true" />
+          <input className="input" style={{ flex: '1 1 160px' }} type="password" autoComplete="off" placeholder={settings.api_key ? 'Replace the key' : 'Paste your API key'} value={key} onChange={(e) => setKey(e.target.value)} aria-label="API key" />
+          <button className="btn primary" type="submit" disabled={key.trim().length < 10 || save.isPending}>Save key</button>
+        </>}
+        {settings.api_key && <button className="btn" type="button" onClick={() => test.mutate()} disabled={test.isPending} title="Uses 1 unit of the daily quota">{test.isPending ? 'Testing' : 'Test key'}</button>}
         {settings.api_key === '.env file' && <button className="btn ghost danger" type="button" onClick={() => clear.mutate()}>Remove key</button>}
+        {fromEnvironment && <span className="muted">Set by the YOUTUBE_DATA_API_V3_KEY environment variable, so it cannot be changed here.</span>}
       </form>
       {test.data && <div className={`notice${test.data.ok ? '' : ' warn'}`} style={{ marginTop: 8 }} role="status">{test.data.message}</div>}
       {(save.error || clear.error || test.error) && <div style={{ marginTop: 8 }}><ErrorBox error={save.error || clear.error || test.error} /></div>}
@@ -44,6 +49,10 @@ function ApiKeyCard({ settings }: { settings: Settings }) {
     </section>
   )
 }
+
+const zoneLabel = (zone: string) => zone.replaceAll('_', ' ')
+const SUPPORTED_ZONES = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? []
+const TIME_ZONES = [...new Set(['UTC', ...SUPPORTED_ZONES])].map((zone) => ({ value: zone, label: zoneLabel(zone) }))
 
 const PREFERENCE_FIELDS = ['display_timezone', 'refresh_days', 'daily_quota', 'near_auto_seconds', 'near_review_seconds'] as const
 
@@ -55,7 +64,12 @@ function PreferencesCard({ settings }: { settings: Settings }) {
     mutationFn: (patch: Partial<Settings>) => api.patch<Settings>('/api/settings', patch),
     onSuccess: (_, patch) => { setSaved((s) => ({ ...s, ...patch })); qc.invalidateQueries() },
   })
-  const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? []
+  const computerZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const zoneOptions = useMemo(() => {
+    const kept = form.display_timezone && !TIME_ZONES.some((zone) => zone.value === form.display_timezone)
+      ? [{ value: form.display_timezone, label: zoneLabel(form.display_timezone) }] : []
+    return [{ value: '', label: `This computer (${zoneLabel(computerZone)})` }, ...kept, ...TIME_ZONES]
+  }, [computerZone, form.display_timezone])
   const changed: Partial<Settings> = {}
   for (const k of PREFERENCE_FIELDS) {
     if (form[k] !== saved[k]) (changed as Record<string, unknown>)[k] = form[k]
@@ -73,10 +87,8 @@ function PreferencesCard({ settings }: { settings: Settings }) {
       <div className="card-head"><h2>Preferences</h2></div>
       <div className="stack">
         <label className="field">Time zone for days, hours and charts
-          <select className="select" style={{ width: 320 }} value={form.display_timezone ?? ''} onChange={(e) => setForm({ ...form, display_timezone: e.target.value || null })}>
-            <option value="">This computer ({settings.effective_timezone})</option>
-            {zones.map((z) => <option key={z} value={z}>{z}</option>)}
-          </select>
+          <Combobox style={{ width: 320 }} value={form.display_timezone ?? ''} options={zoneOptions}
+            onChange={(zone) => setForm({ ...form, display_timezone: zone || null })} />
         </label>
         <div className="row" style={{ gap: 16 }}>
           <label className="field" title="Starting value of 'last checked more than N days ago' on the Downloads page">Recheck downloads older than
@@ -194,6 +206,7 @@ function AppearanceCard() {
           <span className="field-label">Fields</span>
           <Slider aria-label="Field border strength" min={0} max={100} unit="%" value={moreContrast ? 100 : c.field_border} disabled={moreContrast}
             onPreview={(n) => previewVars({ '--t-field-border-color': edgeColor(n) })} onChange={(field_border) => setControl({ field_border })} />
+          {moreContrast && <span className="muted field-note">Set by Increase contrast</span>}
         </div>
         <div className="field-row">
           <span className="field-label">Buttons</span>

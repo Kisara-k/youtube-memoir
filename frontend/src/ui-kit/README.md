@@ -14,6 +14,7 @@ restyle. A pilot in youtube-memoir; it moves into `Libraries/theme-kit` once the
 | `ui-kit.css` | Component tokens and every control class |
 | `NumberField.tsx` | Number field with step buttons and an optional unit (replaces `type="number"`) |
 | `Slider.tsx` | Slider with its value in an editable field |
+| `Combobox.tsx` | Searchable dropdown for long lists |
 | `Calendar.tsx` | Month grid for a date popover (replaces the `type="date"` popup) |
 | `toast.ts`, `Toasts.tsx` | Notifications: `toast('Saved')`, one `<Toasts />` at the root |
 | `Tooltips.tsx` | One delegated tooltip for every `title` and `data-tooltip` |
@@ -27,6 +28,7 @@ Needs: theme-kit's stylesheet (`--t-*`), React 19, `lucide-react` for icons.
 | Button | `<button class="btn">`, plus `primary`, `ghost`, `danger`, `small`, `icon` | |
 | Text field | `<input class="input">` | `aria-invalid="true"` shows the error edge |
 | Dropdown | `<select class="select">` | A real select, drawn by CSS through `appearance: base-select`. Chrome and Edge 135+, Safari 27+; Firefox keeps its own dropdown |
+| Searchable dropdown | `<Combobox value onChange options={[{ value, label }]}>` | For a list too long to scroll, such as time zones. Type to filter (spaces match `_` and `/`), Up/Down, PageUp/PageDown, Enter, Escape. ARIA combobox with a listbox popover |
 | Number field | `<NumberField value onChange min max unit="days">` | Up/Down, PageUp/PageDown, Home/End; hold a button to repeat. The unit sits inside the field, not in the label |
 | Slider | `<Slider value onChange onPreview min max unit="px">` | `onPreview` runs while dragging and saves nothing; `onChange` runs once on release or after typing |
 | Switch | `<input type="checkbox" role="switch" class="switch">` | For a setting that takes effect at once. A checkbox is for options sent with a button |
@@ -97,7 +99,9 @@ Rules the Appearance and Preferences cards follow, each from a source below.
   and KDE's outline intensity is a five-step list. Sliders were chosen because the page restyles
   live while dragging, which shows more than a step named "Medium" can.
 - **Units inside the field** ("30 days"), not in the label.
-- **A disabled control says why** (Microsoft), for example when Windows has transparency off.
+- **A disabled control says why** (Microsoft), for example when Windows has transparency off or
+  Increase contrast sets the field border.
+- **A long list is searchable.** Past a few dozen options use `Combobox`, not `select`.
 - **No standards, storage or implementation notes on screen.**
 
 ## Injection: themes and snippets
