@@ -83,21 +83,30 @@ export function Tooltips() {
       else show(null)
     }
     const onFocusIn = (event: FocusEvent) => {
-      focused = findTrigger(event.target)
+      // Only keyboard focus shows a tooltip. A click also focuses a button, and that focus would
+      // otherwise hold the tooltip open after the pointer has left, until something else is clicked.
+      const keyboard = event.target instanceof Element && event.target.matches(':focus-visible')
+      focused = keyboard ? findTrigger(event.target) : null
       show(focused ?? hovered)
     }
+    const dismiss = () => {
+      if (!pending) return
+      dismissed = pending
+      window.clearTimeout(timer)
+      removeDescription(pending)
+      setTarget(null)
+      setPlacement(null)
+    }
+    // Pressing a control answers the question its tooltip was answering: hide it until the pointer
+    // leaves and comes back.
+    const onPointerDown = () => dismiss()
     const onFocusOut = () => {
       if (focused === dismissed && hovered !== dismissed) dismissed = null
       focused = null
       show(hovered)
     }
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !pending) return
-      dismissed = pending
-      window.clearTimeout(timer)
-      removeDescription(pending)
-      setTarget(null)
-      setPlacement(null)
+      if (event.key === 'Escape') dismiss()
     }
     const onBlur = () => {
       hovered = null
@@ -109,6 +118,7 @@ export function Tooltips() {
     document.addEventListener('pointerover', onPointerOver)
     document.addEventListener('pointerout', onPointerOut)
     document.addEventListener('focusin', onFocusIn)
+    document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('focusout', onFocusOut)
     document.addEventListener('keydown', onEscape, true)
     window.addEventListener('blur', onBlur)
@@ -116,6 +126,7 @@ export function Tooltips() {
       document.removeEventListener('pointerover', onPointerOver)
       document.removeEventListener('pointerout', onPointerOut)
       document.removeEventListener('focusin', onFocusIn)
+      document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('focusout', onFocusOut)
       document.removeEventListener('keydown', onEscape, true)
       window.removeEventListener('blur', onBlur)
