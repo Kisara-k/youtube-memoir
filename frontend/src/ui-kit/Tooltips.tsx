@@ -1,6 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import './tooltips.css'
 
 const triggerSelector = '[data-tooltip], [title]'
 const delay = 350
@@ -169,7 +168,7 @@ export function Tooltips() {
   const color = target.anchor.getAttribute('data-tooltip-color')
   const style = { left: placement?.left, top: placement?.top, '--tooltip-arrow': `${placement?.arrow ?? 0}px`, '--tooltip-color': color ?? undefined } as CSSProperties
   return createPortal(
-    <div id={id} ref={tooltip} role="tooltip" className="memoir-tooltip anchored-tooltip"
+    <div id={id} ref={tooltip} role="tooltip" className="tooltip anchored-tooltip"
       data-below={placement?.below || undefined} data-ready={!!placement} style={style}>
       {color && <span className="tooltip-color" aria-hidden="true" />}
       {target.text}

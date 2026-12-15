@@ -63,7 +63,7 @@ function ColorPopover({ label, color, seed, children, controlRef }: {
         style={{ anchorName: anchor, background: color }} popoverTarget={id}>
         {!color && <Plus aria-hidden="true" />}
       </button>
-      <div id={id} role="group" aria-label={label} popover="auto" className="color-popover"
+      <div id={id} role="group" aria-label={label} popover="auto" className="popover"
         style={{ positionAnchor: anchor }} onBeforeToggle={(event) => {
           if (event.target !== event.currentTarget) return
           if (event.newState === 'closed') restoreFocus.current = event.currentTarget.contains(document.activeElement)
@@ -122,14 +122,14 @@ function SavedSwatch({ hex, selected, onSelect, onDelete }: {
       onKeyDown={(event) => {
         if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) { event.preventDefault(); open() }
       }} />
-    <div ref={menu} className="color-popover swatch-menu" role="menu" aria-label={`${label} options`} popover="auto"
+    <div ref={menu} className="popover swatch-menu" role="menu" aria-label={`${label} options`} popover="auto"
       style={{ positionAnchor: anchor }} onKeyDown={(event) => {
         if (event.key !== 'Escape') return
         event.preventDefault()
         menu.current?.hidePopover()
         trigger.current?.focus({ preventScroll: true })
       }}>
-      <button ref={remove} type="button" className="btn ghost" role="menuitem" onClick={() => {
+      <button ref={remove} type="button" className="menu-item danger" role="menuitem" onClick={() => {
         menu.current?.hidePopover()
         forgetColor(hex)
         onDelete()

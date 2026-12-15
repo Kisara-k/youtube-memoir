@@ -75,7 +75,7 @@ function AccountRow({ account, setting, color, editable, index, count, onMove, o
           <span className="sr-only">Watches </span>{loadingStats ? <Ph width="3em" /> : fmtNumber(activity?.watches ?? 0)}
         </span>
       </>}
-      <div ref={picker} id={pickerId} popover="auto" role="group" aria-label={`Options for ${account.label}`} className="color-popover account-picker"
+      <div ref={picker} id={pickerId} popover="auto" role="group" aria-label={`Options for ${account.label}`} className="popover account-picker"
         style={{ positionAnchor: anchor }}
         onToggle={(event) => {
           if (event.target === event.currentTarget && event.newState === 'open') {

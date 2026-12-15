@@ -11,6 +11,7 @@ import { isActive, wrapRule } from '../lib/jobs'
 import { ErrorBox, LoadingRows, Warning } from '../components/ui'
 import { fmtBytes, fmtNumber, fmtSpan, plural } from '../lib/format'
 import { useDebounced, useJobs } from '../state/queries'
+import { NumberField } from '../ui-kit/NumberField'
 
 const KINDS: { kind: DownloadKind; label: string }[] = [
   { kind: 'details', label: 'Video and channel details' },
@@ -105,8 +106,8 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
                   <span>
                     <span className="dl-scope-label">{s.label}
                       {s.value === 'stale' && <>
-                        {' '}<input className="input num-5" type="number" min={0} aria-label="Days" value={draft.days}
-                          onChange={(e) => setDraft({ ...draft, scope: 'stale', days: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} /> days ago</>}
+                        {' '}<NumberField className="num-5" min={0} aria-label="Days" value={draft.days}
+                          onChange={(days) => setDraft({ ...draft, scope: 'stale', days })} /> days ago</>}
                     </span>
                     <span className="muted dl-scope-note">{s.note}</span>
                   </span>
@@ -116,8 +117,8 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
             <div className="dl-workers">
               <label className="row" style={{ gap: 8 }}>
                 <span>Parallel requests</span>
-                <input className="input num-5" type="number" min={1} max={32} aria-label="Parallel requests" value={draft.workers}
-                  onChange={(e) => setDraft({ ...draft, workers: Math.min(32, Math.max(1, Math.floor(Number(e.target.value) || 1))) })} />
+                <NumberField className="num-5" min={1} max={32} aria-label="Parallel requests" value={draft.workers}
+                  onChange={(workers) => setDraft({ ...draft, workers })} />
                 {draft.workers !== state.defaults.workers && (
                   <button className="btn small ghost" type="button" onClick={() => setDraft({ ...draft, workers: state.defaults.workers })}>Default ({state.defaults.workers})</button>
                 )}

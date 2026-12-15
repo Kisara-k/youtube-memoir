@@ -1,7 +1,7 @@
 ---
-updated: 2026-12-12
+updated: 2026-12-15
 branch: main
-history: [2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -24,6 +24,14 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
+- [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the
+  control classes, component tokens, `NumberField`, `Calendar`, toasts and tooltips; Settings has
+  control corners, field borders and button borders (`web/controls.py`, `controls.toml`).
+  Browser-checked on the owner's library, dark and light: themed dropdown list, calendar pick,
+  stepper by click and arrow keys, a toast, round corners with subtle borders.
+  [not tested] Firefox (keeps its own dropdown), keyboard use of the calendar, forced colors.
+- [open] The owner decides whether this moves into `Libraries/theme-kit` (the folder, plus
+  `--t-control-radius`, `--t-field-border-color`, `--t-button-border-color` as theme style keys).
 - [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 82 tests, frontend lint, type check, build), 2026-12-12.
 - [verified] Appearance uses theme-kit 2 (history 2026-12-12-theme-kit-2). Browser-checked on `.library` with both theme folders redirected to a scratch folder:
   - migration from 1.0.0 rows

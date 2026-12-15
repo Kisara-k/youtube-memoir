@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { Page, PlaylistRow, RuleNode } from '../api/types'
 import { useAccounts } from '../state/queries'
 import { DateField } from './DateField'
+import { NumberField } from '../ui-kit/NumberField'
 
 export type Target = 'videos' | 'channels'
 
@@ -73,7 +74,7 @@ function Predicate({ node, target, onChange }: { node: Record<string, unknown> &
       </select>
       {(node.type === 'watch_count' || node.type === 'video_count') && (
         <>
-          <input className="input num-5" type="number" min={1} value={Number(node.min ?? 1)} aria-label="Minimum" onChange={(e) => set({ min: Math.max(0, Number(e.target.value) || 0) })} />
+          <NumberField className="num-5" min={1} value={Number(node.min ?? 1)} aria-label="Minimum" onChange={(min) => set({ min })} />
           <span className="muted">{node.type === 'watch_count' ? 'watches' : 'videos'}</span>
         </>
       )}

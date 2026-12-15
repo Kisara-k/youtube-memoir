@@ -30,8 +30,7 @@
   --warn: var(--t-warning);
   --danger: var(--t-danger);
   --good: var(--t-success);
-  --overlay: rgba(0, 0, 0, 0.55);
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow: var(--ui-popover-shadow);
 
   --s1: #4fc3f7; --s2: #ff8a65; --s3: #46bdc6; --s4: #f6bf26;
   --s5: #f6aea9; --s6: #33b679; --s7: #b39ddb; --s8: #e85e58;
@@ -41,15 +40,16 @@
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   --fs-title: 22px; --fs-body: 14px; --fs-table: 13px; --fs-label: 12px; --fs-kpi: 22px;
   --sp1: 4px; --sp2: 8px; --sp3: 12px; --sp4: 16px; --sp5: 24px; --sp6: 32px;
-  --r-card: var(--t-radius); --r-ctl: var(--t-radius-sm); --r-mark: var(--t-radius-xs);
-  --ctl-h: 30px; --row-h: 34px; --sidebar: 216px;
-  --focus: 0 0 0 2px var(--page), 0 0 0 4px var(--t-focus);
+  /* Control shape comes from the ui-kit component tokens (src/ui-kit/ui-kit.css). --r-box is for
+     boxes that can wrap onto several lines, which must not turn into pills. */
+  --r-card: var(--t-radius); --r-ctl: var(--ui-control-radius); --r-box: var(--ui-box-radius);
+  --r-pill: var(--ui-pill-radius); --r-mark: var(--t-radius-xs);
+  --ctl-h: var(--ui-control-height); --row-h: 34px; --sidebar: 216px;
+  --focus: var(--ui-focus-ring);
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root[data-theme="light"] {
-  --overlay: rgba(0, 0, 0, 0.3);
-  --shadow: 0 12px 32px rgba(20, 40, 30, 0.14);
 
   --s1: #027eb9; --s2: #d54a1d; --s3: #00796b; --s4: #a77900;
   --s5: #cb6862; --s6: #0b8043; --s7: #8164b3; --s8: #d50000;

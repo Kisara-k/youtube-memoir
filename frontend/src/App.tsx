@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import { Shell } from './components/layout'
-import { Tooltips } from './components/Tooltips'
+import { Toasts } from './ui-kit/Toasts'
+import { Tooltips } from './ui-kit/Tooltips'
 import { Empty } from './components/ui'
 import { DownloadsPage } from './pages/Downloads'
 import { ChannelDetail, Channels } from './pages/Channels'
@@ -24,6 +25,7 @@ export default function App() {
     <QueryClientProvider client={client}>
       <BrowserRouter>
         <Tooltips />
+        <Toasts />
         <Routes>
           <Route element={<Shell />}>
             <Route index element={<Overview />} />

@@ -13,6 +13,10 @@ export type Follow = 'shared' | 'app'
 export type Material = 'glass' | 'solid'
 export type Outline = 'none' | 'subtle' | 'strong'
 export type Contrast = 'standard' | 'more'
+export type ControlCorners = 'match' | 'square' | 'small' | 'medium' | 'large' | 'round'
+export type ControlBorder = 'none' | 'subtle' | 'strong'
+/** Control shape, this app's own (web/controls.py); not part of the shared appearance yet. */
+export interface Controls { corners: ControlCorners; field_border: ControlBorder; button_border: ControlBorder }
 
 export interface ThemeSummary {
   id: string; name: string; description: string; source: 'bundled' | 'user'; accent: string; surface: string; material: Material
@@ -28,6 +32,7 @@ export interface ThemeState {
   palette: HexColor[]
   overrides: Partial<Effective>
   effective: Effective
+  controls: Controls
   themes: ThemeSummary[]
   warnings: string[]
   accent_moved: number
@@ -39,6 +44,7 @@ export interface ThemePatch {
   follow?: Follow; theme?: string; mode?: Mode; contrast?: Contrast
   palette_add?: string[]; palette_remove?: string[]
   overrides?: Record<string, Partial<Record<OverrideKey, string | number | null>>>
+  controls?: Partial<Controls>
 }
 
 export interface Appearance {
@@ -95,8 +101,10 @@ export async function saveThemeAs(name: string) {
   try {
     adopt(await api.post<ThemeState>('/api/theme/save-as', { name }))
     await client.refresh()
+    return true
   } catch (err) {
     publish({ error: err instanceof Error ? err.message : String(err) })
+    return false
   }
 }
 

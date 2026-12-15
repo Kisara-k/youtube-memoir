@@ -165,7 +165,7 @@ function PlaylistPicker({ all, chosen, setChosen }: { all: PlaylistRow[]; chosen
       <button type="button" className="btn" popoverTarget={`pick-${id}`} style={{ anchorName: anchor }}>
         <ListFilter />{label}
       </button>
-      <div id={`pick-${id}`} popover="auto" className="color-popover playlist-picker" role="group" aria-label="Playlists to include"
+      <div id={`pick-${id}`} popover="auto" className="popover playlist-picker" role="group" aria-label="Playlists to include"
         style={{ positionAnchor: anchor }}>
         <div className="picker-head">
           <input className="input" type="search" placeholder="Filter playlists" value={text} onChange={(e) => setText(e.target.value)} aria-label="Filter playlists" />

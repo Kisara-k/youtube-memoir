@@ -1,0 +1,65 @@
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+
+/**
+ * Whole-number field with themed step buttons (ui-kit README, "Number field"). Replaces
+ * <input type="number">, whose spin buttons the browser draws and CSS cannot restyle.
+ * Keys: Up/Down one step, PageUp/PageDown ten steps, Home/End to the limits when set.
+ */
+export function NumberField({ value, onChange, min, max, step = 1, className = '', style, id, disabled, ...aria }: {
+  value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number
+  className?: string; style?: CSSProperties; id?: string; disabled?: boolean
+  'aria-label'?: string; 'aria-labelledby'?: string; 'aria-describedby'?: string
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const latest = useRef(value)
+  const timer = useRef(0)
+  useEffect(() => { latest.current = value }, [value])
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, Math.round(n)))
+  const set = (n: number) => {
+    const next = clamp(n)
+    if (next !== latest.current) { latest.current = next; onChange(next) }
+  }
+  const nudge = (steps: number) => { setDraft(null); set(latest.current + steps * step) }
+  const stop = () => window.clearTimeout(timer.current)
+  // Press and hold repeats, as native spin buttons do.
+  const hold = (steps: number) => {
+    stop()
+    nudge(steps)
+    const repeat = (wait: number) => { timer.current = window.setTimeout(() => { nudge(steps); repeat(60) }, wait) }
+    repeat(400)
+  }
+  const button = (steps: number, label: string, atLimit: boolean) => (
+    <button type="button" tabIndex={-1} aria-label={label} disabled={disabled || atLimit}
+      onPointerDown={(event) => { if (event.button === 0) { event.preventDefault(); hold(steps) } }}
+      onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>
+      {steps > 0 ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+    </button>
+  )
+
+  return (
+    <span className={`stepper ${className}`.trim()} style={style}>
+      <input {...aria} id={id} className="input" type="text" inputMode="numeric" autoComplete="off" role="spinbutton"
+        disabled={disabled} value={draft ?? String(value)} aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}
+        onChange={(event) => {
+          const text = event.target.value.replace(/[^\d-]/g, '')
+          setDraft(text)
+          if (/^-?\d+$/.test(text)) set(Number(text))
+        }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={(event) => {
+          const steps = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[event.key]
+          if (steps) { event.preventDefault(); nudge(steps) }
+          else if (event.key === 'Home' && min !== undefined) { event.preventDefault(); setDraft(null); set(min) }
+          else if (event.key === 'End' && max !== undefined) { event.preventDefault(); setDraft(null); set(max) }
+          else if (event.key === 'Enter') setDraft(null)
+        }} />
+      <span className="stepper-buttons" aria-hidden="true">
+        {button(1, 'Increase', max !== undefined && value >= max)}
+        {button(-1, 'Decrease', min !== undefined && value <= min)}
+      </span>
+    </span>
+  )
+}

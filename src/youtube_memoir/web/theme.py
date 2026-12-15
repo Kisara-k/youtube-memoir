@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from collections.abc import AsyncIterator
+from dataclasses import asdict
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -15,6 +16,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
 from ..library import Library
+from . import controls
 from .theme_kit import system
 from .theme_kit.model import OVERRIDE_KEYS
 from .theme_kit.store import Store, WriteRefused, app_config_dir, shared_root
@@ -22,6 +24,15 @@ from .theme_kit.watch import versions
 
 APP_DIR_ENV = "MEMOIR_CONFIG_DIR"
 HEX = r"^#[0-9a-fA-F]{6}$"
+Border = Literal["none", "subtle", "strong"]
+
+
+class ControlsPatch(BaseModel):
+    corners: Literal["match", "square", "small", "medium", "large", "round"] | None = None
+    field_border: Border | None = None
+    button_border: Border | None = None
+
+
 class ThemePatch(BaseModel):
     follow: Literal["shared", "app"] | None = None
     theme: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")
@@ -30,9 +41,10 @@ class ThemePatch(BaseModel):
     palette_add: list[str] = Field(default=[], max_length=50)
     palette_remove: list[str] = Field(default=[], max_length=50)
     overrides: dict[str, dict[str, Any]] = {}
+    controls: ControlsPatch | None = None  # this app's control shape, kept outside the kit's files
 
     def body(self) -> dict[str, Any]:
-        out = self.model_dump(exclude_none=True, exclude_defaults=True)
+        out = self.model_dump(exclude_none=True, exclude_defaults=True, exclude={"controls"})
         for color in self.palette_add + self.palette_remove:
             if not _is_hex(color):
                 raise HTTPException(400, f"{color!r} is not a color like #336699")
@@ -76,9 +88,28 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
     except (OSError, WriteRefused):
         pass  # the app still starts with defaults; the state endpoint reports file problems
 
+    class Versioned:
+        """The kit's store with this app's control shape folded into the version, so the ETag, the
+        state and the event stream agree and a control change reaches other open pages too."""
+
+        watch_paths = staticmethod(store.watch_paths)
+
+        @staticmethod
+        def render(*, transparency: bool = True):
+            rendered, version, st = store.render(transparency=transparency)
+            shape, warnings = controls.load(store.app_dir)
+            more = st.appearance.contrast == "more"
+            rendered.css += controls.css(shape, more_contrast=more)
+            rendered.warnings = rendered.warnings + warnings
+            return rendered, f"{version}{controls.digest(shape)}", st, shape
+
+    def render():
+        return Versioned.render(transparency=system.transparency_enabled())
+
     def state() -> dict[str, Any]:
-        rendered, version, st = store.render(transparency=system.transparency_enabled())
+        rendered, version, st, shape = render()
         return {
+            "controls": asdict(shape),
             "follow": st.follow,
             "theme": st.theme.id,
             "mode": st.appearance.mode,
@@ -105,7 +136,10 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
     @app.put("/api/theme")
     def put_theme(patch: ThemePatch):
         try:
-            store.patch(patch.body())
+            if body := patch.body():
+                store.patch(body)
+            if patch.controls and (changes := patch.controls.model_dump(exclude_none=True)):
+                controls.patch(store.app_dir, changes)
         except WriteRefused as exc:
             raise HTTPException(409, str(exc)) from exc
         except ValueError as exc:
@@ -131,7 +165,7 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
 
     @app.get("/api/theme.css")
     def theme_css(request: Request):
-        rendered, version, _ = store.render(transparency=system.transparency_enabled())
+        rendered, version, _, _ = render()
         etag = f'"{version}"'
         headers = {"ETag": etag, "Cache-Control": "no-cache"}
         if request.headers.get("If-None-Match") == etag:
@@ -140,7 +174,7 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
 
     @app.get("/api/theme/events", response_class=EventSourceResponse)
     async def theme_events() -> AsyncIterator[ServerSentEvent]:
-        async for version in versions(store, system.transparency_enabled, stop):
+        async for version in versions(Versioned, system.transparency_enabled, stop):
             yield ServerSentEvent(raw_data=version, event="version")
 
     return store

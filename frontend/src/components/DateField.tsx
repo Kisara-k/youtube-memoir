@@ -1,5 +1,6 @@
 import { CalendarDays } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
+import { Calendar } from '../ui-kit/Calendar'
 
 type Boundary = 'start' | 'end'
 
@@ -26,8 +27,11 @@ export function DateField({ label, value, onChange, boundary }: {
   const [draft, setDraft] = useState(value)
   const [previousValue, setPreviousValue] = useState(value)
   const [invalid, setInvalid] = useState(false)
-  const native = useRef<HTMLInputElement>(null)
+  const popover = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
   const errorId = useId()
+  const anchor = `--date-${errorId.replace(/[^\w-]/g, '')}`
   if (value !== previousValue) {
     setPreviousValue(value)
     setDraft(value)
@@ -49,10 +53,19 @@ export function DateField({ label, value, onChange, boundary }: {
         if (event.key === 'Enter') { event.preventDefault(); commit() }
         if (event.key === 'Escape') { setDraft(value); setInvalid(false) }
       }} />
-    <input className="date-native" type="date" ref={native} value={value} aria-hidden="true" tabIndex={-1}
-      onChange={(event) => { setDraft(event.target.value); setInvalid(false); onChange(event.target.value) }} />
-    <button className="btn ghost icon date-trigger" type="button" aria-label={`Choose ${label.toLowerCase()} date`}
-      onClick={() => native.current?.showPicker?.()}><CalendarDays aria-hidden="true" /></button>
+    <button ref={trigger} className="btn ghost icon date-trigger" type="button" aria-label={`Choose ${label.toLowerCase()} date`}
+      aria-haspopup="dialog" aria-expanded={open} style={{ anchorName: anchor }}
+      popoverTarget={`${errorId}-calendar`}><CalendarDays aria-hidden="true" /></button>
+    <div ref={popover} id={`${errorId}-calendar`} popover="auto" className="popover" role="dialog" aria-label={`Choose ${label.toLowerCase()} date`}
+      style={{ positionAnchor: anchor }} onToggle={(event) => setOpen(event.newState === 'open')}>
+      {open && <Calendar value={value} autoFocus onPick={(day) => {
+        popover.current?.hidePopover()
+        trigger.current?.focus({ preventScroll: true })
+        setDraft(day)
+        setInvalid(false)
+        if (day !== value) onChange(day)
+      }} />}
+    </div>
     {invalid && <span id={errorId} className="field-error" role="status">
       {boundary ? 'Enter a valid year, month (YYYY-MM), or date (YYYY-MM-DD).' : 'Enter a valid date as YYYY-MM-DD.'}
     </span>}

@@ -10,14 +10,17 @@ import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import {
-  customize, revealThemesFolder, saveThemeAs, updateAppearance, useAppearance, type Effective, type Mode, type Outline,
+  customize, revealThemesFolder, saveThemeAs, updateAppearance, useAppearance,
+  type ControlBorder, type ControlCorners, type Effective, type Mode, type Outline,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
+import { NumberField } from '../ui-kit/NumberField'
+import { toast } from '../ui-kit/toast'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
   const qc = useQueryClient()
   const [key, setKey] = useState('')
-  const save = useMutation({ mutationFn: () => api.put('/api/settings/api-key', { key }), onSuccess: () => { setKey(''); test.reset(); qc.invalidateQueries() } })
+  const save = useMutation({ mutationFn: () => api.put('/api/settings/api-key', { key }), onSuccess: () => { setKey(''); test.reset(); qc.invalidateQueries(); toast('API key saved') } })
   const clear = useMutation({ mutationFn: () => api.del('/api/settings/api-key'), onSuccess: () => { test.reset(); qc.invalidateQueries() } })
   const test = useMutation({ mutationFn: () => api.post<{ ok: boolean; message: string }>('/api/settings/api-key/test') })
   return (
@@ -48,7 +51,7 @@ function PreferencesCard({ settings }: { settings: Settings }) {
   const [form, setForm] = useState(settings)
   const save = useMutation({
     mutationFn: (patch: Partial<Settings>) => api.patch<Settings>('/api/settings', patch),
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: () => { qc.invalidateQueries(); toast('Preferences saved') },
   })
   const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? []
   const changed: Partial<Settings> = {}
@@ -66,10 +69,10 @@ function PreferencesCard({ settings }: { settings: Settings }) {
           </select>
         </label>
         <div className="row" style={{ gap: 16 }}>
-          <label className="field" title="Starting value of 'last checked more than N days ago' on the Downloads page">Default recheck age (days)<input className="input num-5" type="number" min={1} value={form.refresh_days} onChange={(e) => setForm({ ...form, refresh_days: Number(e.target.value) || 1 })} /></label>
-          <label className="field">Daily quota limit (units)<input className="input" style={{ width: 110 }} type="number" min={1} value={form.daily_quota} onChange={(e) => setForm({ ...form, daily_quota: Number(e.target.value) || 1 })} /></label>
-          <label className="field">Merge automatically within (s)<input className="input num-5" type="number" min={0} value={form.near_auto_seconds} onChange={(e) => setForm({ ...form, near_auto_seconds: Number(e.target.value) || 0 })} /></label>
-          <label className="field">Offer review within (s)<input className="input num-5" type="number" min={0} value={form.near_review_seconds} onChange={(e) => setForm({ ...form, near_review_seconds: Number(e.target.value) || 0 })} /></label>
+          <label className="field" title="Starting value of 'last checked more than N days ago' on the Downloads page">Default recheck age (days)<NumberField className="num-5" min={1} value={form.refresh_days} onChange={(refresh_days) => setForm({ ...form, refresh_days })} /></label>
+          <label className="field">Daily quota limit (units)<NumberField style={{ width: 110 }} min={1} value={form.daily_quota} onChange={(daily_quota) => setForm({ ...form, daily_quota })} /></label>
+          <label className="field">Merge automatically within (s)<NumberField className="num-5" min={0} value={form.near_auto_seconds} onChange={(near_auto_seconds) => setForm({ ...form, near_auto_seconds })} /></label>
+          <label className="field">Offer review within (s)<NumberField className="num-5" min={0} value={form.near_review_seconds} onChange={(near_review_seconds) => setForm({ ...form, near_review_seconds })} /></label>
         </div>
         <div className="row">
           <span className="spacer" />
@@ -91,6 +94,11 @@ const SURFACE_PRESETS = [
 ]
 const RADIUS_PRESETS = [{ label: 'Square', value: 0 }, { label: 'Small', value: 4 }, { label: 'Medium', value: 8 }, { label: 'Large', value: 12 }]
 const OUTLINES: { label: string; value: Outline }[] = [{ label: 'None', value: 'none' }, { label: 'Subtle', value: 'subtle' }, { label: 'Strong', value: 'strong' }]
+const CONTROL_CORNERS: { label: string; value: ControlCorners }[] = [
+  { label: 'Match', value: 'match' }, { label: 'Square', value: 'square' }, { label: 'Small', value: 'small' },
+  { label: 'Medium', value: 'medium' }, { label: 'Large', value: 'large' }, { label: 'Round', value: 'round' },
+]
+const CONTROL_BORDERS: { label: string; value: ControlBorder }[] = [{ label: 'None', value: 'none' }, { label: 'Subtle', value: 'subtle' }, { label: 'Strong', value: 'strong' }]
 const MODES: { label: string; value: Mode }[] = [{ label: 'Match system', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
 
 function AppearanceCard() {
@@ -179,15 +187,45 @@ function AppearanceCard() {
             {OUTLINES.map((o) => <button key={o.value} aria-pressed={v.outline === o.value} onClick={() => set({ outline: o.value })}>{o.label}</button>)}
           </div>
         </div>
-        <div className="row appearance-preview" aria-hidden="true">
-          <button className="btn primary" tabIndex={-1}>Primary</button>
-          <button className="btn" tabIndex={-1}>Secondary</button>
+
+        <h3 className="subhead">Controls <span className="muted" title="Kept with this app's settings, not in the shared appearance">(this app)</span></h3>
+        <div className="field-row">
+          <span className="field-label" id="ap-ctl-corners">Corners</span>
+          <div className="seg" role="group" aria-labelledby="ap-ctl-corners">
+            {CONTROL_CORNERS.map((c) => <button key={c.value} aria-pressed={state.controls.corners === c.value}
+              title={c.value === 'match' ? 'Follow the theme corners above' : undefined}
+              onClick={() => void updateAppearance({ controls: { corners: c.value } })}>{c.label}</button>)}
+          </div>
+        </div>
+        <div className="field-row">
+          <span className="field-label" id="ap-field-border" title="Text fields, dropdowns, number fields and toggle bars">Field borders</span>
+          <div className="seg" role="group" aria-labelledby="ap-field-border">
+            {CONTROL_BORDERS.map((b) => <button key={b.value} aria-pressed={state.controls.field_border === b.value}
+              onClick={() => void updateAppearance({ controls: { field_border: b.value } })}>{b.label}</button>)}
+          </div>
+          {state.controls.field_border !== 'strong' && <span className="muted">{state.contrast === 'more'
+            ? 'More contrast keeps the full border.' : 'Below the 3:1 edge contrast guideline.'}</span>}
+        </div>
+        <div className="field-row">
+          <span className="field-label" id="ap-button-border" title="Buttons and chips">Button borders</span>
+          <div className="seg" role="group" aria-labelledby="ap-button-border">
+            {CONTROL_BORDERS.map((b) => <button key={b.value} aria-pressed={state.controls.button_border === b.value}
+              onClick={() => void updateAppearance({ controls: { button_border: b.value } })}>{b.label}</button>)}
+          </div>
+        </div>
+        <div className="row appearance-preview" inert>
+          <button className="btn primary">Primary</button>
+          <button className="btn">Secondary</button>
           <span className="chip" aria-pressed="true">Selected</span>
           <span className="badge accent">12</span>
+          <input className="input" style={{ width: 96 }} defaultValue="Text" aria-label="Sample text field" />
+          <select className="select" aria-label="Sample dropdown" defaultValue="a"><option value="a">Dropdown</option><option value="b">Second</option></select>
+          <NumberField className="num-5" value={12} onChange={() => {}} aria-label="Sample number field" />
+          <label className="check"><input type="checkbox" defaultChecked />Check</label>
           <a className="accent-link">Link text</a>
         </div>
         {state.accent_moved > 0.1 && <p className="muted">The accent was adjusted so text and controls stay readable.</p>}
-        <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void saveThemeAs(name.trim()); setName('') } }}>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void saveThemeAs(name.trim()).then((saved) => { if (saved) toast(`Theme "${name.trim()}" saved`) }); setName('') } }}>
           <input className="input" value={name} maxLength={60} placeholder="New theme name" aria-label="New theme name" onChange={(e) => setName(e.target.value)} />
           <button className="btn" type="submit" disabled={!name.trim()}>Save as theme</button>
           {customized && <button className="btn ghost" type="button" onClick={() => customize({ accent: null, surface: null, material: null, radius: null, outline: null })}>

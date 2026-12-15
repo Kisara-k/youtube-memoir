@@ -35,7 +35,7 @@ function ChartTooltip({ id, width, barLeft, barRight, children }: {
     element.style.left = `${placeRight ? barRight + gap : leftRoom - element.offsetWidth}px`
   }, [width, barLeft, barRight, children])
 
-  return <div id={id} role="tooltip" ref={ref} className="memoir-tooltip chart-tooltip">{children}</div>
+  return <div id={id} role="tooltip" ref={ref} className="tooltip chart-tooltip">{children}</div>
 }
 
 /** Every period between the first and last present one, so gaps show as empty columns. */

@@ -121,6 +121,19 @@ Customization (Settings, Appearance):
   removes them.
 - A note appears when the accent had to move noticeably to stay readable. Problems in theme files
   are listed under the card.
+- "Controls (this app)": control corners (Match the theme corners, Square, Small, Medium, Large,
+  Round), field borders and button borders (None, Subtle, Strong). These are this app's own, kept in
+  `controls.toml` beside its `appearance.toml`. Subtle and None are below the 3:1 edge guideline, so
+  the card says so and more contrast restores the full field border.
+
+## Controls
+Every control comes from `frontend/src/ui-kit/` (its README has the convention, the control list and
+the sources). No control is drawn by the browser: dropdowns are `<select class="select">` styled
+through `appearance: base-select`, number fields are `NumberField`, the date popup is `Calendar`,
+checkboxes and radios are restyled, hover text goes through `Tooltips`, and confirmations of a save
+are toasts. Component tokens are `--ui-<part>-<property>[-<state>]`, defined from the kit's `--t-*`
+roles. Styles are in cascade layers `ui-kit, app, theme, user`; the last two are reserved for theme
+files and snippets.
 
 Data colors: Sky, Tangerine, Peacock, Gold, Flamingo, Basil, Lavender and Tomato, in that slot order.
 Dark surfaces use brighter swatches and light surfaces use deeper values. Custom account colors
@@ -136,7 +149,8 @@ hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch
 
 ## Shape and spacing
 - Spacing scale 4, 8, 12, 16, 24, 32. Radii follow the Corners setting (base r, default 8 px): cards
-  r, controls 0.625 r, list bars and chart data-ends 0.5 r.
+  r, controls 0.625 r unless Control corners says otherwise, list bars and chart data-ends 0.5 r.
+  Chips, badges and tags use three times the control radius, so they are pills unless corners are tight.
 - Controls 30 px high; table rows 34 px; inputs have a shaded fill and one muted border.
 - Buttons: primary filled accent; secondary shaded (`raised`) with hover one step lighter; ghost for
   utility actions. Focus: 2 px accent ring with 2 px offset.

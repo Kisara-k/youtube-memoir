@@ -93,3 +93,36 @@ def test_migrates_v1_settings_once(library, isolated_theme):
     assert body["follow"] == "app" and body["mode"] == "light"
     assert body["effective"] == {"accent": "#123456", "surface": "#2f6f5a", "material": "glass", "radius": 4, "outline": "none"}
     assert library.legacy_settings(("appearance_source", "appearance_theme")) == {}
+
+
+def test_control_shape_defaults_patch_and_css(client, isolated_theme):
+    body = client.get("/api/theme").json()
+    assert body["controls"] == {"corners": "match", "field_border": "strong", "button_border": "none"}
+    css = client.get("/api/theme.css")
+    assert "--t-control-radius: calc(var(--t-radius) * 0.625);" in css.text
+    assert "--t-field-border-color: var(--t-control-border);" in css.text and "--t-button-border-color: transparent;" in css.text
+    body = client.put("/api/theme", headers=H, json={"controls": {"corners": "round", "field_border": "none"}}).json()
+    assert body["controls"] == {"corners": "round", "field_border": "none", "button_border": "none"}
+    assert body["version"] != css.headers["etag"].strip('"')
+    after = client.get("/api/theme.css")
+    assert after.headers["etag"] == f'"{body["version"]}"'
+    assert "--t-control-radius: 999px;" in after.text and "--t-field-border-color: transparent;" in after.text
+    # The system's more-contrast request restores the full field border.
+    assert "@media (prefers-contrast: more), (forced-colors: active)" in after.text
+    assert 'corners = "round"' in (isolated_theme / "app" / "controls.toml").read_text()
+    assert not (isolated_theme / "shared" / "appearance.toml").exists()  # control shape is this app's own
+
+
+def test_more_contrast_keeps_the_field_border(client):
+    client.put("/api/theme", headers=H, json={"contrast": "more", "controls": {"field_border": "none"}})
+    assert "--t-field-border-color: var(--t-control-border);" in client.get("/api/theme.css").text
+
+
+def test_control_shape_rejects_and_tolerates_bad_values(client, isolated_theme):
+    assert client.put("/api/theme", headers=H, json={"controls": {"corners": "huge"}}).status_code == 422
+    path = isolated_theme / "app" / "controls.toml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('corners = "huge"\nbutton_border = "subtle"\nglow = 1\n', encoding="utf-8")
+    body = client.get("/api/theme").json()
+    assert body["controls"] == {"corners": "match", "field_border": "strong", "button_border": "subtle"}
+    assert sum("controls.toml" in w for w in body["warnings"]) == 2
