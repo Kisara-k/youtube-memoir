@@ -5,6 +5,7 @@ date: 2026-11-26
 kind: decision
 summary: Displays treat a video as music if any view was on YouTube Music, without changing stored events; account order and colors live with the library, theme in the browser; loading never resizes fixed components
 tags: [ui, data, performance]
+decided-by: agent
 ---
 
 # Music read per video; account and theme preferences; stable layout

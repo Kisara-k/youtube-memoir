@@ -5,6 +5,7 @@ date: 2026-11-26
 kind: decision
 summary: Dragging a header edge (or Alt+Shift+arrows) fixes every column at its current width and changes only that one; the table may scroll or end short of the card rather than stretch other columns
 tags: [ui]
+decided-by: agent
 ---
 
 # Video table columns resize by moving only the dragged edge

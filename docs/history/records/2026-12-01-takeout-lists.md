@@ -5,6 +5,7 @@ date: 2026-12-01
 kind: decision
 summary: Playlists, subscriptions, comments, live chats, clips, music library, own channel and uploads go to one generic list_items table; snapshot kinds come from each account's newest export
 tags: [data, import, ui]
+decided-by: agent
 related: [2026-11-26-event-identity-and-deduplication, 2026-11-26-manual-downloads]
 commits: [093bf7a]
 ---

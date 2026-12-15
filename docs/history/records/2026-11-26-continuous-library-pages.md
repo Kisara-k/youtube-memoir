@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Library tables now scroll with the document and fit resized columns. Video heroes show the three preview frames
 tags: [ui, media]
+decided-by: owner
+owner-words: "this implementation is bad don't put it containerized like this, it must not be capped at the bottom like this" (2026-11-26)
 related: [2026-11-26-library-tables-and-compact-controls, 2026-11-26-resizable-columns]
 ---
 

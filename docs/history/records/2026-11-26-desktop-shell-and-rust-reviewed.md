@@ -5,6 +5,7 @@ date: 2026-11-26
 kind: decision
 summary: The local server in a browser stays; Tauri would mainly remove the open port, and a Rust backend would not speed up the parts that take time
 tags: [architecture, stack, performance, security]
+decided-by: agent
 related: [2026-11-26-stack-and-hosting, 2026-11-26-full-dataset-performance, 2026-11-26-download-concurrency]
 ---
 
@@ -12,7 +13,8 @@ related: [2026-11-26-stack-and-hosting, 2026-11-26-full-dataset-performance, 202
 
 ## Context
 After M2 the owner asked whether a Tauri desktop app, or a backend rewritten in Rust, would be better
-for an app that keeps everything local.
+for an app that keeps everything local. The agent recommended keeping the browser setup; the owner
+replied "Okay, briefly mention these findings and decisions in the relevant documentation" (2026-11-26).
 
 ## Decision
 Keep the FastAPI server on `127.0.0.1` opened in the browser (D1). Revisit only for a concrete need:
@@ -35,6 +37,7 @@ an installed app with its own window, or a measured bottleneck that profiling at
 
 ## Consequences
 - Any program on this PC can call the API; the host check and the `X-Memoir` header only stop web
-  pages. Accepted for now, since such a program could read the library files directly.
+  pages. Open, not accepted by the owner: they were told on 2026-11-25 and did not answer on it. Such a
+  program could read the library files directly anyway.
 - The stack record's "a desktop shell adds nothing" understated the open-port difference; this record
   corrects it.

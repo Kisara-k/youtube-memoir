@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: A shared picker adds custom accent, surface tint and account colors. Overview Accounts uses the same proportional fill as the ranked lists
 tags: [ui, settings]
+decided-by: owner
+owner-words: "custom colors should be addable via color picker like the calendar reference" (2026-11-26)
 related: [2026-11-26-overview-account-controls]
 ---
 
