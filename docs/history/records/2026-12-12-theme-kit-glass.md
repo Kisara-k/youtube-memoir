@@ -5,6 +5,8 @@ date: 2026-12-12
 kind: decision
 summary: Theme roles derive from two seeds via the vendored workspace theme-kit; the backend stores this app's theme or follows a shared file other apps can use; default look is franziska-studio's green glass
 tags: [ui, design, settings]
+decided-by: owner
+owner-words: "do it, use a glass theme like the existing Franziska app if the youtube memoir doesn't do that already" (2026-12-12)
 related: []
 commits: []
 ---

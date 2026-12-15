@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Cross-export pairs merge automatically up to 10 min apart and go to review up to 2 h; the defaults were 10 s and 10 min
 tags: [data, import]
+decided-by: owner
+owner-words: "Set the automerge limit to 10 minutes and widen the review itself to 2 hours." (2026-11-26)
 ---
 
 # Duplicate windows widened to 10 minutes automatic, 2 hours review

@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Insert-on-change details split by rate of change, never deleted, 30-day refresh; Takeout titles read from observations
 tags: [data, catalog]
+decided-by: owner
+owner-words: "If Title or thumbnail has changed display the latest, still keep the old ones, viewable in an intuitive way. Never delete data disregard the 30 day guideline for this application entirely." (2026-11-25)
 ---
 
 # Versioned catalog

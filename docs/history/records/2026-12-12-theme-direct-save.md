@@ -5,6 +5,8 @@ date: 2026-12-12
 kind: decision
 summary: Settings customization no longer previews unsaved CSS and commits after 0.4 s; each click saves its override, as VS Code's Settings editor does
 tags: [ui, settings]
+decided-by: owner
+owner-words: "yes" (2026-12-12)
 related: [2026-12-12-theme-kit-2]
 commits: []
 ---

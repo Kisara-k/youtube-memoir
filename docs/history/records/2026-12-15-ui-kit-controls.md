@@ -5,6 +5,7 @@ date: 2026-12-15
 kind: decision
 summary: No control is drawn by the browser any more; a ui-kit folder holds the control classes, component tokens and React controls; Settings uses wording from shipping apps, sliders for corner rounding and border strength, and applies everything at once
 tags: [ui, design, settings]
+decided-by: agent
 related: [2026-12-12-theme-kit-2, 2026-12-12-theme-direct-save]
 commits: []
 ---

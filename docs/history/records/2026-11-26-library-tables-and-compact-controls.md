@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Library views share column controls and scroll loading. Swatches are reusable and compact, and date and rename controls keep their layout
 tags: [ui, settings]
+decided-by: owner
+owner-words: "Use infinite scrolling in videos, channels, searches etc same implementation as in overview" (2026-11-26)
 related: [2026-11-26-custom-appearance-colors, 2026-11-26-resizable-columns]
 ---
 

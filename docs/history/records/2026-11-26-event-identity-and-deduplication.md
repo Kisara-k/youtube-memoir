@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Observations plus derived events keyed by account, kind, item and second; multiplicity max per import; union with near-duplicate pairing
 tags: [data, import]
+decided-by: owner
+owner-words: "d2 union is good, but if viable include a check or so to resolve near timestamp duplicates to resolve the re-timestamped issues." (2026-11-25)
 ---
 
 # Event identity and deduplication

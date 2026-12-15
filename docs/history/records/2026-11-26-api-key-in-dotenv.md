@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: The app reads YOUTUBE_DATA_API_V3_KEY from the git-ignored .env; the Windows Credential Manager and keyring are dropped
 tags: [security, catalog]
+decided-by: owner
+owner-words: "It is actually preferable at this stage to have the key in plain text inside the project, and not have in the credential manager where other Windows applications may potentially access it." (2026-11-25)
 ---
 
 # API key in the project's .env file, not the Credential Manager

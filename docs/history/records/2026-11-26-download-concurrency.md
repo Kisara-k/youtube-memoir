@@ -5,6 +5,7 @@ date: 2026-11-26
 kind: decision
 summary: Details run 8 API calls at once and images 12 by default, set per download next to its filters; chosen by rule of thumb from network-dependent measurements
 tags: [performance, images, catalog]
+decided-by: agent
 ---
 
 # Parallel requests for downloads, configurable per download
@@ -13,7 +14,8 @@ tags: [performance, images, catalog]
 Image downloads ran four at a time; details ran one API call (and one availability check) at a
 time. A full details run uses about 10% of the daily quota, so time, not quota, is what parallel calls
 can improve. The owner asked for defaults based on real measurements, without extensive benchmarking
-of network-dependent figures.
+of network-dependent figures, and left the placement open: "if appropriate, put that configuration in
+the same location as you set the filters conditions" (2026-11-25).
 
 ## Decision
 - One shared runner (`parallel.py`) keeps up to N items in flight and handles results on the

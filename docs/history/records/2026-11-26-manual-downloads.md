@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: The hourly scheduler and after-import refresh are removed; details and images download only when started on the Downloads page
 tags: [catalog, images, jobs, ui]
+decided-by: owner
+owner-words: "For now, the only behavior for both of that should be manual triggering after configuring filters." (2026-11-25)
 ---
 
 # Downloads start only by hand, on saved filters, with live progress

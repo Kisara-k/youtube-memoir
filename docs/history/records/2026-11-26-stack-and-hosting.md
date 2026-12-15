@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Local FastAPI + SQLite server with a React/Vite frontend on 127.0.0.1; nothing hosted
 tags: [architecture, stack]
+decided-by: owner
+owner-words: "use recommendations, take the following changes:" (2026-11-25)
 ---
 
 # Stack and hosting

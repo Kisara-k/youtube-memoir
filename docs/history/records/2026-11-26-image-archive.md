@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Rule-selected image archive in thumbnails.sqlite with ETag revalidation; YouTube hotlinks for the rest
 tags: [media]
+decided-by: owner
+owner-words: "Thumbnails prefer full archive limited subset options like n or more watches, timeline, and/or select channels etc, and having the option to fully archiving everything if preferred." (2026-11-25)
 ---
 
 # Image archive

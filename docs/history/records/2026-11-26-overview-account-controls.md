@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Shared account rows adopt Tempo's vertical sorting and named swatches, with stable settings and room for ten Overview rows
 tags: [ui, settings]
+decided-by: owner
+owner-words: "use the reference calendar project in the ui design skill to use a proper drag system to rearrange accounts" (2026-11-26)
 related: [2026-11-26-music-per-video-and-display-preferences]
 ---
 

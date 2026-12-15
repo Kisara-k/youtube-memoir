@@ -5,6 +5,8 @@ date: 2026-11-26
 kind: decision
 summary: Takeout HTML is converted to Takeout JSON records first, accepting all activity types and recording ads as JSON does
 tags: [import]
+decided-by: owner
+owner-words: "use this as an established baseline to preprocess html history files (both search and watch history), don't work with raw html files for those" (2026-11-25)
 ---
 
 # HTML conversion
