@@ -127,24 +127,41 @@ def test_palette_add_and_remove(client):
     assert body["palette"] == ["#00aa00"]
 
 
-def test_control_shape_defaults_patch_and_css(client, isolated_theme):
+LINKED = {"field_corners": None, "button_corners": None, "panel_border": None, "field_border": None, "button_border": None}
+
+
+def test_corners_and_borders_are_linked_by_default(client, isolated_theme):
     body = client.get("/api/theme").json()
-    assert body["controls"] == {"corners": None, "panel_border": None, "field_border": 100, "button_border": 0,
-                                "defaults": {"corners": 5, "panel_border": 22}, "customized": False}
-    css = client.get("/api/theme.css")
-    assert "--t-control-radius: calc(var(--t-radius) * 0.625);" in css.text
-    assert "--t-field-border-color: var(--t-control-border);" in css.text
-    assert "--t-button-border-color: transparent;" in css.text and "--t-outline" not in css.text.split("Corners and borders")[1]
-    body = client.put("/api/theme", headers=H, json={"controls": {"corners": 15, "field_border": 30, "panel_border": 0}}).json()
-    assert body["controls"]["corners"] == 15 and body["controls"]["customized"] is True
-    assert body["version"] != css.headers["etag"].strip('"')
+    assert body["controls"] == {**LINKED, "customized": False, "effective": {
+        "field_corners": 8, "button_corners": 8, "panel_border": 22, "field_border": 22, "button_border": 22}}
+    css = client.get("/api/theme.css").text.split("Corners and borders")[1]
+    assert "--t-field-radius: var(--t-radius);" in css and "--t-button-radius: var(--t-field-radius);" in css
+    assert "--t-field-border-color: var(--t-outline);" in css
+    assert "--t-button-border-color: var(--t-field-border-color);" in css and "--t-outline:" not in css
+    # Linked values follow the panels.
+    body = client.put("/api/theme", headers=H, json={"settings": {"radius": 12, "outline": "strong"}}).json()
+    assert body["controls"]["effective"] == {"field_corners": 12, "button_corners": 12, "panel_border": 40,
+                                             "field_border": 40, "button_border": 40}
+
+
+def test_unlinking_and_linking_corners_and_borders(client, isolated_theme):
+    first = client.get("/api/theme.css")
+    change = {"field_corners": 3, "field_border": 30, "panel_border": 0}
+    body = client.put("/api/theme", headers=H, json={"controls": change}).json()
+    assert body["controls"]["customized"] is True and body["controls"]["button_corners"] is None
+    assert body["controls"]["effective"] == {"field_corners": 3, "button_corners": 3, "panel_border": 0,
+                                             "field_border": 30, "button_border": 30}  # buttons still follow fields
+    assert body["version"] != first.headers["etag"].strip('"')
     after = client.get("/api/theme.css")
     assert after.headers["etag"] == f'"{body["version"]}"'
-    assert "--t-control-radius: 15px;" in after.text and "--t-outline: transparent;" in after.text
+    assert "--t-field-radius: 3px;" in after.text and "--t-outline: transparent;" in after.text
     assert "--t-field-border-color: color-mix(in srgb, var(--t-control-border) 30%, transparent);" in after.text
     # The system's more-contrast request restores the full field border.
     assert "@media (prefers-contrast: more), (forced-colors: active)" in after.text
-    assert "corners = 15" in (isolated_theme / "app" / "controls.toml").read_text()
+    text = (isolated_theme / "app" / "controls.toml").read_text()
+    assert "version = 2" in text and "field_corners = 3" in text and "button_corners" not in text
+    body = client.put("/api/theme", headers=H, json={"controls": {"button_corners": 15, "field_corners": None}}).json()
+    assert body["controls"]["effective"]["field_corners"] == 8 and body["controls"]["effective"]["button_corners"] == 15
     body = client.put("/api/theme", headers=H, json={"reset_controls": True}).json()
     assert body["controls"]["customized"] is False and not (isolated_theme / "app" / "controls.toml").exists()
 
@@ -154,12 +171,18 @@ def test_more_contrast_keeps_the_field_border(client):
     assert "--t-field-border-color: var(--t-control-border);" in client.get("/api/theme.css").text
 
 
-def test_control_shape_rejects_and_tolerates_bad_values(client, isolated_theme):
-    assert client.put("/api/theme", headers=H, json={"controls": {"corners": 40}}).status_code == 422
+def test_control_settings_reject_bad_values_and_read_older_files(client, isolated_theme):
+    assert client.put("/api/theme", headers=H, json={"controls": {"field_corners": 40}}).status_code == 422
     path = isolated_theme / "app" / "controls.toml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Named steps from the first version of the file still load; bad values fall back with a warning.
+    # Before links: one corner value for fields and buttons, and both borders always written.
+    path.write_text("corners = 3\nfield_border = 45\nbutton_border = 45\n", encoding="utf-8")
+    shape = client.get("/api/theme").json()["controls"]
+    assert (shape["field_corners"], shape["button_corners"], shape["field_border"], shape["button_border"]) == (3, None, 45, None)
+    assert shape["effective"]["button_corners"] == 3 and shape["effective"]["button_border"] == 45  # the same look
+    # Named steps from the first version still load; bad values fall back with a warning.
     path.write_text('corners = "match"\nfield_border = "subtle"\nbutton_border = 250\nglow = 1\n', encoding="utf-8")
     body = client.get("/api/theme").json()
-    assert (body["controls"]["corners"], body["controls"]["field_border"], body["controls"]["button_border"]) == (None, 45, 0)
+    shape = body["controls"]
+    assert (shape["field_corners"], shape["field_border"], shape["button_border"]) == (None, 45, None)
     assert sum("controls.toml" in w for w in body["warnings"]) == 2

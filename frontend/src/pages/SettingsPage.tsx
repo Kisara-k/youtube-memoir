@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, MoreHorizontal } from 'lucide-react'
+import { KeyRound, Link2, Link2Off, MoreHorizontal } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
@@ -11,7 +11,7 @@ import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import {
   applyPreset, changeSettings, deletePreset, edgeColor, previewVars, renamePreset, revealPresetsFolder, savePreset, setPresetSync,
-  updateAppearance, useAppearance, type AppearanceState, type ControlValues, type Mode, type PresetSummary,
+  updateAppearance, useAppearance, type AppearanceState, type ControlKey, type ControlValues, type Mode, type PresetSummary,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 import { Combobox } from '../ui-kit/Combobox'
@@ -164,7 +164,7 @@ function PresetRows({ state }: { state: AppearanceState }) {
             {state.presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <PresetMenu preset={preset} folder={state.paths.presets} />
-          {preset && state.modified && <span className="muted">Changed</span>}
+          {preset && (state.modified || state.controls.customized) && <span className="muted">Changed</span>}
         </div>
       </div>
       <div className="field-row">
@@ -181,6 +181,35 @@ function PresetRows({ state }: { state: AppearanceState }) {
   )
 }
 
+/**
+ * A Fields or Buttons row: a link toggle, then the slider. Linked (the default), the value follows
+ * the row above and the slider only shows it; unlinking keeps the value it has and frees the slider.
+ */
+function LinkedSlider({ controls, name, label, what, follows, max, unit, preview, locked }: {
+  controls: AppearanceState['controls']; name: Exclude<ControlKey, 'panel_border'>; label: string; what: string; follows: string
+  max: number; unit: string; preview: (value: number) => Record<string, string>; locked?: string
+}) {
+  const linked = controls[name] === null
+  const value = locked && name === 'field_border' ? 100 : controls.effective[name]
+  const save = (next: number | null) => void updateAppearance({ controls: { [name]: next } })
+  const subject = label.toLowerCase()
+  return (
+    <div className="field-row">
+      <span className="field-label">{label}</span>
+      <button type="button" className="btn ghost icon link-toggle" aria-pressed={linked}
+        aria-label={`Link ${subject} ${what} to ${follows}`}
+        data-tooltip={linked ? `Linked: ${subject} use the same ${what} as ${follows}. Click to set it separately.`
+          : `Not linked. Click to make ${subject} use the same ${what} as ${follows}.`}
+        onClick={() => save(linked ? controls.effective[name] : null)}>
+        {linked ? <Link2 aria-hidden="true" /> : <Link2Off aria-hidden="true" />}
+      </button>
+      <Slider aria-label={`${label.slice(0, -1)} ${what}`} min={0} max={max} unit={unit} value={value} disabled={linked || !!locked}
+        onPreview={(next) => previewVars(preview(next))} onChange={save} />
+      {locked && <span className="muted field-note">{locked}</span>}
+    </div>
+  )
+}
+
 function AppearanceCard() {
   const { state, error } = useAppearance()
   const [name, setName] = useState('')
@@ -190,7 +219,7 @@ function AppearanceCard() {
   const preset = state.presets.find((p) => p.id === state.preset) ?? null
   const canReset = (preset && state.modified) || c.customized
   const set = changeSettings
-  const setControl = (changes: Partial<Record<keyof ControlValues, number>>) => void updateAppearance({ controls: changes })
+  const setControl = (changes: Partial<ControlValues>) => void updateAppearance({ controls: changes })
   const moreContrast = v.contrast === 'more'
   return (
     <section className="card" aria-label="Appearance">
@@ -240,33 +269,27 @@ function AppearanceCard() {
         <h3 className="subhead">Corner rounding</h3>
         <div className="field-row">
           <span className="field-label">Panels</span>
+          <span className="link-slot" />
           <Slider aria-label="Panel corner rounding" min={0} max={20} unit="px" value={v.radius}
             onPreview={(r) => previewVars({ '--t-radius': `${r}px`, '--t-radius-lg': `${r * 1.5}px`, '--t-radius-sm': `${r * 0.625}px`, '--t-radius-xs': `${r * 0.5}px` })}
             onChange={(radius) => set({ radius })} />
         </div>
-        <div className="field-row">
-          <span className="field-label">Buttons and fields</span>
-          <Slider aria-label="Button and field corner rounding" min={0} max={15} unit="px" value={c.corners ?? c.defaults.corners}
-            onPreview={(r) => previewVars({ '--t-control-radius': `${r}px` })} onChange={(corners) => setControl({ corners })} />
-        </div>
+        <LinkedSlider controls={c} name="field_corners" label="Fields" what="corner rounding" follows="panels" max={20} unit="px"
+          preview={(r) => ({ '--t-field-radius': `${r}px` })} />
+        <LinkedSlider controls={c} name="button_corners" label="Buttons" what="corner rounding" follows="fields" max={20} unit="px"
+          preview={(r) => ({ '--t-button-radius': `${r}px` })} />
 
         <h3 className="subhead">Border strength</h3>
         <div className="field-row">
           <span className="field-label">Panels</span>
-          <Slider aria-label="Panel border strength" min={0} max={100} unit="%" value={c.panel_border ?? c.defaults.panel_border}
+          <span className="link-slot" />
+          <Slider aria-label="Panel border strength" min={0} max={100} unit="%" value={c.effective.panel_border}
             onPreview={(n) => previewVars({ '--t-outline': edgeColor(n) })} onChange={(panel_border) => setControl({ panel_border })} />
         </div>
-        <div className="field-row">
-          <span className="field-label">Fields</span>
-          <Slider aria-label="Field border strength" min={0} max={100} unit="%" value={moreContrast ? 100 : c.field_border} disabled={moreContrast}
-            onPreview={(n) => previewVars({ '--t-field-border-color': edgeColor(n) })} onChange={(field_border) => setControl({ field_border })} />
-          {moreContrast && <span className="muted field-note">Set by Increase contrast</span>}
-        </div>
-        <div className="field-row">
-          <span className="field-label">Buttons</span>
-          <Slider aria-label="Button border strength" min={0} max={100} unit="%" value={c.button_border}
-            onPreview={(n) => previewVars({ '--t-button-border-color': edgeColor(n) })} onChange={(button_border) => setControl({ button_border })} />
-        </div>
+        <LinkedSlider controls={c} name="field_border" label="Fields" what="border strength" follows="panels" max={100} unit="%"
+          preview={(n) => ({ '--t-field-border-color': edgeColor(n) })} locked={moreContrast ? 'Set by Increase contrast' : undefined} />
+        <LinkedSlider controls={c} name="button_border" label="Buttons" what="border strength" follows="fields" max={100} unit="%"
+          preview={(n) => ({ '--t-button-border-color': edgeColor(n) })} />
 
         <h3 className="subhead">Preview</h3>
         <div className="row appearance-preview" inert>
@@ -289,7 +312,7 @@ function AppearanceCard() {
             if (preset && state.modified) void applyPreset(preset.id).then(() => updateAppearance({ reset_controls: true }))
             else void updateAppearance({ reset_controls: true })
           }}>
-            {preset && state.modified ? `Reset to ${preset.name}` : 'Reset corners and borders'}
+            {preset ? `Reset to ${preset.name}` : 'Reset corners and borders'}
           </button>}
         </form>
         {error && <ErrorBox error={error} />}

@@ -71,10 +71,15 @@ documents as Foundations and Components.
 
 | Variable | Setting | Values |
 |---|---|---|
-| `--t-control-radius` | Corner rounding, Buttons and fields | 0 to 15 px; unset follows the panel corners (0.625 of them) |
+| `--t-field-radius` | Corner rounding, Fields | 0 to 20 px; linked (the default) it is the panel radius |
+| `--t-button-radius` | Corner rounding, Buttons | 0 to 20 px; linked it is the field radius |
 | `--t-outline` | Border strength, Panels | 0 to 100% of `--t-control-border`; unset follows the outline setting |
-| `--t-field-border-color` | Border strength, Fields | 0 to 100% |
-| `--t-button-border-color` | Border strength, Buttons | 0 to 100% |
+| `--t-field-border-color` | Border strength, Fields | 0 to 100%; linked it is the panel border |
+| `--t-button-border-color` | Border strength, Buttons | 0 to 100%; linked it is the field border |
+
+The kit reads them as `--ui-field-radius` (inputs, dropdowns, number fields) and `--ui-button-radius`
+(buttons, toggle bars, and chips and badges through `--ui-pill-radius`). A linked value is written
+as a reference to the one it follows (`--t-button-radius: var(--t-field-radius)`), so it moves with it.
 
 `--t-control-border` is the kit's 3:1 control edge, so a field border under 100% is below that
 contrast. Increase contrast (the setting or the system's request) always restores the full field
@@ -98,6 +103,11 @@ Rules the Appearance and Preferences cards follow, each from a source below.
   a Corner Rounding slider, while Radix Themes and shadcn/ui offer four or five named radius steps,
   and KDE's outline intensity is a five-step list. Sliders were chosen because the page restyles
   live while dragging, which shows more than a step named "Medium" can.
+- **Groups of the same things have the same rows.** Corner rounding and Border strength both list
+  Panels, Fields, Buttons. Fields and Buttons each start with a link toggle (`.link-toggle`, a
+  pressed icon button with a tooltip): linked, the row follows the one above and its slider only
+  shows the value; unlinked, it keeps that value and can be moved. All links start on, so one
+  slider moves a whole group. Design tools use the same link icon for values that move together.
 - **Units inside the field** ("30 days"), not in the label.
 - **A disabled control says why** (Microsoft), for example when Windows has transparency off or
   Increase contrast sets the field border.

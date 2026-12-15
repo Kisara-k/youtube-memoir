@@ -60,6 +60,13 @@ agent from two research passes (sources in the ui-kit README):
 - This supersedes the theme-direct-save note that a continuous control needs its own preview:
   sliders preview through variables set on the page until the saved stylesheet arrives.
 
+## Linked rows (same day, the owner's correction)
+Corner rounding had one row for buttons and fields while border strength had separate rows. The
+owner asked for the same rows in both groups and a link icon on Fields (to Panels) and Buttons (to
+Fields), on by default, with a tooltip. `controls.toml` now has `field_corners` and `button_corners`
+and a key left out means linked; older files load with the same look. A new install therefore has
+field and button corners equal to the panel corners and borders equal to the panel border.
+
 ## Consequences
 - This reverses the kit research's "component tokens stay in each app" (04, section 5) for
   controls. Moving the folder and the three system variables into theme-kit is the open follow-up.

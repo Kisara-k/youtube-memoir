@@ -41,7 +41,10 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   by the library's tests), rename from the menu, light mode after this change, Firefox.
 - [open] The owner reviews presets here before other apps adopt theme-kit 3. A preset editor is
   planned for Atlas; the library already has create, rename, update and delete.
-- [open] Control corner rounding and border strengths (`controls.toml`) are not in presets.
+- [verified] Corner rounding and Border strength both have Panels, Fields, Buttons rows with link
+  toggles (Fields to Panels, Buttons to Fields), linked by default. Browser-checked 2026-12-15:
+  tooltip, unlink, a separate button radius, relink.
+- [open] Field and button corner rounding and border strengths (`controls.toml`) are not in presets.
 - [open] Not done: per-setting reset.
 - [open] The owner decides whether this moves into `Libraries/theme-kit` (the folder, plus
   `--t-control-radius`, `--t-field-border-color`, `--t-button-border-color` as settings, which

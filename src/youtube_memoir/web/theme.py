@@ -30,7 +30,10 @@ Name = Annotated[str, Field(min_length=1, max_length=60)]
 
 
 class ControlsPatch(BaseModel):
-    corners: Annotated[int, Field(ge=0, le=controls.MAX_RADIUS)] | None = None
+    """A key left out is not changed; null links it again (fields to panels, buttons to fields)."""
+
+    field_corners: Annotated[int, Field(ge=0, le=controls.MAX_RADIUS)] | None = None
+    button_corners: Annotated[int, Field(ge=0, le=controls.MAX_RADIUS)] | None = None
     panel_border: Share | None = None
     field_border: Share | None = None
     button_border: Share | None = None
@@ -136,10 +139,8 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
                         for p in sorted(st.presets.values(), key=lambda p: p.name.lower())],
             "palette": list(st.appearance.palette),
             "controls": {
-                **asdict(shape),
-                # What an unset value follows, so Settings can show it.
-                "defaults": {"corners": round(st.values["radius"] * 0.625),
-                             "panel_border": controls.OUTLINE_SHARE[st.values["outline"]]},
+                **asdict(shape),  # null: linked
+                "effective": shape.effective(radius=st.values["radius"], outline=st.values["outline"]),
                 "customized": shape != controls.Controls(),
             },
             "transparency_available": system.transparency_enabled(),
@@ -169,7 +170,7 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
                 store.patch(body)
             if patch.reset_controls:
                 controls.reset(store.app_dir)
-            if patch.controls and (changes := patch.controls.model_dump(exclude_none=True)):
+            if patch.controls and (changes := patch.controls.model_dump(exclude_unset=True)):
                 controls.patch(store.app_dir, changes)
 
         return change(action)

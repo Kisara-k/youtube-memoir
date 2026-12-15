@@ -14,12 +14,16 @@ export type Material = 'glass' | 'solid'
 export type Outline = 'none' | 'subtle' | 'strong'
 export type Contrast = 'standard' | 'more'
 /**
- * Corners and borders this app adds to the theme (web/controls.py). `corners` is the control radius
- * in px, the borders are a share (0 to 100) of the control border color. null follows the theme,
- * and `defaults` says what that currently is.
+ * Corners and borders this app adds to the kit's settings (web/controls.py). Corners are px, borders
+ * a share (0 to 100) of the control border color. null is "linked": fields follow panels, buttons
+ * follow fields. `effective` is what each has with the links followed.
  */
-export interface ControlValues { corners: number | null; panel_border: number | null; field_border: number; button_border: number }
-export interface Controls extends ControlValues { defaults: { corners: number; panel_border: number }; customized: boolean }
+export interface ControlValues {
+  field_corners: number | null; button_corners: number | null
+  panel_border: number | null; field_border: number | null; button_border: number | null
+}
+export type ControlKey = keyof ControlValues
+export interface Controls extends ControlValues { effective: Record<ControlKey, number>; customized: boolean }
 
 export interface Settings {
   mode: Mode; contrast: Contrast; accent: string; surface: string; material: Material; radius: number; outline: Outline
@@ -47,7 +51,7 @@ export interface AppearanceState {
 export interface AppearancePatch {
   settings?: Partial<Settings>
   palette_add?: string[]; palette_remove?: string[]
-  controls?: Partial<Record<keyof ControlValues, number>>
+  controls?: Partial<ControlValues>
   reset_controls?: boolean
 }
 

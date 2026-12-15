@@ -12,15 +12,18 @@
  */
 @layer ui-kit {
   :root {
-    /* Shape. --t-control-radius comes from the Control corners setting; the fallback is the kit's
-       small radius, so the sheet also works on a theme-kit that does not send it yet. */
+    /* Shape. Fields and buttons each have a radius (--t-field-radius, --t-button-radius, from the
+       Corner rounding settings). The fallbacks are the kit's small radius, so the sheet also works
+       on a theme-kit that does not send them yet. */
     --ui-control-height: 30px;
     --ui-control-height-sm: 26px;
     --ui-control-font-size: 13px; /* one text size for every single-line control */
     --ui-control-radius: var(--t-control-radius, var(--t-radius-sm, 5px));
-    --ui-control-radius-inner: max(0px, calc(var(--ui-control-radius) - 2px)); /* parts inset 2px in a control */
+    --ui-field-radius: var(--t-field-radius, var(--ui-control-radius)); /* inputs, dropdowns, number fields */
+    --ui-button-radius: var(--t-button-radius, var(--ui-control-radius)); /* buttons, toggle bars */
+    --ui-button-radius-inner: max(0px, calc(var(--ui-button-radius) - 2px)); /* parts inset 2px in a control */
     --ui-box-radius: min(var(--ui-control-radius), 10px); /* boxes that can wrap: menu items, tooltips */
-    --ui-pill-radius: calc(var(--ui-control-radius) * 3); /* chips, badges, tags: pills unless corners are tight */
+    --ui-pill-radius: calc(var(--ui-button-radius) * 3); /* chips, badges, tags: pills unless corners are tight */
     --ui-mark-radius: min(calc(var(--ui-control-radius) * 0.6), 5px); /* checkbox */
     --ui-border-width: 1px;
 
@@ -77,7 +80,7 @@
   /* Button ----------------------------------------------------------------------------------- */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--ui-control-height);
-    padding: 0 12px; border: var(--ui-border-width) solid var(--ui-button-border-color); border-radius: var(--ui-control-radius);
+    padding: 0 12px; border: var(--ui-border-width) solid var(--ui-button-border-color); border-radius: var(--ui-button-radius);
     background: var(--ui-button-bg); color: var(--ui-button-text);
     font-size: var(--ui-control-font-size); font-weight: 500; cursor: pointer; white-space: nowrap;
     transition: background var(--ui-duration) var(--ui-ease);
@@ -97,7 +100,7 @@
 
   /* Text field ------------------------------------------------------------------------------- */
   .input, .select {
-    height: var(--ui-control-height); padding: 0 10px; border-radius: var(--ui-control-radius); background: var(--ui-field-bg);
+    height: var(--ui-control-height); padding: 0 10px; border-radius: var(--ui-field-radius); background: var(--ui-field-bg);
     border: var(--ui-border-width) solid var(--ui-field-border-color); color: var(--ui-field-text); min-width: 0;
     font-size: var(--ui-control-font-size);
   }
@@ -180,7 +183,7 @@
     position: absolute; inset-block: var(--ui-border-width); inset-inline-end: var(--ui-border-width); width: 20px;
     display: grid; grid-template-rows: 1fr 1fr; overflow: hidden;
     border-inline-start: 1px solid var(--t-line);
-    border-start-end-radius: var(--ui-control-radius); border-end-end-radius: var(--ui-control-radius);
+    border-start-end-radius: var(--ui-field-radius); border-end-end-radius: var(--ui-field-radius);
   }
   .stepper-buttons button {
     display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--t-text-3); cursor: pointer;
@@ -228,6 +231,11 @@
 
   /* Slider (Slider.tsx): a range input with its value in a number field ------------------------- */
   .slider-field { display: inline-flex; align-items: center; gap: 10px; }
+
+  /* Link toggle: <button class="btn ghost icon link-toggle" aria-pressed> before a control whose
+     value can follow the one above it. Pressed means linked. */
+  .link-toggle { width: var(--ui-control-height-sm); height: var(--ui-control-height-sm); color: var(--t-text-3); }
+  .link-toggle[aria-pressed="true"] { color: var(--t-accent-text); background: var(--t-accent-subtle); }
   .slider {
     appearance: none; width: 180px; height: 16px; margin: 0; background: transparent; cursor: pointer;
     --slider-track: linear-gradient(to right, var(--t-accent) var(--slider-fill, 0%), var(--t-raised-hover) var(--slider-fill, 0%));
@@ -253,11 +261,11 @@
   /* Toggle bar (segmented control) ------------------------------------------------------------- */
   .seg {
     display: inline-flex; gap: 2px; padding: 2px; background: var(--ui-field-bg);
-    border: var(--ui-border-width) solid var(--ui-field-border-color); border-radius: var(--ui-control-radius);
+    border: var(--ui-border-width) solid var(--ui-field-border-color); border-radius: var(--ui-button-radius);
   }
   .seg button {
     height: calc(var(--ui-control-height) - 4px - 2 * var(--ui-border-width)); padding: 0 10px; border: 0;
-    border-radius: var(--ui-control-radius-inner); background: transparent; color: var(--t-text-2); cursor: pointer; font-size: var(--ui-control-font-size);
+    border-radius: var(--ui-button-radius-inner); background: transparent; color: var(--t-text-2); cursor: pointer; font-size: var(--ui-control-font-size);
   }
   .seg button:hover { color: var(--t-text); }
   .seg button[aria-pressed="true"] { background: var(--ui-button-bg-hover); color: var(--t-text); font-weight: 500; }

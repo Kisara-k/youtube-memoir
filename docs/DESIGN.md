@@ -122,16 +122,18 @@ Customization (Settings, Appearance):
   when Windows has it turned off.
 - Colors: accent color and background color, each a row of swatches (five and four presets) plus the
   saved-palette control for a custom color.
-- Corner rounding: sliders with an editable value for panels (0 to 20 px) and for buttons and fields
-  (0 to 15 px, following the panels until set).
-- Border strength: sliders for panels, fields and buttons, 0 to 100%.
+- Corner rounding and Border strength have the same three rows: Panels, Fields, Buttons, each a
+  slider with an editable value (0 to 20 px, and 0 to 100%).
+- Fields and Buttons start with a link toggle. Linked, Fields follow Panels and Buttons follow
+  Fields, and the slider only shows the value. Unlinking keeps the value and frees the slider. Every
+  link starts on. The tooltip on each toggle says what it links.
 - Sliders restyle the page live while dragged and save once on release.
 - Each change is saved at once and the page restyles. "Save as new preset" writes the current look
   as a preset and selects it. "Reset to <preset>" applies the preset again.
 - The word "theme" is not used on screen: the sidebar button says Light mode or Dark mode.
 - A note appears when the accent had to move noticeably to stay readable. Problems in the settings
   or preset files are listed under the card.
-- Control corner rounding and the three border strengths are this app's own for now, kept in
+- Field and button corner rounding and the three border strengths are this app's own for now, kept in
   `controls.toml` beside its `appearance.toml`; the card does not say so. A field border under 100%
   is below 3:1 edge contrast, and Increase contrast restores the full border; the card does not
   explain that either. They are not part of presets yet. "Reset to <preset>" clears these too.

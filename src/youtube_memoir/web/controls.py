@@ -1,9 +1,13 @@
-"""Shape settings this app adds to the theme: control corners and border strengths (docs/DESIGN.md, Controls).
+"""Corner and border settings this app adds to the kit's (docs/DESIGN.md, Controls).
 
 A pilot kept in this app, to move into theme-kit once the owner accepts it. The settings live in
 `controls.toml` beside this app's `appearance.toml` and are rendered as system variables appended to
-`/api/theme.css`. A missing key means "follow the theme". Reading is tolerant: a bad value falls
-back to its default with a warning, as the kit does for theme files.
+`/api/theme.css`.
+
+Corner rounding and border strength each run panels, fields, buttons. Fields and buttons are linked
+by default: a key left out of the file means "linked", fields to panels and buttons to fields, so
+one slider moves all three until a link is turned off. Reading is tolerant: a bad value falls back
+to linked with a warning, as the kit does for its own files.
 """
 
 from __future__ import annotations
@@ -17,23 +21,42 @@ from typing import Any
 from .theme_kit.store import write_atomic
 
 FILE = "controls.toml"
-MAX_RADIUS = 15  # px; half the control height, so the maximum is fully round
+VERSION = 2
+MAX_RADIUS = 20  # px, the same range as panel corners so a linked value always fits
 # key: (lowest, highest, unit for the file comment)
-RANGES = {"corners": (0, MAX_RADIUS, "px"), "panel_border": (0, 100, "%"), "field_border": (0, 100, "%"),
-          "button_border": (0, 100, "%")}
-# Values written by the first version of this file, which had named steps.
-LEGACY = {"match": None, "square": 0, "small": 3, "medium": 6, "large": 10, "round": MAX_RADIUS,
+RANGES = {"field_corners": (0, MAX_RADIUS, "px"), "button_corners": (0, MAX_RADIUS, "px"),
+          "panel_border": (0, 100, "%"), "field_border": (0, 100, "%"), "button_border": (0, 100, "%")}
+# Files written before links existed: one corner value for fields and buttons, named steps before that.
+LEGACY_KEYS = {"corners": "field_corners"}
+LEGACY = {"match": None, "square": 0, "small": 3, "medium": 6, "large": 10, "round": 15,
           "none": 0, "subtle": 45, "strong": 100}
-# The theme's outline setting as a share of the control border, for a panel border nobody has set.
+# The outline setting as a share of the control border, for a panel border nobody has set.
 OUTLINE_SHARE = {"none": 0, "subtle": 22, "strong": 40}
 
 
 @dataclass(frozen=True)
 class Controls:
-    corners: int | None = None  # control radius in px; None follows the theme corners (0.625 of them)
-    panel_border: int | None = None  # % of the control border color; None follows the theme outline
-    field_border: int = 100
-    button_border: int = 0
+    """None is "linked": fields to panels, buttons to fields. For the panel border, None follows
+    the kit's outline setting."""
+
+    field_corners: int | None = None  # px
+    button_corners: int | None = None
+    panel_border: int | None = None  # % of the control border color
+    field_border: int | None = None
+    button_border: int | None = None
+
+    def effective(self, *, radius: int, outline: str) -> dict[str, int]:
+        """The value each slider shows, links followed."""
+        field_corners = radius if self.field_corners is None else self.field_corners
+        panel_border = OUTLINE_SHARE[outline] if self.panel_border is None else self.panel_border
+        field_border = panel_border if self.field_border is None else self.field_border
+        return {
+            "field_corners": field_corners,
+            "button_corners": field_corners if self.button_corners is None else self.button_corners,
+            "panel_border": panel_border,
+            "field_border": field_border,
+            "button_border": field_border if self.button_border is None else self.button_border,
+        }
 
 
 def load(folder: Path) -> tuple[Controls, list[str]]:
@@ -44,13 +67,15 @@ def load(folder: Path) -> tuple[Controls, list[str]]:
         return Controls(), warnings
     except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         return Controls(), [f"{FILE}: not readable ({exc}); using defaults"]
+    old = data.pop("version", None) != VERSION
     values: dict[str, Any] = {}
     for key, value in data.items():
+        key = LEGACY_KEYS.get(key, key) if old else key
         if key not in RANGES:
             warnings.append(f"{FILE}: unknown key {key!r} ignored")
             continue
         low, high, _ = RANGES[key]
-        if isinstance(value, str) and value in LEGACY:
+        if old and isinstance(value, str) and value in LEGACY:
             value = LEGACY[value]
             if value is None:
                 continue
@@ -58,12 +83,15 @@ def load(folder: Path) -> tuple[Controls, list[str]]:
             values[key] = value
         else:
             warnings.append(f"{FILE}: {key} must be a whole number from {low} to {high}, got {value!r}")
+    if old and "button_border" in values and values["button_border"] == values.get("field_border"):
+        del values["button_border"]  # equal before links existed: linked now, the same look
     return Controls(**values), warnings
 
 
 def save(folder: Path, controls: Controls) -> None:
     lines = ["# Corners and borders for youtube-memoir, written by Settings > Appearance. Safe to edit by hand.",
-             "# A key left out follows the theme."]
+             "# A key left out is linked: fields to panels, buttons to fields.",
+             f"version = {VERSION}"]
     for key, value in asdict(controls).items():
         if value is not None:
             low, high, unit = RANGES[key]
@@ -71,7 +99,8 @@ def save(folder: Path, controls: Controls) -> None:
     write_atomic(folder / FILE, "\n".join(lines) + "\n")
 
 
-def patch(folder: Path, changes: dict[str, int]) -> Controls:
+def patch(folder: Path, changes: dict[str, int | None]) -> Controls:
+    """Set values; None links one again."""
     current, _ = load(folder)
     updated = Controls(**{**asdict(current), **changes})
     if updated != current:
@@ -90,19 +119,27 @@ def _edge(share: int) -> str:
 
 
 def css(controls: Controls, *, more_contrast: bool) -> str:
-    """The system variables the ui-kit stylesheet reads. More contrast (setting or system) always
-    restores the full field border, since that border is what carries the 3:1 control boundary."""
-    radius = "calc(var(--t-radius) * 0.625)" if controls.corners is None else f"{controls.corners}px"
-    field = _edge(100 if more_contrast else controls.field_border)
-    lines = [f"  --t-control-radius: {radius};", f"  --t-field-border-color: {field};",
-             f"  --t-button-border-color: {_edge(controls.button_border)};"]
+    """The system variables the ui-kit stylesheet reads. A linked value is written as a reference to
+    the one it follows, so it moves with it. More contrast (setting or system) always restores the
+    full field border, since that border is what carries the 3:1 control boundary."""
+    full = _edge(100)
+    field_radius = "var(--t-radius)" if controls.field_corners is None else f"{controls.field_corners}px"
+    button_radius = "var(--t-field-radius)" if controls.button_corners is None else f"{controls.button_corners}px"
+    field = "var(--t-outline)" if controls.field_border is None else _edge(controls.field_border)
+    if more_contrast:
+        field = full
+    button = "var(--t-field-border-color)" if controls.button_border is None else _edge(controls.button_border)
+    lines = []
     if controls.panel_border is not None:
         lines.append(f"  --t-outline: {_edge(controls.panel_border)};")
+    lines += [f"  --t-field-radius: {field_radius};", f"  --t-button-radius: {button_radius};",
+              "  --t-control-radius: var(--t-field-radius);",
+              f"  --t-field-border-color: {field};", f"  --t-button-border-color: {button};"]
     out = "/* Corners and borders (youtube-memoir pilot, web/controls.py). */\n:root {\n" + "\n".join(lines) + "\n}\n"
-    if field != _edge(100):
+    if field != full:
         out += (
             "@media (prefers-contrast: more), (forced-colors: active) {\n"
-            f"  :root {{ --t-field-border-color: {_edge(100)}; }}\n}}\n"
+            f"  :root {{ --t-field-border-color: {full}; }}\n}}\n"
         )
     return out
 
