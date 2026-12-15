@@ -17,11 +17,13 @@ def client(library):
         yield c
 
 
-def test_defaults_follow_shared_glass_green(client, isolated_theme):
+def test_defaults_are_the_apps_own_glass_green(client, isolated_theme):
     body = client.get("/api/theme").json()
-    assert body["follow"] == "shared" and body["theme"] == "glass-green" and body["mode"] == "system"
+    assert "follow" not in body and body["theme"] == "glass-green" and body["mode"] == "system"
     assert {t["id"] for t in body["themes"]} >= {"glass-green", "tempo", "graphite"}
-    assert body["warnings"] == [] and body["paths"]["active"] == str(isolated_theme / "shared" / "appearance.toml")
+    assert body["warnings"] == [] and body["paths"]["active"] == str(isolated_theme / "app" / "appearance.toml")
+    assert set(body["paths"]) == {"active", "themes"}
+    assert not (isolated_theme / "shared" / "appearance.toml").exists()
 
 
 def test_stylesheet_has_etag_and_revalidates(client):
@@ -35,20 +37,51 @@ def test_stylesheet_has_etag_and_revalidates(client):
 
 
 def test_patch_writes_only_overrides_and_keeps_hand_edits(client, isolated_theme):
-    shared = isolated_theme / "shared" / "appearance.toml"
+    own = isolated_theme / "app" / "appearance.toml"
     client.put("/api/theme", headers=H, json={"mode": "dark"})
-    shared.write_text(shared.read_text() + "# my note\n", encoding="utf-8")
+    own.write_text(own.read_text() + "# my note\n", encoding="utf-8")
     body = client.put("/api/theme", headers=H, json={"overrides": {"glass-green": {"accent": "#f59a5b", "radius": 12}}}).json()
     assert body["effective"]["accent"] == "#f59a5b" and body["effective"]["radius"] == 12
-    text = shared.read_text()
+    text = own.read_text()
     assert "# my note" in text and "[overrides.glass-green]" in text and 'mode = "dark"' in text
 
 
-def test_follow_app_keeps_its_own_file(client, isolated_theme):
-    client.put("/api/theme", headers=H, json={"follow": "app"})
-    body = client.put("/api/theme", headers=H, json={"theme": "graphite"}).json()
-    assert body["follow"] == "app" and body["theme"] == "graphite"
-    assert body["paths"]["active"] == str(isolated_theme / "app" / "appearance.toml")
+SHARED = """schema = 1
+theme = "graphite"
+mode = "dark"
+contrast = "more"
+palette = ["#aa0000"]
+
+[overrides.graphite]
+radius = 4
+outline = "none"
+"""
+
+
+@pytest.mark.parametrize("own_before", [None, 'schema = 1\nfollow = "shared"\n\n[overrides.graphite]\naccent = "#123456"\n'])
+def test_shared_appearance_is_copied_into_the_apps_file_once(library, isolated_theme, own_before):
+    shared, own = isolated_theme / "shared" / "appearance.toml", isolated_theme / "app" / "appearance.toml"
+    shared.parent.mkdir(parents=True)
+    shared.write_text(SHARED, encoding="utf-8")
+    if own_before:
+        own.parent.mkdir(parents=True)
+        own.write_text(own_before, encoding="utf-8")
+    with TestClient(create_app(library, allowed_hosts=["testserver"])) as c:
+        body = c.get("/api/theme").json()
+        assert (body["theme"], body["mode"], body["contrast"], body["palette"]) == ("graphite", "dark", "more", ["#aa0000"])
+        assert body["overrides"] == {"radius": 4, "outline": "none"}  # and not the stale accent
+        assert body["paths"]["active"] == str(own) and 'follow = "app"' in own.read_text()
+        c.put("/api/theme", headers=H, json={"mode": "light"})
+    assert shared.read_text() == SHARED
+    shared.write_text(SHARED.replace("graphite", "tempo"), encoding="utf-8")  # later changes there do not reach the app
+    with TestClient(create_app(library, allowed_hosts=["testserver"])) as c:
+        body = c.get("/api/theme").json()
+    assert body["theme"] == "graphite" and body["mode"] == "light"
+
+
+def test_put_ignores_follow(client, isolated_theme):
+    body = client.put("/api/theme", headers=H, json={"follow": "shared", "theme": "graphite"}).json()
+    assert body["theme"] == "graphite" and body["paths"]["active"] == str(isolated_theme / "app" / "appearance.toml")
     assert not (isolated_theme / "shared" / "appearance.toml").exists()
 
 
@@ -68,12 +101,12 @@ def test_invalid_input_is_rejected(client):
 
 
 def test_unparsable_file_is_refused_with_409(client, isolated_theme):
-    shared = isolated_theme / "shared" / "appearance.toml"
-    shared.parent.mkdir(parents=True, exist_ok=True)
-    shared.write_text('schema = 1\nmode = "da', encoding="utf-8")
+    own = isolated_theme / "app" / "appearance.toml"
+    own.parent.mkdir(parents=True, exist_ok=True)
+    own.write_text('schema = 1\nmode = "da', encoding="utf-8")
     assert any("not valid TOML" in w for w in client.get("/api/theme").json()["warnings"])
     assert client.put("/api/theme", headers=H, json={"mode": "dark"}).status_code == 409
-    assert shared.read_text() == 'schema = 1\nmode = "da'
+    assert own.read_text() == 'schema = 1\nmode = "da'
 
 
 def test_palette_add_and_remove(client):
@@ -90,7 +123,7 @@ def test_migrates_v1_settings_once(library, isolated_theme):
     app = create_app(library, allowed_hosts=["testserver"])
     with TestClient(app) as c:
         body = c.get("/api/theme").json()
-    assert body["follow"] == "app" and body["mode"] == "light"
+    assert body["mode"] == "light"
     assert body["effective"] == {"accent": "#123456", "surface": "#2f6f5a", "material": "glass", "radius": 4, "outline": "none"}
     assert library.legacy_settings(("appearance_source", "appearance_theme")) == {}
 

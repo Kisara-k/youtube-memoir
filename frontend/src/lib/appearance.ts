@@ -9,7 +9,6 @@ import { isHexColor, type HexColor } from './colors'
  * and saves each change at once. Nothing about the theme is kept in browser storage.
  */
 export type Mode = 'system' | 'light' | 'dark'
-export type Follow = 'shared' | 'app'
 export type Material = 'glass' | 'solid'
 export type Outline = 'none' | 'subtle' | 'strong'
 export type Contrast = 'standard' | 'more'
@@ -28,7 +27,6 @@ export interface Effective { accent: string; surface: string; material: Material
 export type OverrideKey = keyof Effective
 
 export interface ThemeState {
-  follow: Follow
   theme: string
   mode: Mode
   contrast: Contrast
@@ -41,11 +39,11 @@ export interface ThemeState {
   warnings: string[]
   accent_moved: number
   version: string
-  paths: { active: string; themes: string; app: string; shared: string }
+  paths: { active: string; themes: string }
 }
 
 export interface ThemePatch {
-  follow?: Follow; theme?: string; mode?: Mode; contrast?: Contrast
+  theme?: string; mode?: Mode; contrast?: Contrast
   palette_add?: string[]; palette_remove?: string[]
   overrides?: Record<string, Partial<Record<OverrideKey, string | number | null>>>
   controls?: Partial<Record<keyof ControlValues, number>>

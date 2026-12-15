@@ -109,22 +109,28 @@ backend also reads), more contrast or forced colors. On the owner's machine that
 the app shows the solid variant until it is turned on.
 
 Customization (Settings, Appearance):
-- Sync: follow the appearance shared with other apps on this computer, or keep this app's own.
+- The appearance is this app's own. Nothing on the card shares or syncs it with other apps.
 - Theme list, with Open themes folder.
 - Mode: match system, light or dark.
-- Contrast: standard or more.
-- "Customize <theme>": material, accent presets (Green, Blue, Amber, Rose, Violet) plus the
-  saved-palette control, surface presets (Green, Neutral, Blue, Plum) plus a custom tint, corners
-  (Square 0, Small 4, Medium 8, Large 12 px) and outlines.
+- Increase contrast and Transparency effects, as switches. Transparency is disabled, with the reason,
+  when Windows has it turned off.
+- Colors: accent color and background color, each a row of swatches (five and four presets) plus the
+  saved-palette control for a custom color.
+- Corner rounding: sliders with an editable value for panels (0 to 20 px) and for buttons and fields
+  (0 to 15 px, following the panels until set).
+- Border strength: sliders for panels, fields and buttons, 0 to 100%.
+- Sliders restyle the page live while dragged and save once on release.
 - Each change is saved at once and the page restyles. Changes are stored as overrides of that theme
   in the appearance file. "Save as theme" writes them as a new theme file, and "Reset to <theme>"
   removes them.
 - A note appears when the accent had to move noticeably to stay readable. Problems in theme files
   are listed under the card.
-- "Controls (this app)": control corners (Match the theme corners, Square, Small, Medium, Large,
-  Round), field borders and button borders (None, Subtle, Strong). These are this app's own, kept in
-  `controls.toml` beside its `appearance.toml`. Subtle and None are below the 3:1 edge guideline, so
-  the card says so and more contrast restores the full field border.
+- Control corner rounding and the three border strengths are this app's own for now, kept in
+  `controls.toml` beside its `appearance.toml`; the card does not say so. A field border under 100%
+  is below 3:1 edge contrast, and Increase contrast restores the full border; the card does not
+  explain that either. "Reset to <theme>" clears these too.
+- Settings follows `frontend/src/ui-kit/README.md`, "Settings pages": wording from shipping apps,
+  everything applies at once (Preferences has no Save button), units inside number fields.
 
 ## Controls
 Every control comes from `frontend/src/ui-kit/` (its README has the convention, the control list and

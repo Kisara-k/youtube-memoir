@@ -35,7 +35,6 @@ class ControlsPatch(BaseModel):
 
 
 class ThemePatch(BaseModel):
-    follow: Literal["shared", "app"] | None = None
     theme: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")
     mode: Literal["system", "light", "dark"] | None = None
     contrast: Literal["standard", "more"] | None = None
@@ -66,7 +65,30 @@ def _is_hex(value: str) -> bool:
 
 
 def make_store() -> Store:
-    return Store(app_config_dir("youtube-memoir", APP_DIR_ENV), shared_root(), default_follow="shared")
+    """This app's appearance is its own file. The kit's shared folder is used for theme files only."""
+    return Store(app_config_dir("youtube-memoir", APP_DIR_ENV), shared_root(), default_follow="app")
+
+
+def own_appearance(store: Store) -> bool:
+    """Make the appearance this app's own (history: 2026-12-15-no-shared-appearance).
+
+    Until then the app followed an appearance shared between apps unless its file said otherwise.
+    Where it did, the shared values are copied into the app's file once, so the look does not
+    change, and the file is marked `follow = "app"`. The shared file is left as it is. Runs at
+    every start, which also undoes a hand-edited `follow = "shared"`. Returns True if it wrote.
+    """
+    if Store(store.app_dir, store.shared_dir, default_follow="").follow() == "app":
+        return False  # the file already says so itself
+    body: dict[str, Any] = {"follow": "app"}
+    if store.shared_file.exists():  # no "app" in the file meant following the shared one
+        shared = Store(store.app_dir, store.shared_dir, default_follow="shared").state().appearance
+        overrides = {theme_id: {key: values.get(key) for key in OVERRIDE_KEYS}
+                     for theme_id, values in shared.overrides.items()}
+        overrides.setdefault(shared.theme, dict.fromkeys(OVERRIDE_KEYS))  # no stale ones for the active theme
+        body |= {"theme": shared.theme, "mode": shared.mode, "contrast": shared.contrast,
+                 "palette_add": list(shared.palette), "overrides": overrides}
+    store.patch(body)
+    return True
 
 
 def migrate_from_v1(store: Store, library: Library) -> None:
@@ -89,6 +111,10 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
         migrate_from_v1(store, library)
     except (OSError, WriteRefused):
         pass  # the app still starts with defaults; the state endpoint reports file problems
+    try:
+        own_appearance(store)
+    except (OSError, WriteRefused, ValueError):
+        pass  # likewise; a file this app cannot write stays as it is
 
     class Versioned:
         """The kit's store with this app's control shape folded into the version, so the ETag, the
@@ -119,7 +145,6 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
                 "customized": shape != controls.Controls(),
             },
             "transparency_available": system.transparency_enabled(),
-            "follow": st.follow,
             "theme": st.theme.id,
             "mode": st.appearance.mode,
             "contrast": st.appearance.contrast,
@@ -134,8 +159,7 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
             "warnings": st.warnings + rendered.warnings,
             "accent_moved": round(rendered.accent_moved, 3),
             "version": version,
-            "paths": {"active": str(st.active_file), "themes": str(store.themes_dir),
-                      "app": str(store.app_file), "shared": str(store.shared_file)},
+            "paths": {"active": str(st.active_file), "themes": str(store.themes_dir)},
         }
 
     @app.get("/api/theme")

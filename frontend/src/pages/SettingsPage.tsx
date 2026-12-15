@@ -148,11 +148,6 @@ function AppearanceCard() {
             disabled={!state.transparency_available} onChange={(e) => set({ material: e.target.checked ? 'glass' : 'solid' })} />
           {!state.transparency_available && <span className="muted">Turned off in Windows settings</span>}
         </div>
-        <div className="field-row">
-          <label className="field-label" htmlFor="ap-sync">Sync with other apps</label>
-          <input id="ap-sync" type="checkbox" role="switch" className="switch" checked={state.follow === 'shared'}
-            title={state.paths.active} onChange={(e) => void updateAppearance({ follow: e.target.checked ? 'shared' : 'app' })} />
-        </div>
 
         <h3 className="subhead">Colors</h3>
         <div className="field-row">

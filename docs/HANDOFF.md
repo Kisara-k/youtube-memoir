@@ -25,11 +25,17 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
 
 ## State
 - [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the
-  control classes, component tokens, `NumberField`, `Calendar`, toasts and tooltips; Settings has
-  control corners, field borders and button borders (`web/controls.py`, `controls.toml`).
+  control classes, component tokens, `NumberField`, `Slider`, `Calendar`, toasts and tooltips; Settings has
+  sliders for corner rounding and border strength (`web/controls.py`, `controls.toml`), switches for
+  contrast, transparency and sync, color swatches, and Preferences that apply at once.
   Browser-checked on the owner's library, dark and light: themed dropdown list, calendar pick,
   stepper by click and arrow keys, a toast, round corners with subtle borders.
   [not tested] Firefox (keeps its own dropdown), keyboard use of the calendar, forced colors.
+- [verified] The appearance is the app's own; the Sync row and `follow` are gone from the API
+  (history 2026-12-15-no-shared-appearance). `Libraries/theme-kit` still has the shared mode.
+- [open] The owner decides: remove sharing from `Libraries/theme-kit` itself, and whether theme
+  files in `%APPDATA%\Agentic\theme\themes\` become per app.
+- [open] Not done: a searchable dropdown for the 400-entry time zone list; per-setting reset.
 - [open] The owner decides whether this moves into `Libraries/theme-kit` (the folder, plus
   `--t-control-radius`, `--t-field-border-color`, `--t-button-border-color` as theme style keys).
 - [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 82 tests, frontend lint, type check, build), 2026-12-12.
@@ -37,7 +43,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   - migration from 1.0.0 rows
   - a hand edit reaching the open page within 1 s with no reload
   - each customization click saving at once (the preview path was removed afterwards; see history 2026-12-12-theme-direct-save)
-  - Sync, save-as and more contrast
+  - save-as and more contrast (Sync was removed on 2026-12-15)
   - light and dark
   - the solid fallback from both the backend switch and the browser media query
 - [verified] The owner's Windows "Transparency effects" is off (`EnableTransparency = 0`), so the real app shows solid surfaces. Glass was viewed only by injecting the glass block (debug).

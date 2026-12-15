@@ -130,9 +130,11 @@ set, 2026-11-26: overview 136 ms (music) and 174 ms (YouTube) against 78 ms unfi
 accept a numeric palette slot or a validated `#rrggbb` seed. Appearance is not a library setting:
 `web/theme.py` wires the vendored theme-kit (`web/theme_kit/`) to `/api/theme` (state, patch),
 `/api/theme/save-as`, `/api/theme/reveal`, `/api/theme.css` (ETag, no-cache)
-and `/api/theme/events` (SSE version stream from a `watchfiles` watcher). Files: themes and the
-shared appearance in `%APPDATA%\Agentic\theme\` (`AGENTIC_THEME_DIR`), this app's own
-`appearance.toml` (with `follow`) in `%APPDATA%\youtube-memoir\` (`MEMOIR_CONFIG_DIR`). `index.html`
+and `/api/theme/events` (SSE version stream from a `watchfiles` watcher). Files: theme files in
+`%APPDATA%\Agentic\theme\themes\` (`AGENTIC_THEME_DIR`), this app's own `appearance.toml` in
+`%APPDATA%\youtube-memoir\` (`MEMOIR_CONFIG_DIR`). The appearance is never shared: the store is
+created app-owned and `own_appearance` marks the file `follow = "app"` at start, copying a formerly
+shared appearance in once (history 2026-12-15-no-shared-appearance). `index.html`
 links the stylesheet render-blocking and sets `data-theme` from its `--t-mode` before first paint;
 `lib/appearance.ts` keeps Settings state and saves each change at once. The saved color swatches live in the
 appearance file too. On first start the 1.0.0 `appearance_*` settings rows are migrated and deleted. An
