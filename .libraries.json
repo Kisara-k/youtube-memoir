@@ -1,0 +1,9 @@
+{
+  "theme-kit": {
+    "version": "2.0.0",
+    "parts": {
+      "python": "src/youtube_memoir/web/theme_kit",
+      "web": "frontend/src/theme-kit"
+    }
+  }
+}
