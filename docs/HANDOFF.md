@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-15
 branch: main
-history: [2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -31,13 +31,21 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Browser-checked on the owner's library, dark and light: themed dropdown list, calendar pick,
   stepper by click and arrow keys, a toast, round corners with subtle borders.
   [not tested] Firefox (keeps its own dropdown), keyboard use of the calendar, forced colors.
-- [verified] The appearance is the app's own; the Sync row and `follow` are gone from the API
-  (history 2026-12-15-no-shared-appearance). `Libraries/theme-kit` still has the shared mode.
-- [open] The owner decides: remove sharing from `Libraries/theme-kit` itself, and whether theme
-  files in `%APPDATA%\Agentic\theme\themes\` become per app.
+- [verified] Presets replace themes (history 2026-12-15-presets; `Libraries/theme-kit` 3.0.0, tag
+  v3.0.0, vendored here). The app owns its settings; a preset is applied once or kept in sync.
+  Browser-checked on the owner's settings, 2026-12-15: the 2.0 setup migrated with the same look
+  (Glass Green applied, corner radius 4, no outline, shown as Changed); saving a preset, turning
+  sync on, an edit to the preset file from outside reaching the open page within two seconds, a
+  change in the app reaching the preset file, sync off, delete. The owner's settings were restored.
+  [not tested] two apps synced to one preset at the same time (only this app uses the kit; covered
+  by the library's tests), rename from the menu, light mode after this change, Firefox.
+- [open] The owner reviews presets here before other apps adopt theme-kit 3. A preset editor is
+  planned for Atlas; the library already has create, rename, update and delete.
+- [open] Control corner rounding and border strengths (`controls.toml`) are not in presets.
 - [open] Not done: per-setting reset.
 - [open] The owner decides whether this moves into `Libraries/theme-kit` (the folder, plus
-  `--t-control-radius`, `--t-field-border-color`, `--t-button-border-color` as theme style keys).
+  `--t-control-radius`, `--t-field-border-color`, `--t-button-border-color` as settings, which
+  would also put them in presets).
 - [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 82 tests, frontend lint, type check, build), 2026-12-12.
 - [verified] Appearance uses theme-kit 2 (history 2026-12-12-theme-kit-2). Browser-checked on `.library` with both theme folders redirected to a scratch folder:
   - migration from 1.0.0 rows

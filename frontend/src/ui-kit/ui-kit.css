@@ -296,6 +296,7 @@
   }
   /* Menu: a list of actions or choices inside a popover. */
   .menu { display: flex; flex-direction: column; gap: 1px; width: max-content; padding: 4px; }
+  .menu[popover]:not(:popover-open) { display: none; }
   .menu-item {
     display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 3px 8px; border: 0; background: transparent;
     border-radius: min(var(--ui-box-radius), calc(var(--ui-popover-radius) - 2px)); color: var(--t-text-2); cursor: pointer; text-align: start;

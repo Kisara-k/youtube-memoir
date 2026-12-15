@@ -31,9 +31,10 @@ def isolated_key(monkeypatch, tmp_path):
 
 @pytest.fixture(autouse=True)
 def isolated_theme(monkeypatch, tmp_path):
-    """Tests never touch the real theme folders in %APPDATA% or depend on the Windows transparency switch."""
+    """Tests never touch the real preset and settings folders in %APPDATA% or depend on the Windows transparency switch."""
     root = tmp_path / "theme"
-    monkeypatch.setenv("AGENTIC_THEME_DIR", str(root / "shared"))
+    monkeypatch.setenv("AGENTIC_THEME_DIR", str(root / "shared"))  # where theme-kit 2 kept files; read once to migrate
+    monkeypatch.setenv("AGENTIC_PRESETS_DIR", str(root / "presets"))
     monkeypatch.setenv("MEMOIR_CONFIG_DIR", str(root / "app"))
     monkeypatch.setenv("AGENTIC_THEME_TRANSPARENCY", "1")
     return root

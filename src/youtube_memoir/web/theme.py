@@ -1,4 +1,4 @@
-"""Appearance endpoints over the vendored theme-kit (Libraries/theme-kit, DESIGN "youtube-memoir integration")."""
+"""Appearance endpoints over the vendored theme-kit 3 (Libraries/theme-kit README: settings, presets, apply, sync)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import subprocess
 import sys
 from collections.abc import AsyncIterator
 from dataclasses import asdict
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -18,13 +19,14 @@ from pydantic import BaseModel, Field
 from ..library import Library
 from . import controls
 from .theme_kit import system
-from .theme_kit.model import OVERRIDE_KEYS
-from .theme_kit.store import Store, WriteRefused, app_config_dir, shared_root
+from .theme_kit.store import Store, WriteRefused, app_config_dir
 from .theme_kit.watch import versions
 
 APP_DIR_ENV = "MEMOIR_CONFIG_DIR"
 HEX = r"^#[0-9a-fA-F]{6}$"
+PRESET_ID = r"^[a-z0-9][a-z0-9-]{0,62}$"
 Share = Annotated[int, Field(ge=0, le=100)]
+Name = Annotated[str, Field(min_length=1, max_length=60)]
 
 
 class ControlsPatch(BaseModel):
@@ -34,100 +36,88 @@ class ControlsPatch(BaseModel):
     button_border: Share | None = None
 
 
-class ThemePatch(BaseModel):
-    theme: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")
+class SettingsPatch(BaseModel):
+    """The kit's settings; a key left out is not changed."""
+
     mode: Literal["system", "light", "dark"] | None = None
     contrast: Literal["standard", "more"] | None = None
+    accent: str | None = Field(default=None, pattern=HEX)
+    surface: str | None = Field(default=None, pattern=HEX)
+    material: Literal["glass", "solid"] | None = None
+    radius: Annotated[int, Field(ge=0, le=20)] | None = None
+    outline: Literal["none", "subtle", "strong"] | None = None
+
+
+class AppearancePatch(BaseModel):
+    settings: SettingsPatch | None = None
     palette_add: list[str] = Field(default=[], max_length=50)
     palette_remove: list[str] = Field(default=[], max_length=50)
-    overrides: dict[str, dict[str, Any]] = {}
     controls: ControlsPatch | None = None  # this app's corners and borders, kept outside the kit's files
-    reset_controls: bool = False  # back to following the theme
+    reset_controls: bool = False
 
     def body(self) -> dict[str, Any]:
-        out = self.model_dump(exclude_none=True, exclude_defaults=True, exclude={"controls", "reset_controls"})
         for color in self.palette_add + self.palette_remove:
-            if not _is_hex(color):
+            if not re.match(HEX, color):
                 raise HTTPException(400, f"{color!r} is not a color like #336699")
-        for theme_id, values in self.overrides.items():
-            unknown = set(values) - set(OVERRIDE_KEYS)
-            if unknown:
-                raise HTTPException(400, f"Unknown override for {theme_id}: {', '.join(sorted(unknown))}")
+        out: dict[str, Any] = {}
+        if self.settings and (changes := self.settings.model_dump(exclude_none=True)):
+            out["settings"] = changes
+        if self.palette_add:
+            out["palette_add"] = self.palette_add
+        if self.palette_remove:
+            out["palette_remove"] = self.palette_remove
         return out
 
 
-class SaveAsBody(BaseModel):
-    name: str = Field(min_length=1, max_length=60)
+class ApplyBody(BaseModel):
+    preset: str | None = Field(pattern=PRESET_ID)  # null: no preset
+    sync: bool = False
 
 
-def _is_hex(value: str) -> bool:
-    return bool(re.match(HEX, value))
+class SyncBody(BaseModel):
+    on: bool
+
+
+class NameBody(BaseModel):
+    name: Name
 
 
 def make_store() -> Store:
-    """This app's appearance is its own file. The kit's shared folder is used for theme files only."""
-    return Store(app_config_dir("youtube-memoir", APP_DIR_ENV), shared_root(), default_follow="app")
+    """This app's appearance is its own file; presets are in the folder every app and the preset
+    editor use."""
+    return Store(app_config_dir("youtube-memoir", APP_DIR_ENV))
 
 
-def own_appearance(store: Store) -> bool:
-    """Make the appearance this app's own (history: 2026-12-15-no-shared-appearance).
-
-    Until then the app followed an appearance shared between apps unless its file said otherwise.
-    Where it did, the shared values are copied into the app's file once, so the look does not
-    change, and the file is marked `follow = "app"`. The shared file is left as it is. Runs at
-    every start, which also undoes a hand-edited `follow = "shared"`. Returns True if it wrote.
-    """
-    if Store(store.app_dir, store.shared_dir, default_follow="").follow() == "app":
-        return False  # the file already says so itself
-    body: dict[str, Any] = {"follow": "app"}
-    if store.shared_file.exists():  # no "app" in the file meant following the shared one
-        shared = Store(store.app_dir, store.shared_dir, default_follow="shared").state().appearance
-        overrides = {theme_id: {key: values.get(key) for key in OVERRIDE_KEYS}
-                     for theme_id, values in shared.overrides.items()}
-        overrides.setdefault(shared.theme, dict.fromkeys(OVERRIDE_KEYS))  # no stale ones for the active theme
-        body |= {"theme": shared.theme, "mode": shared.mode, "contrast": shared.contrast,
-                 "palette_add": list(shared.palette), "overrides": overrides}
-    store.patch(body)
-    return True
-
-
-def migrate_from_v1(store: Store, library: Library) -> None:
-    """theme-kit 1.0.0 kept the appearance in the library settings and a shared current.json."""
-    legacy = library.legacy_settings(("appearance_source", "appearance_theme"))
-    old_json = store.shared_dir / "current.json"
-    if store.app_file.exists() or (not legacy and not old_json.exists()):
-        if legacy:
-            library.drop_settings(tuple(legacy))
-        return
-    theme = legacy.get("appearance_theme")
-    store.migrate_v1(source=legacy.get("appearance_source"), theme=theme if isinstance(theme, dict) else None,
-                     old_shared_json=old_json)
-    library.drop_settings(tuple(legacy))
+def old_shared_root() -> Path:
+    """Where theme-kit 2 kept its theme files and the appearance that apps shared."""
+    override = os.environ.get("AGENTIC_THEME_DIR")
+    if override:
+        return Path(override)
+    return Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "Agentic" / "theme"
 
 
 def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
     store = make_store()
+    legacy = library.legacy_settings(("appearance_source", "appearance_theme"))
+    if legacy:  # theme-kit 1.0.0 rows; that version is no longer migrated from
+        library.drop_settings(tuple(legacy))
     try:
-        migrate_from_v1(store, library)
-    except (OSError, WriteRefused):
-        pass  # the app still starts with defaults; the state endpoint reports file problems
-    try:
-        own_appearance(store)
+        store.migrate_v2(old_shared_root())  # themes and a shared appearance become presets and own settings
     except (OSError, WriteRefused, ValueError):
-        pass  # likewise; a file this app cannot write stays as it is
+        pass  # the app still starts; the state endpoint reports file problems
 
     class Versioned:
         """The kit's store with this app's control shape folded into the version, so the ETag, the
         state and the event stream agree and a control change reaches other open pages too."""
 
         watch_paths = staticmethod(store.watch_paths)
+        absorb = staticmethod(store.absorb)
 
         @staticmethod
         def render(*, transparency: bool = True):
             rendered, version, st = store.render(transparency=transparency)
             shape, warnings = controls.load(store.app_dir)
-            more = st.appearance.contrast == "more"
-            rendered.css += controls.css(shape, more_contrast=more)
+            rendered.css += controls.css(shape, more_contrast=st.values["contrast"] == "more")
             rendered.warnings = rendered.warnings + warnings
             return rendered, f"{version}{controls.digest(shape)}", st, shape
 
@@ -137,65 +127,82 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
     def state() -> dict[str, Any]:
         rendered, version, st, shape = render()
         return {
+            "settings": st.values,
+            "preset": st.preset.id if st.preset else None,
+            "synced": st.synced,
+            "modified": st.modified,  # the applied preset's settings differ from the app's
+            "presets": [{"id": p.id, "name": p.name, "built_in": p.source == "bundled",
+                         "accent": p.values.get("accent"), "surface": p.values.get("surface")}
+                        for p in sorted(st.presets.values(), key=lambda p: p.name.lower())],
+            "palette": list(st.appearance.palette),
             "controls": {
                 **asdict(shape),
                 # What an unset value follows, so Settings can show it.
-                "defaults": {"corners": round(st.theme.style.radius * 0.625),
-                             "panel_border": controls.OUTLINE_SHARE[st.theme.style.outline]},
+                "defaults": {"corners": round(st.values["radius"] * 0.625),
+                             "panel_border": controls.OUTLINE_SHARE[st.values["outline"]]},
                 "customized": shape != controls.Controls(),
             },
             "transparency_available": system.transparency_enabled(),
-            "theme": st.theme.id,
-            "mode": st.appearance.mode,
-            "contrast": st.appearance.contrast,
-            "palette": list(st.appearance.palette),
-            "overrides": st.appearance.overrides.get(st.theme.id, {}),
-            "effective": {"accent": st.theme.seeds.accent, "surface": st.theme.seeds.surface,
-                          "material": st.theme.style.material, "radius": st.theme.style.radius,
-                          "outline": st.theme.style.outline},
-            "themes": [{"id": t.id, "name": t.name, "description": t.description, "source": t.source,
-                        "accent": t.seeds.accent, "surface": t.seeds.surface, "material": t.style.material}
-                       for t in sorted(st.themes.values(), key=lambda t: t.name.lower())],
             "warnings": st.warnings + rendered.warnings,
             "accent_moved": round(rendered.accent_moved, 3),
             "version": version,
-            "paths": {"active": str(st.active_file), "themes": str(store.themes_dir)},
+            "paths": {"settings": str(store.app_file), "presets": str(store.presets_dir)},
         }
 
-    @app.get("/api/theme")
-    def get_theme():
-        return state()
-
-    @app.put("/api/theme")
-    def put_theme(patch: ThemePatch):
+    def change(action) -> dict[str, Any]:
         try:
-            if body := patch.body():
-                store.patch(body)
-            if patch.reset_controls:
-                controls.reset(store.app_dir)
-            if patch.controls and (changes := patch.controls.model_dump(exclude_none=True)):
-                controls.patch(store.app_dir, changes)
+            action()
         except WriteRefused as exc:
             raise HTTPException(409, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         return state()
 
-    @app.post("/api/theme/save-as")
-    def save_as(body: SaveAsBody):
-        try:
-            store.save_as(body.name)
-        except WriteRefused as exc:
-            raise HTTPException(409, str(exc)) from exc
+    @app.get("/api/theme")
+    def get_appearance():
         return state()
+
+    @app.put("/api/theme")
+    def put_appearance(patch: AppearancePatch):
+        def action():
+            if body := patch.body():
+                store.patch(body)
+            if patch.reset_controls:
+                controls.reset(store.app_dir)
+            if patch.controls and (changes := patch.controls.model_dump(exclude_none=True)):
+                controls.patch(store.app_dir, changes)
+
+        return change(action)
+
+    @app.post("/api/theme/preset")
+    def apply_preset(body: ApplyBody):
+        """Copy a preset into this app's settings, optionally keeping the two in sync; null unlinks."""
+        return change(lambda: store.apply(body.preset, sync=body.sync and body.preset is not None))
+
+    @app.post("/api/theme/sync")
+    def set_sync(body: SyncBody):
+        return change(lambda: store.set_sync(body.on))
+
+    @app.post("/api/theme/presets")
+    def create_preset(body: NameBody):
+        """Save the current look as a new preset and select it."""
+        return change(lambda: store.create_preset(body.name))
+
+    @app.patch("/api/theme/presets/{preset_id}")
+    def rename_preset(preset_id: str, body: NameBody):
+        return change(lambda: store.rename_preset(preset_id, body.name))
+
+    @app.delete("/api/theme/presets/{preset_id}")
+    def delete_preset(preset_id: str):
+        return change(lambda: store.delete_preset(preset_id))
 
     @app.post("/api/theme/reveal")
     def reveal():
         store.ensure_dirs()
         if sys.platform == "win32":
-            os.startfile(store.themes_dir)  # noqa: S606 - a folder this app owns
+            os.startfile(store.presets_dir)  # noqa: S606 - a folder this app owns
         else:
-            subprocess.Popen(["xdg-open", str(store.themes_dir)])  # noqa: S603, S607
+            subprocess.Popen(["xdg-open", str(store.presets_dir)])  # noqa: S603, S607
         return {"ok": True}
 
     @app.get("/api/theme.css")

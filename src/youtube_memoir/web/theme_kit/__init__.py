@@ -1,4 +1,4 @@
-"""theme-kit: shared theme files, contrast-checked resolver and stylesheet rendering. See DESIGN.md."""
+"""theme-kit: appearance settings and presets, contrast-checked resolver and stylesheet rendering. See DESIGN.md."""
 
 from pathlib import Path
 

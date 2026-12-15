@@ -50,7 +50,7 @@ documents as Foundations and Components.
 
 | Tier | Name | Set by | Example |
 |---|---|---|---|
-| 1 System | `--t-<role>` | theme-kit, from the theme files and settings | `--t-accent`, `--t-control-border`, `--t-control-radius` |
+| 1 System | `--t-<role>` | theme-kit, from the app's appearance settings | `--t-accent`, `--t-control-border`, `--t-control-radius` |
 | 2 Component | `--ui-<part>-<property>[-<state>]` | `ui-kit.css`, from tier 1. Themes and snippets may set these | `--ui-field-border-color-focus`, `--ui-button-bg-hover` |
 | 3 Class | `.btn`, `.input`, `.select` ... | `ui-kit.css`, reading tier 2 only | |
 
@@ -71,8 +71,8 @@ documents as Foundations and Components.
 
 | Variable | Setting | Values |
 |---|---|---|
-| `--t-control-radius` | Corner rounding, Buttons and fields | 0 to 15 px; unset follows the theme corners (0.625 of them) |
-| `--t-outline` | Border strength, Panels | 0 to 100% of `--t-control-border`; unset follows the theme's outline |
+| `--t-control-radius` | Corner rounding, Buttons and fields | 0 to 15 px; unset follows the panel corners (0.625 of them) |
+| `--t-outline` | Border strength, Panels | 0 to 100% of `--t-control-border`; unset follows the outline setting |
 | `--t-field-border-color` | Border strength, Fields | 0 to 100% |
 | `--t-button-border-color` | Border strength, Buttons | 0 to 100% |
 

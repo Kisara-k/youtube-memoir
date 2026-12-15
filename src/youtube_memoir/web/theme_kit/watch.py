@@ -22,6 +22,10 @@ async def versions(
     store: Store, transparency: Callable[[], bool], stop: asyncio.Event | None = None, debounce_ms: int = 150
 ) -> AsyncIterator[str]:
     def current() -> str:
+        try:
+            store.absorb()  # keep the app's own file level with a synced preset
+        except Exception:  # a file that cannot be patched must not stop notifications
+            log.warning("could not copy the synced preset into the app's file", exc_info=True)
         return store.render(transparency=transparency())[1]
 
     last = await asyncio.to_thread(current)

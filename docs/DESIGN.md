@@ -4,7 +4,7 @@ Visual direction and tokens for the web interface. Reference-grounded: derived f
 analytics dashboards (KPI strip plus chart card, ranked lists with proportional bars, sidebar
 navigation). Since 2026-12-12 the surfaces follow the owner's franziska-studio glass look (owner's
 reference): green-tinted charcoal, a soft accent glow on the page, translucent panels with a faint
-tinted hairline. Theme roles come from the shared theme-kit 2 (`src/youtube_memoir/web/theme_kit/`
+tinted hairline. Color roles come from the workspace's theme-kit 3 (`src/youtube_memoir/web/theme_kit/`
 and `frontend/src/theme-kit/`, vendored from the workspace library `Libraries/theme-kit`, whose DESIGN.md
 and research/ give the reasons; never edit the copies). Tokens live in
 `frontend/src/styles/tokens.css`; components use only those variables.
@@ -81,8 +81,9 @@ and research/ give the reasons; never edit the copies). Tokens live in
   comments as a compact message list) only when the video is on a list.
 
 ## Color roles
-Themes are TOML files (bundled: Glass Green, the default; Tempo; Graphite). Each has an accent and a
-surface seed, optional light-mode seeds, and a style (material, corner radius, outlines). The backend
+The app's appearance settings are its own: accent color, background color, transparency, corner
+radius, outline, mode and contrast, in its `appearance.toml`. A preset is a named set of those
+settings (built in: Glass Green, which a new install starts from; Tempo; Graphite). The backend
 resolves every role and serves the result as `/api/theme.css`. Each role is measured against every
 background it is used on and adjusted in lightness until it passes WCAG 2.2: 4.5:1 for text, 3:1 for
 control borders, focus and the accent fill. Under more contrast the targets are 7:1 and 4.5:1. So
@@ -109,8 +110,13 @@ backend also reads), more contrast or forced colors. On the owner's machine that
 the app shows the solid variant until it is turned on.
 
 Customization (Settings, Appearance):
-- The appearance is this app's own. Nothing on the card shares or syncs it with other apps.
-- Theme list, with Open themes folder.
+- Preset: a list with "No preset" first. Choosing a preset applies it: its settings are copied into
+  this app's settings once. "Changed" appears beside it when the app's settings have since moved
+  away. The options button beside it holds Rename and Delete (not for built-in presets) and Open
+  presets folder.
+- Sync with preset: a switch. On, a change here is saved to the preset and a change to the preset
+  appears here; the line beside it says which state it is in. Off, or with no preset, the app's
+  settings are only its own. It is disabled, with the reason, until a preset is chosen.
 - Mode: match system, light or dark.
 - Increase contrast and Transparency effects, as switches. Transparency is disabled, with the reason,
   when Windows has it turned off.
@@ -120,15 +126,15 @@ Customization (Settings, Appearance):
   (0 to 15 px, following the panels until set).
 - Border strength: sliders for panels, fields and buttons, 0 to 100%.
 - Sliders restyle the page live while dragged and save once on release.
-- Each change is saved at once and the page restyles. Changes are stored as overrides of that theme
-  in the appearance file. "Save as theme" writes them as a new theme file, and "Reset to <theme>"
-  removes them.
-- A note appears when the accent had to move noticeably to stay readable. Problems in theme files
-  are listed under the card.
+- Each change is saved at once and the page restyles. "Save as new preset" writes the current look
+  as a preset and selects it. "Reset to <preset>" applies the preset again.
+- The word "theme" is not used on screen: the sidebar button says Light mode or Dark mode.
+- A note appears when the accent had to move noticeably to stay readable. Problems in the settings
+  or preset files are listed under the card.
 - Control corner rounding and the three border strengths are this app's own for now, kept in
   `controls.toml` beside its `appearance.toml`; the card does not say so. A field border under 100%
   is below 3:1 edge contrast, and Increase contrast restores the full border; the card does not
-  explain that either. "Reset to <theme>" clears these too.
+  explain that either. They are not part of presets yet. "Reset to <preset>" clears these too.
 - Settings follows `frontend/src/ui-kit/README.md`, "Settings pages": wording from shipping apps,
   everything applies at once (Preferences has no Save button), units inside number fields.
 - The time zone is a searchable dropdown (`Combobox`). The API key card says only that the key stays

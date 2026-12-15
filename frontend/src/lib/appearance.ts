@@ -4,9 +4,10 @@ import { sseTransport, startThemeClient } from '../theme-kit/theme-client'
 import { isHexColor, type HexColor } from './colors'
 
 /**
- * Appearance through theme-kit 2 (src/theme-kit, vendored from Libraries/theme-kit; see docs/DESIGN.md).
- * The backend owns the theme files and renders /api/theme.css; this module keeps the Settings state
- * and saves each change at once. Nothing about the theme is kept in browser storage.
+ * Appearance through theme-kit 3 (src/theme-kit, vendored from Libraries/theme-kit; see docs/DESIGN.md).
+ * This app owns its appearance settings. A preset is a named set of settings that can be applied
+ * here once, or kept in sync. The backend renders /api/theme.css; this module keeps the Settings
+ * state and saves each change at once. Nothing about the appearance is kept in browser storage.
  */
 export type Mode = 'system' | 'light' | 'dark'
 export type Material = 'glass' | 'solid'
@@ -20,38 +21,38 @@ export type Contrast = 'standard' | 'more'
 export interface ControlValues { corners: number | null; panel_border: number | null; field_border: number; button_border: number }
 export interface Controls extends ControlValues { defaults: { corners: number; panel_border: number }; customized: boolean }
 
-export interface ThemeSummary {
-  id: string; name: string; description: string; source: 'bundled' | 'user'; accent: string; surface: string; material: Material
+export interface Settings {
+  mode: Mode; contrast: Contrast; accent: string; surface: string; material: Material; radius: number; outline: Outline
 }
-export interface Effective { accent: string; surface: string; material: Material; radius: number; outline: Outline }
-export type OverrideKey = keyof Effective
+/** A preset may leave any setting out, so its colors can be missing. */
+export interface PresetSummary { id: string; name: string; built_in: boolean; accent: string | null; surface: string | null }
 
-export interface ThemeState {
-  theme: string
-  mode: Mode
-  contrast: Contrast
+export interface AppearanceState {
+  settings: Settings
+  /** The preset last applied here, or the one kept in sync. */
+  preset: string | null
+  synced: boolean
+  /** The app's settings differ from the applied preset's. */
+  modified: boolean
+  presets: PresetSummary[]
   palette: HexColor[]
-  overrides: Partial<Effective>
-  effective: Effective
   controls: Controls
   transparency_available: boolean
-  themes: ThemeSummary[]
   warnings: string[]
   accent_moved: number
   version: string
-  paths: { active: string; themes: string }
+  paths: { settings: string; presets: string }
 }
 
-export interface ThemePatch {
-  theme?: string; mode?: Mode; contrast?: Contrast
+export interface AppearancePatch {
+  settings?: Partial<Settings>
   palette_add?: string[]; palette_remove?: string[]
-  overrides?: Record<string, Partial<Record<OverrideKey, string | number | null>>>
   controls?: Partial<Record<keyof ControlValues, number>>
   reset_controls?: boolean
 }
 
 export interface Appearance {
-  state: ThemeState | null
+  state: AppearanceState | null
   error: string | null
   palette: HexColor[]
 }
@@ -72,28 +73,41 @@ const client = startThemeClient({
   }),
 })
 
-function adopt(state: ThemeState) {
+function adopt(state: AppearanceState) {
   publish({ state, palette: state.palette.filter(isHexColor), error: null })
 }
 
 async function refresh() {
   try {
-    adopt(await api.get<ThemeState>('/api/theme'))
+    adopt(await api.get<AppearanceState>('/api/theme'))
   } catch { /* server restarting: the next event or focus retries */ }
 }
 
 let requestSeq = 0
-export async function updateAppearance(patch: ThemePatch) {
+/** Send one change; the answer is the new state. Returns false (and shows the error) if it failed. */
+async function send(request: () => Promise<AppearanceState>) {
   const seq = ++requestSeq
   try {
-    const state = await api.put<ThemeState>('/api/theme', patch)
+    const state = await request()
     if (seq === requestSeq) adopt(state)
     await client.refresh()
+    return true
   } catch (err) {
     clearPreview()
     if (seq === requestSeq) publish({ error: err instanceof Error ? err.message : String(err) })
+    return false
   }
 }
+
+export const updateAppearance = (patch: AppearancePatch) => send(() => api.put<AppearanceState>('/api/theme', patch))
+export const changeSettings = (settings: Partial<Settings>) => void updateAppearance({ settings })
+/** Copy a preset's settings into this app's, once; null is "No preset" and changes no setting. */
+export const applyPreset = (preset: string | null, sync = false) => send(() => api.post<AppearanceState>('/api/theme/preset', { preset, sync }))
+export const setPresetSync = (on: boolean) => send(() => api.post<AppearanceState>('/api/theme/sync', { on }))
+/** Save the current look as a new preset and select it. */
+export const savePreset = (name: string) => send(() => api.post<AppearanceState>('/api/theme/presets', { name }))
+export const renamePreset = (id: string, name: string) => send(() => api.patch<AppearanceState>(`/api/theme/presets/${id}`, { name }))
+export const deletePreset = (id: string) => send(() => api.del<AppearanceState>(`/api/theme/presets/${id}`))
 
 // Live look while a slider is dragged: variables set on <html> until the saved stylesheet arrives.
 const previewed = new Set<string>()
@@ -112,24 +126,7 @@ export function edgeColor(share: number) {
   return share >= 100 ? 'var(--t-control-border)' : share <= 0 ? 'transparent' : `color-mix(in srgb, var(--t-control-border) ${share}%, transparent)`
 }
 
-/** Change customizations of the active theme; saved at once as overrides (null removes one). */
-export function customize(changes: Partial<Record<OverrideKey, string | number | null>>) {
-  const state = current.state
-  if (state) void updateAppearance({ overrides: { [state.theme]: changes } })
-}
-
-export async function saveThemeAs(name: string) {
-  try {
-    adopt(await api.post<ThemeState>('/api/theme/save-as', { name }))
-    await client.refresh()
-    return true
-  } catch (err) {
-    publish({ error: err instanceof Error ? err.message : String(err) })
-    return false
-  }
-}
-
-export function revealThemesFolder() {
+export function revealPresetsFolder() {
   void api.post('/api/theme/reveal').catch(() => {})
 }
 

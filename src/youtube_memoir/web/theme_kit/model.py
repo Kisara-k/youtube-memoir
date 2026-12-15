@@ -1,4 +1,9 @@
-"""Theme and appearance data model with field-level, tolerant validation (DESIGN R8).
+"""Settings, presets and an app's appearance, with field-level, tolerant validation (DESIGN R8).
+
+- A *setting* is one configurable value (`SETTING_KEYS`).
+- A *preset* is a named, partial set of settings: each setting has a value or is absent ("none"),
+  and an absent setting leaves whatever the app already has.
+- An app's *appearance* is its own settings plus an optional link to a preset.
 
 Readers never raise on bad input: invalid fields are dropped with a warning and defaults apply.
 `SchemaTooNew` is raised only to tell writers to refuse (DESIGN D10).
@@ -10,21 +15,30 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MODES = ("light", "dark")
 MATERIALS = ("glass", "solid")
 OUTLINES = ("none", "subtle", "strong")
 CONTRASTS = ("standard", "more")
 MODE_PREFS = ("system", "light", "dark")
-FOLLOW = ("shared", "app")
 SEED_KEYS = ("accent", "surface")
 STYLE_KEYS = ("material", "radius", "outline")
-OVERRIDE_KEYS = SEED_KEYS + STYLE_KEYS
-THEME_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+LOOK_KEYS = SEED_KEYS + STYLE_KEYS
+SETTING_KEYS = ("mode", "contrast") + LOOK_KEYS
+DEFAULTS: dict[str, Any] = {
+    "mode": "system",
+    "contrast": "standard",
+    "accent": "#5fe0a8",
+    "surface": "#2f6f5a",
+    "material": "glass",
+    "radius": 8,
+    "outline": "subtle",
+}
+PRESET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-DEFAULT_THEME_ID = "glass-green"
 
 Mode = Literal["light", "dark"]
+Values = dict[str, Any]  # a partial set of settings: an absent key means "none"
 
 
 class SchemaTooNew(Exception):
@@ -33,33 +47,32 @@ class SchemaTooNew(Exception):
 
 @dataclass(frozen=True)
 class Seeds:
-    accent: str = "#5fe0a8"
-    surface: str = "#2f6f5a"
+    accent: str = DEFAULTS["accent"]
+    surface: str = DEFAULTS["surface"]
 
 
 @dataclass(frozen=True)
 class Style:
-    material: str = "glass"
-    radius: int = 8
-    outline: str = "subtle"
+    material: str = DEFAULTS["material"]
+    radius: int = DEFAULTS["radius"]
+    outline: str = DEFAULTS["outline"]
 
 
 @dataclass(frozen=True)
 class ModeBlock:
+    """Per-mode extras, written by hand in a file: seeds for one mode, and exact role colors."""
+
     seeds: dict[str, str] = field(default_factory=dict)
     roles: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
-class Theme:
-    id: str
-    name: str
-    seeds: Seeds
+class Look:
+    """What the resolver turns into colors: every look setting has a value."""
+
+    seeds: Seeds = Seeds()
     style: Style = Style()
-    description: str = ""
     modes: dict[str, ModeBlock] = field(default_factory=dict)
-    source: str = "bundled"  # bundled | user
-    path: str = ""
 
     def seeds_for(self, mode: str) -> Seeds:
         block = self.modes.get(mode)
@@ -67,13 +80,25 @@ class Theme:
 
 
 @dataclass(frozen=True)
+class Preset:
+    id: str
+    name: str
+    values: Values = field(default_factory=dict)
+    modes: dict[str, ModeBlock] = field(default_factory=dict)
+    description: str = ""
+    source: str = "bundled"  # bundled | user
+    path: str = ""
+
+
+@dataclass(frozen=True)
 class Appearance:
-    theme: str = DEFAULT_THEME_ID
-    mode: str = "system"
-    contrast: str = "standard"
+    """An app's own file: its settings, and the preset it last applied or keeps in sync with."""
+
+    values: Values = field(default_factory=dict)
+    modes: dict[str, ModeBlock] = field(default_factory=dict)
+    preset: str | None = None
+    sync: bool = False
     palette: tuple[str, ...] = ()
-    overrides: dict[str, dict[str, Any]] = field(default_factory=dict)
-    follow: str | None = None  # only in an app's own file
 
 
 Warnings = list[str]
@@ -116,19 +141,12 @@ def _unknown(data: dict[str, Any], known: set[str], where: str, warnings: Warnin
             warnings.append(f"{where}: unknown key {key!r} ignored")
 
 
-def _seed_values(data: Any, where: str, warnings: Warnings) -> dict[str, str]:
-    out: dict[str, str] = {}
-    if not isinstance(data, dict):
-        warnings.append(f"{where}: expected a table")
-        return out
-    _unknown(data, set(SEED_KEYS), where, warnings)
-    for key in SEED_KEYS:
-        if key in data and (v := _hex(data[key], f"{where}.{key}", warnings)):
-            out[key] = v
-    return out
-
-
-def style_value(key: str, value: Any, where: str, warnings: Warnings) -> Any:
+def setting_value(key: str, value: Any, where: str, warnings: Warnings) -> Any:
+    """One setting, checked. None (with a warning) when it is not a valid value for that setting."""
+    if key == "mode":
+        return _choice(value, MODE_PREFS, where, warnings)
+    if key == "contrast":
+        return _choice(value, CONTRASTS, where, warnings)
     if key == "material":
         return _choice(value, MATERIALS, where, warnings)
     if key == "outline":
@@ -137,109 +155,112 @@ def style_value(key: str, value: Any, where: str, warnings: Warnings) -> Any:
         return _radius(value, where, warnings)
     if key in SEED_KEYS:
         return _hex(value, where, warnings)
-    warnings.append(f"{where}: unknown key ignored")
+    warnings.append(f"{where}: unknown setting ignored")
     return None
 
 
-def parse_theme(
-    data: dict[str, Any], theme_id: str, *, source: str, path: str, role_names: set[str]
-) -> tuple[Theme | None, Warnings]:
-    """Parse a theme table. Returns None (with warnings) when it is unusable, e.g. no valid seeds."""
-    warnings: Warnings = []
-    where = f"theme {theme_id}"
-    check_schema(data, where, warnings)
-    _unknown(data, {"schema", "name", "description", "seeds", "style", "light", "dark"}, where, warnings)
-    seeds = _seed_values(data.get("seeds", {}), f"{where} [seeds]", warnings)
-    if set(seeds) != set(SEED_KEYS):
-        warnings.append(f"{where}: [seeds] needs both accent and surface; theme skipped")
-        return None, warnings
-    style_in = data.get("style", {})
-    style: dict[str, Any] = {}
-    if isinstance(style_in, dict):
-        _unknown(style_in, set(STYLE_KEYS), f"{where} [style]", warnings)
-        for key in STYLE_KEYS:
-            if (
-                key in style_in
-                and (v := style_value(key, style_in[key], f"{where} [style].{key}", warnings)) is not None
-            ):
-                style[key] = v
+def parse_settings(
+    data: Any, where: str, warnings: Warnings, role_names: set[str]
+) -> tuple[Values, dict[str, ModeBlock]]:
+    """A `[settings]` table: the settings that have a value, plus the optional per-mode extras."""
+    values: Values = {}
     modes: dict[str, ModeBlock] = {}
+    if data is None:
+        return values, modes
+    if not isinstance(data, dict):
+        warnings.append(f"{where}: expected a table")
+        return values, modes
+    _unknown(data, set(SETTING_KEYS) | set(MODES), where, warnings)
+    for key in SETTING_KEYS:
+        if key in data and (v := setting_value(key, data[key], f"{where}.{key}", warnings)) is not None:
+            values[key] = v
     for mode in MODES:
         block = data.get(mode)
         if block is None:
             continue
         if not isinstance(block, dict):
-            warnings.append(f"{where} [{mode}]: expected a table")
+            warnings.append(f"{where}.{mode}: expected a table")
             continue
-        _unknown(block, {"seeds", "roles"}, f"{where} [{mode}]", warnings)
-        mode_seeds = _seed_values(block.get("seeds", {}), f"{where} [{mode}.seeds]", warnings)
+        _unknown(block, {"seeds", "roles"}, f"{where}.{mode}", warnings)
+        seeds: dict[str, str] = {}
+        raw_seeds = block.get("seeds") or {}
+        if isinstance(raw_seeds, dict):
+            _unknown(raw_seeds, set(SEED_KEYS), f"{where}.{mode}.seeds", warnings)
+            for key in SEED_KEYS:
+                if key in raw_seeds and (v := _hex(raw_seeds[key], f"{where}.{mode}.seeds.{key}", warnings)):
+                    seeds[key] = v
         roles: dict[str, str] = {}
-        for role, value in (block.get("roles") or {}).items():
-            if role not in role_names:
-                warnings.append(f"{where} [{mode}.roles]: unknown role {role!r} ignored")
-            elif v := _hex(value, f"{where} [{mode}.roles].{role}", warnings):
-                roles[role] = v
-        modes[mode] = ModeBlock(mode_seeds, roles)
-    name = data.get("name") if isinstance(data.get("name"), str) and data["name"].strip() else theme_id
+        raw_roles = block.get("roles") or {}
+        if isinstance(raw_roles, dict):
+            for role, value in raw_roles.items():
+                if role not in role_names:
+                    warnings.append(f"{where}.{mode}.roles: unknown role {role!r} ignored")
+                elif v := _hex(value, f"{where}.{mode}.roles.{role}", warnings):
+                    roles[role] = v
+        if seeds or roles:
+            modes[mode] = ModeBlock(seeds, roles)
+    return values, modes
+
+
+def parse_preset(
+    data: dict[str, Any], preset_id: str, *, source: str, path: str, role_names: set[str]
+) -> tuple[Preset, Warnings]:
+    warnings: Warnings = []
+    where = f"preset {preset_id}"
+    check_schema(data, where, warnings)
+    _unknown(data, {"schema", "name", "description", "settings"}, where, warnings)
+    values, modes = parse_settings(data.get("settings"), f"{where} [settings]", warnings, role_names)
+    name = data.get("name") if isinstance(data.get("name"), str) and data["name"].strip() else preset_id
     desc = data.get("description") if isinstance(data.get("description"), str) else ""
-    return Theme(theme_id, name.strip(), Seeds(**seeds), Style(**style), desc, modes, source, path), warnings
+    return Preset(preset_id, name.strip(), values, modes, desc, source, path), warnings
 
 
-def parse_appearance(data: dict[str, Any], where: str, *, app_file: bool) -> tuple[Appearance, Warnings]:
+def parse_appearance(data: dict[str, Any], where: str, role_names: set[str]) -> tuple[Appearance, Warnings]:
     warnings: Warnings = []
     check_schema(data, where, warnings)
-    known = {"schema", "theme", "mode", "contrast", "palette", "overrides"} | ({"follow"} if app_file else set())
-    _unknown(data, known, where, warnings)
-    values: dict[str, Any] = {}
-    if "theme" in data:
-        if isinstance(data["theme"], str) and THEME_ID.match(data["theme"]):
-            values["theme"] = data["theme"]
+    _unknown(data, {"schema", "preset", "sync", "palette", "settings"}, where, warnings)
+    values, modes = parse_settings(data.get("settings"), f"{where} [settings]", warnings, role_names)
+    preset: str | None = None
+    if "preset" in data:
+        if isinstance(data["preset"], str) and PRESET_ID.match(data["preset"]):
+            preset = data["preset"]
         else:
-            warnings.append(f'{where}: theme must be a theme id such as "glass-green", got {data["theme"]!r}')
-    for key, allowed in (("mode", MODE_PREFS), ("contrast", CONTRASTS)) + ((("follow", FOLLOW),) if app_file else ()):
-        if key in data and (v := _choice(data[key], allowed, f"{where}.{key}", warnings)):
-            values[key] = v
+            warnings.append(f'{where}: preset must be a preset id such as "glass-green", got {data["preset"]!r}')
+    sync = False
+    if "sync" in data:
+        if isinstance(data["sync"], bool):
+            sync = data["sync"] and preset is not None
+        else:
+            warnings.append(f"{where}.sync: expected true or false, got {data['sync']!r}")
+    palette: tuple[str, ...] = ()
     if "palette" in data:
         if isinstance(data["palette"], list):
             seen: list[str] = []
             for i, item in enumerate(data["palette"]):
                 if (v := _hex(item, f"{where}.palette[{i}]", warnings)) and v not in seen:
                     seen.append(v)
-            values["palette"] = tuple(seen)
+            palette = tuple(seen)
         else:
             warnings.append(f"{where}.palette: expected a list of colors")
-    overrides: dict[str, dict[str, Any]] = {}
-    raw = data.get("overrides", {})
-    if isinstance(raw, dict):
-        for tid, table in raw.items():
-            if not THEME_ID.match(str(tid)) or not isinstance(table, dict):
-                warnings.append(f"{where} [overrides.{tid}]: expected a table named by a theme id")
-                continue
-            clean = {}
-            for key, value in table.items():
-                if key not in OVERRIDE_KEYS:
-                    warnings.append(f"{where} [overrides.{tid}]: unknown key {key!r} ignored")
-                elif (v := style_value(key, value, f"{where} [overrides.{tid}].{key}", warnings)) is not None:
-                    clean[key] = v
-            overrides[str(tid)] = clean
-    else:
-        warnings.append(f"{where}.overrides: expected a table")
-    return Appearance(overrides=overrides, **values), warnings
+    return Appearance(values, modes, preset, sync, palette), warnings
 
 
-def apply_overrides(theme: Theme, overrides: dict[str, Any]) -> Theme:
-    seeds = {k: v for k, v in overrides.items() if k in SEED_KEYS}
-    style = {k: v for k, v in overrides.items() if k in STYLE_KEYS}
-    t = theme
-    if seeds:
-        # A seed override replaces that seed in every mode (per-mode seeds stay a theme-file feature).
-        t = replace(
-            t,
-            seeds=replace(t.seeds, **seeds),
-            modes={
-                m: replace(b, seeds={k: v for k, v in b.seeds.items() if k not in seeds}) for m, b in t.modes.items()
-            },
-        )
-    if style:
-        t = replace(t, style=replace(t.style, **style))
-    return t
+def overlay(
+    base: tuple[Values, dict[str, ModeBlock]], top: tuple[Values, dict[str, ModeBlock]]
+) -> tuple[Values, dict[str, ModeBlock]]:
+    """`top`'s settings over `base`'s. A seed set by `top` wins in every mode, unless `top` itself
+    gives that seed per mode; roles are merged per mode."""
+    values = {**base[0], **top[0]}
+    modes: dict[str, ModeBlock] = {}
+    for mode in MODES:
+        below, above = base[1].get(mode, ModeBlock()), top[1].get(mode, ModeBlock())
+        seeds = {k: v for k, v in below.seeds.items() if k not in top[0]} | above.seeds
+        roles = {**below.roles, **above.roles}
+        if seeds or roles:
+            modes[mode] = ModeBlock(seeds, roles)
+    return values, modes
+
+
+def look_of(values: Values, modes: dict[str, ModeBlock]) -> Look:
+    full = {**DEFAULTS, **values}
+    return Look(Seeds(full["accent"], full["surface"]), Style(full["material"], full["radius"], full["outline"]), modes)

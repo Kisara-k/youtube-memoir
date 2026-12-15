@@ -1,0 +1,17 @@
+#:schema ../schema/preset.v2.schema.json
+# Built in. Editing this preset from an app or the preset editor saves a copy in your presets
+# folder, and the copy takes its place.
+schema = 2
+name = "Tempo"
+description = "Warm plum surfaces with an amber accent and glass panels."
+
+[settings]
+accent = "#f5a25b"
+surface = "#6a4c7a"
+material = "glass"
+radius = 10
+outline = "subtle"
+
+[settings.light.seeds]
+# The dark-mode accent is too bright for light panels.
+accent = "#b4561c"

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { KeyRound, MoreHorizontal } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Settings, Status } from '../api/types'
@@ -10,8 +10,8 @@ import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import {
-  customize, edgeColor, previewVars, revealThemesFolder, saveThemeAs, updateAppearance, useAppearance,
-  type ControlValues, type Effective, type Mode,
+  applyPreset, changeSettings, deletePreset, edgeColor, previewVars, renamePreset, revealPresetsFolder, savePreset, setPresetSync,
+  updateAppearance, useAppearance, type AppearanceState, type ControlValues, type Mode, type PresetSummary,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 import { Combobox } from '../ui-kit/Combobox'
@@ -117,42 +117,96 @@ const BACKGROUND_PRESETS = [
   { label: 'Green', value: '#2f6f5a' }, { label: 'Neutral', value: '#5f6368' }, { label: 'Blue', value: '#3d5a80' }, { label: 'Plum', value: '#6a4c7a' },
 ]
 const MODES: { label: string; value: Mode }[] = [{ label: 'System', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
-const RESET = { accent: null, surface: null, material: null, radius: null, outline: null }
+/** Rename, delete and the folder for the chosen preset, in a popover beside the preset list. */
+function PresetMenu({ preset, folder }: { preset: PresetSummary | null; folder: string }) {
+  const id = useId()
+  const anchor = `--preset-menu-${id.replace(/[^a-zA-Z0-9]/g, '')}`
+  const menu = useRef<HTMLDivElement>(null)
+  const [name, setName] = useState(preset?.name ?? '')
+  const [seen, setSeen] = useState(preset)
+  if (preset !== seen) { setSeen(preset); setName(preset?.name ?? '') }
+  const editable = preset && !preset.built_in
+  const close = () => menu.current?.hidePopover()
+  return (
+    <>
+      <button type="button" className="btn ghost icon" popoverTarget={id} style={{ anchorName: anchor }} aria-label="Preset options" title="Preset options">
+        <MoreHorizontal aria-hidden="true" />
+      </button>
+      <div ref={menu} id={id} popover="auto" className="popover menu preset-menu" style={{ positionAnchor: anchor }}>
+        {editable && <form className="row" onSubmit={(e) => {
+          e.preventDefault()
+          if (name.trim() && name.trim() !== preset.name) void renamePreset(preset.id, name.trim()).then((ok) => { if (ok) toast('Preset renamed') })
+          close()
+        }}>
+          <input className="input" value={name} maxLength={60} aria-label="Preset name" onChange={(e) => setName(e.target.value)} />
+          <button className="btn" type="submit" disabled={!name.trim() || name.trim() === preset.name}>Rename</button>
+        </form>}
+        {editable && <button type="button" className="menu-item danger" onClick={() => {
+          close()
+          void deletePreset(preset.id).then((ok) => { if (ok) toast(`Preset "${preset.name}" deleted`) })
+        }}>Delete preset</button>}
+        {preset?.built_in && <p className="muted">{preset.name} is built in, so it cannot be renamed or deleted.</p>}
+        <button type="button" className="menu-item" title={folder} onClick={() => { close(); revealPresetsFolder() }}>Open presets folder</button>
+      </div>
+    </>
+  )
+}
+
+function PresetRows({ state }: { state: AppearanceState }) {
+  const preset = state.presets.find((p) => p.id === state.preset) ?? null
+  return (
+    <>
+      <div className="field-row">
+        <label className="field-label" htmlFor="ap-preset">Preset</label>
+        <div className="row">
+          <select id="ap-preset" className="select" value={preset?.id ?? ''} onChange={(e) => void applyPreset(e.target.value || null, state.synced)}>
+            <option value="">No preset</option>
+            {state.presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <PresetMenu preset={preset} folder={state.paths.presets} />
+          {preset && state.modified && <span className="muted">Changed</span>}
+        </div>
+      </div>
+      <div className="field-row">
+        <label className="field-label" htmlFor="ap-sync">Sync with preset</label>
+        <input id="ap-sync" type="checkbox" role="switch" className="switch" checked={state.synced} disabled={!preset}
+          aria-describedby="ap-sync-note" onChange={(e) => void setPresetSync(e.target.checked)} />
+        <span className="muted" id="ap-sync-note">
+          {!preset ? 'Choose a preset first'
+            : state.synced ? `Changes here and in ${preset.name} stay the same`
+              : `${preset.name} was applied once`}
+        </span>
+      </div>
+    </>
+  )
+}
 
 function AppearanceCard() {
   const { state, error } = useAppearance()
   const [name, setName] = useState('')
   if (!state) return <section className="card" aria-label="Appearance"><div className="card-head"><h2>Appearance</h2></div><LoadingRows rows={3} /></section>
-  const v: Effective = state.effective
+  const v = state.settings
   const c = state.controls
-  const customized = Object.keys(state.overrides).length > 0 || c.customized
-  const themeName = state.themes.find((t) => t.id === state.theme)?.name ?? state.theme
-  const set = (changes: Partial<Effective>) => customize(changes)
+  const preset = state.presets.find((p) => p.id === state.preset) ?? null
+  const canReset = (preset && state.modified) || c.customized
+  const set = changeSettings
   const setControl = (changes: Partial<Record<keyof ControlValues, number>>) => void updateAppearance({ controls: changes })
-  const moreContrast = state.contrast === 'more'
+  const moreContrast = v.contrast === 'more'
   return (
     <section className="card" aria-label="Appearance">
       <div className="card-head"><h2>Appearance</h2></div>
       <div className="stack">
-        <div className="field-row">
-          <label className="field-label" htmlFor="ap-theme">Theme</label>
-          <div className="row">
-            <select id="ap-theme" className="select" value={state.theme} onChange={(e) => void updateAppearance({ theme: e.target.value })}>
-              {state.themes.map((t) => <option key={t.id} value={t.id}>{t.name}{t.source === 'user' ? ' (yours)' : ''}</option>)}
-            </select>
-            <button className="btn ghost" onClick={revealThemesFolder} title={state.paths.themes}>Open themes folder</button>
-          </div>
-        </div>
+        <PresetRows state={state} />
         <div className="field-row">
           <span className="field-label" id="ap-mode">Mode</span>
           <div className="seg" role="group" aria-labelledby="ap-mode">
-            {MODES.map((m) => <button key={m.value} aria-pressed={state.mode === m.value} onClick={() => void updateAppearance({ mode: m.value })}>{m.label}</button>)}
+            {MODES.map((m) => <button key={m.value} aria-pressed={v.mode === m.value} onClick={() => set({ mode: m.value })}>{m.label}</button>)}
           </div>
         </div>
         <div className="field-row">
           <label className="field-label" htmlFor="ap-contrast">Increase contrast</label>
           <input id="ap-contrast" type="checkbox" role="switch" className="switch" checked={moreContrast}
-            onChange={(e) => void updateAppearance({ contrast: e.target.checked ? 'more' : 'standard' })} />
+            onChange={(e) => set({ contrast: e.target.checked ? 'more' : 'standard' })} />
         </div>
         <div className="field-row">
           <label className="field-label" htmlFor="ap-glass">Transparency effects</label>
@@ -224,16 +278,22 @@ function AppearanceCard() {
           <select className="select" aria-label="Sample dropdown" defaultValue="a"><option value="a">Dropdown</option><option value="b">Second</option></select>
           <label className="check"><input type="checkbox" defaultChecked />Check</label>
         </div>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void saveThemeAs(name.trim()).then((saved) => { if (saved) toast(`Theme "${name.trim()}" saved`) }); setName('') } }}>
-          <input className="input" value={name} maxLength={60} placeholder="New theme name" aria-label="New theme name" onChange={(e) => setName(e.target.value)} />
-          <button className="btn" type="submit" disabled={!name.trim()}>Save as theme</button>
-          {customized && <button className="btn ghost" type="button"
-            onClick={() => void updateAppearance({ overrides: { [state.theme]: RESET }, reset_controls: true })}>
-            Reset to {themeName}
+        <form className="row" onSubmit={(e) => {
+          e.preventDefault()
+          const saved = name.trim()
+          if (saved) { void savePreset(saved).then((ok) => { if (ok) toast(`Preset "${saved}" saved`) }); setName('') }
+        }}>
+          <input className="input" value={name} maxLength={60} placeholder="New preset name" aria-label="New preset name" onChange={(e) => setName(e.target.value)} />
+          <button className="btn" type="submit" disabled={!name.trim()}>Save as new preset</button>
+          {canReset && <button className="btn ghost" type="button" onClick={() => {
+            if (preset && state.modified) void applyPreset(preset.id).then(() => updateAppearance({ reset_controls: true }))
+            else void updateAppearance({ reset_controls: true })
+          }}>
+            {preset && state.modified ? `Reset to ${preset.name}` : 'Reset corners and borders'}
           </button>}
         </form>
         {error && <ErrorBox error={error} />}
-        {state.warnings.length > 0 && <ul className="theme-warnings" aria-label="Theme file problems">
+        {state.warnings.length > 0 && <ul className="theme-warnings" aria-label="Settings file problems">
           {state.warnings.map((w) => <li key={w}>{w}</li>)}
         </ul>}
       </div>

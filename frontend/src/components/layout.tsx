@@ -34,7 +34,7 @@ export function Shell() {
     previousPath.current = pathname
   }, [pathname, navigation])
   const theme = useResolvedTheme()
-  const toggle = () => void updateAppearance({ mode: theme === 'dark' ? 'light' : 'dark' })
+  const toggle = () => void updateAppearance({ settings: { mode: theme === 'dark' ? 'light' : 'dark' } })
   const status = useStatus()
   useEffect(() => {
     if (status.data?.timezone) document.documentElement.dataset.tz = status.data.timezone
@@ -73,8 +73,8 @@ export function Shell() {
           <NavItem to="/settings" search={sidebarSearch('/settings')} icon={<Settings />}>Settings</NavItem>
         </nav>
         <div className="sidebar-foot">
-          <button className="btn ghost small" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
-            {theme === 'dark' ? <Sun /> : <Moon />}{theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          <button className="btn ghost small" onClick={toggle} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+            {theme === 'dark' ? <Sun /> : <Moon />}{theme === 'dark' ? 'Light mode' : 'Dark mode'}
           </button>
         </div>
       </aside>

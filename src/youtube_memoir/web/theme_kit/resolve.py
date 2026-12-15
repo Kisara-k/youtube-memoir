@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from .color import BLACK, WHITE, Rgba, contrast, delta_e_ok, oklch_of, oklch_to_rgb, over, parse_hex
-from .model import Theme
+from .model import Look
 
 TEXT = {"standard": 4.5, "more": 7.0}
 UI = {"standard": 3.0, "more": 4.5}
@@ -93,9 +93,9 @@ def glow_cases(bg: Rgba, glow1: Rgba, glow2: Rgba) -> list[Rgba]:
     return [bg, over(glow1, bg), over(glow2, bg), over(glow1, over(glow2, bg))]
 
 
-def resolve(theme: Theme, mode: str, level: str, material: str) -> Variant:
+def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
     dark = mode == "dark"
-    seeds = theme.seeds_for(mode)
+    seeds = look.seeds_for(mode)
     _, sc, sh = oklch_of(parse_hex(seeds.surface))
     aL, ac, ah = oklch_of(parse_hex(seeds.accent))
     away = 1 if dark else -1  # direction that increases contrast against the surfaces
@@ -205,7 +205,7 @@ def resolve(theme: Theme, mode: str, level: str, material: str) -> Variant:
         "none": Rgba(0, 0, 0, 0.0),
         "subtle": line,
         "strong": surface(line_L, line_c, 0.16 if dark else 0.20),
-    }[theme.style.outline]
+    }[look.style.outline]
     border_bgs = backdrop + [panel_solid, over(input_, panel_solid), overlay_solid]
     alpha = 0.16
     control_border = surface(line_L, line_c, alpha)
@@ -262,13 +262,13 @@ def resolve(theme: Theme, mode: str, level: str, material: str) -> Variant:
 
         found = most_translucent("panel", panel_solid, round(GLASS_MAX * 255))
         if found is None:
-            warnings.append("glass: panels would need to be nearly opaque for this theme; using solid panels")
+            warnings.append("glass: panels would need to be nearly opaque for these colors; using solid panels")
         panel = found or panel_solid
         overlay = most_translucent("overlay", overlay_solid, 255) or overlay_solid
     result = _variant(roles, mode, level, material, panel, overlay)
     result.warnings = warnings
     result.accent_moved = delta_e_ok(Rgba(accent.r, accent.g, accent.b), parse_hex(seeds.accent))
-    _apply_role_overrides(result, theme)
+    _apply_role_overrides(result, look)
     return result
 
 
@@ -277,13 +277,13 @@ def _variant(roles: dict[str, Rgba], mode: str, level: str, material: str, panel
     return Variant(mode, level, material, {name: out[name].hex() for name in ROLES})
 
 
-def _apply_role_overrides(variant: Variant, theme: Theme) -> None:
-    block = theme.modes.get(variant.mode)
+def _apply_role_overrides(variant: Variant, look: Look) -> None:
+    block = look.modes.get(variant.mode)
     if not block or not block.roles:
         return
     variant.roles.update(block.roles)
     for fg, bg, ratio, target in _failures(variant):
-        variant.warnings.append(f"{fg} on {bg}: {ratio:.2f}:1 is below {target}:1 (set in the theme file)")
+        variant.warnings.append(f"{fg} on {bg}: {ratio:.2f}:1 is below {target}:1 (set by hand in the file)")
 
 
 # Audit -------------------------------------------------------------------------------------------
