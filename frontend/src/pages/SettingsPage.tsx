@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Settings, Status } from '../api/types'
@@ -10,11 +10,12 @@ import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import {
-  customize, revealThemesFolder, saveThemeAs, updateAppearance, useAppearance,
-  type ControlBorder, type ControlCorners, type Effective, type Mode, type Outline,
+  customize, edgeColor, previewVars, revealThemesFolder, saveThemeAs, updateAppearance, useAppearance,
+  type ControlValues, type Effective, type Mode,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 import { NumberField } from '../ui-kit/NumberField'
+import { Slider } from '../ui-kit/Slider'
 import { toast } from '../ui-kit/toast'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
@@ -49,36 +50,47 @@ const PREFERENCE_FIELDS = ['display_timezone', 'refresh_days', 'daily_quota', 'n
 function PreferencesCard({ settings }: { settings: Settings }) {
   const qc = useQueryClient()
   const [form, setForm] = useState(settings)
+  const [saved, setSaved] = useState(settings)
   const save = useMutation({
     mutationFn: (patch: Partial<Settings>) => api.patch<Settings>('/api/settings', patch),
-    onSuccess: () => { qc.invalidateQueries(); toast('Preferences saved') },
+    onSuccess: (_, patch) => { setSaved((s) => ({ ...s, ...patch })); qc.invalidateQueries() },
   })
   const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? []
   const changed: Partial<Settings> = {}
   for (const k of PREFERENCE_FIELDS) {
-    if (form[k] !== settings[k]) (changed as Record<string, unknown>)[k] = form[k]
+    if (form[k] !== saved[k]) (changed as Record<string, unknown>)[k] = form[k]
   }
+  // Every setting on this page applies at once; a short pause lets a typed number finish first.
+  const pending = JSON.stringify(changed)
+  const { mutate } = save
+  useEffect(() => {
+    if (pending === '{}') return
+    const timer = window.setTimeout(() => mutate(JSON.parse(pending) as Partial<Settings>), 500)
+    return () => window.clearTimeout(timer)
+  }, [pending, mutate])
   return (
     <section className="card" aria-label="Preferences">
       <div className="card-head"><h2>Preferences</h2></div>
       <div className="stack">
-        <label className="field">Display time zone (used for days, hours and charts)
+        <label className="field">Time zone for days, hours and charts
           <select className="select" style={{ width: 320 }} value={form.display_timezone ?? ''} onChange={(e) => setForm({ ...form, display_timezone: e.target.value || null })}>
             <option value="">This computer ({settings.effective_timezone})</option>
             {zones.map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
         </label>
         <div className="row" style={{ gap: 16 }}>
-          <label className="field" title="Starting value of 'last checked more than N days ago' on the Downloads page">Default recheck age (days)<NumberField className="num-5" min={1} value={form.refresh_days} onChange={(refresh_days) => setForm({ ...form, refresh_days })} /></label>
-          <label className="field">Daily quota limit (units)<NumberField style={{ width: 110 }} min={1} value={form.daily_quota} onChange={(daily_quota) => setForm({ ...form, daily_quota })} /></label>
-          <label className="field">Merge automatically within (s)<NumberField className="num-5" min={0} value={form.near_auto_seconds} onChange={(near_auto_seconds) => setForm({ ...form, near_auto_seconds })} /></label>
-          <label className="field">Offer review within (s)<NumberField className="num-5" min={0} value={form.near_review_seconds} onChange={(near_review_seconds) => setForm({ ...form, near_review_seconds })} /></label>
+          <label className="field" title="Starting value of 'last checked more than N days ago' on the Downloads page">Recheck downloads older than
+            <NumberField style={{ width: 110 }} min={1} unit="days" value={form.refresh_days} onChange={(refresh_days) => setForm({ ...form, refresh_days })} /></label>
+          <label className="field" title="YouTube Data API quota this app may use per day">Daily API quota
+            <NumberField style={{ width: 130 }} min={1} unit="units" value={form.daily_quota} onChange={(daily_quota) => setForm({ ...form, daily_quota })} /></label>
         </div>
-        <div className="row">
-          <span className="spacer" />
-          {(changed.near_auto_seconds !== undefined || changed.near_review_seconds !== undefined) && <span className="muted">Duplicate thresholds apply at the next import or rebuild.</span>}
-          <button className="btn primary" disabled={!Object.keys(changed).length || save.isPending} onClick={() => save.mutate(changed)}>Save preferences</button>
+        <div className="row" style={{ gap: 16 }}>
+          <label className="field" title="Two records of the same watch closer than this are merged without asking">Merge duplicates within
+            <NumberField style={{ width: 110 }} min={0} unit="sec" value={form.near_auto_seconds} onChange={(near_auto_seconds) => setForm({ ...form, near_auto_seconds })} /></label>
+          <label className="field" title="Records closer than this are listed on the Duplicate review page">Ask about duplicates within
+            <NumberField style={{ width: 110 }} min={0} unit="sec" value={form.near_review_seconds} onChange={(near_review_seconds) => setForm({ ...form, near_review_seconds })} /></label>
         </div>
+        <p className="muted" style={{ margin: 0 }}>Duplicate settings take effect at the next import or rebuild.</p>
         {save.error && <ErrorBox error={save.error} />}
       </div>
     </section>
@@ -89,41 +101,27 @@ const ACCENT_PRESETS = [
   { label: 'Green', value: '#5fe0a8' }, { label: 'Blue', value: '#5b9cf5' }, { label: 'Amber', value: '#f5a25b' },
   { label: 'Rose', value: '#f06b8f' }, { label: 'Violet', value: '#a78bfa' },
 ]
-const SURFACE_PRESETS = [
+const BACKGROUND_PRESETS = [
   { label: 'Green', value: '#2f6f5a' }, { label: 'Neutral', value: '#5f6368' }, { label: 'Blue', value: '#3d5a80' }, { label: 'Plum', value: '#6a4c7a' },
 ]
-const RADIUS_PRESETS = [{ label: 'Square', value: 0 }, { label: 'Small', value: 4 }, { label: 'Medium', value: 8 }, { label: 'Large', value: 12 }]
-const OUTLINES: { label: string; value: Outline }[] = [{ label: 'None', value: 'none' }, { label: 'Subtle', value: 'subtle' }, { label: 'Strong', value: 'strong' }]
-const CONTROL_CORNERS: { label: string; value: ControlCorners }[] = [
-  { label: 'Match', value: 'match' }, { label: 'Square', value: 'square' }, { label: 'Small', value: 'small' },
-  { label: 'Medium', value: 'medium' }, { label: 'Large', value: 'large' }, { label: 'Round', value: 'round' },
-]
-const CONTROL_BORDERS: { label: string; value: ControlBorder }[] = [{ label: 'None', value: 'none' }, { label: 'Subtle', value: 'subtle' }, { label: 'Strong', value: 'strong' }]
-const MODES: { label: string; value: Mode }[] = [{ label: 'Match system', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
+const MODES: { label: string; value: Mode }[] = [{ label: 'System', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
+const RESET = { accent: null, surface: null, material: null, radius: null, outline: null }
 
 function AppearanceCard() {
   const { state, error } = useAppearance()
   const [name, setName] = useState('')
   if (!state) return <section className="card" aria-label="Appearance"><div className="card-head"><h2>Appearance</h2></div><LoadingRows rows={3} /></section>
   const v: Effective = state.effective
-  const customized = Object.keys(state.overrides).length > 0
+  const c = state.controls
+  const customized = Object.keys(state.overrides).length > 0 || c.customized
   const themeName = state.themes.find((t) => t.id === state.theme)?.name ?? state.theme
   const set = (changes: Partial<Effective>) => customize(changes)
+  const setControl = (changes: Partial<Record<keyof ControlValues, number>>) => void updateAppearance({ controls: changes })
+  const moreContrast = state.contrast === 'more'
   return (
     <section className="card" aria-label="Appearance">
-      <div className="card-head">
-        <h2>Appearance</h2>
-        <span className="hint" title={state.paths.active}>{state.follow === 'shared' ? 'Shared with other apps' : 'This app only'}</span>
-      </div>
+      <div className="card-head"><h2>Appearance</h2></div>
       <div className="stack">
-        <div className="field-row">
-          <span className="field-label">Sync</span>
-          <label className="check">
-            <input type="checkbox" checked={state.follow === 'shared'}
-              onChange={(e) => void updateAppearance({ follow: e.target.checked ? 'shared' : 'app' })} />
-            Use the appearance shared with other apps on this computer
-          </label>
-        </div>
         <div className="field-row">
           <label className="field-label" htmlFor="ap-theme">Theme</label>
           <div className="row">
@@ -140,79 +138,75 @@ function AppearanceCard() {
           </div>
         </div>
         <div className="field-row">
-          <span className="field-label" id="ap-contrast">Contrast</span>
-          <div className="seg" role="group" aria-labelledby="ap-contrast">
-            <button aria-pressed={state.contrast === 'standard'} onClick={() => void updateAppearance({ contrast: 'standard' })}>Standard</button>
-            <button aria-pressed={state.contrast === 'more'} onClick={() => void updateAppearance({ contrast: 'more' })}>More</button>
-          </div>
+          <label className="field-label" htmlFor="ap-contrast">Increase contrast</label>
+          <input id="ap-contrast" type="checkbox" role="switch" className="switch" checked={moreContrast}
+            onChange={(e) => void updateAppearance({ contrast: e.target.checked ? 'more' : 'standard' })} />
+        </div>
+        <div className="field-row">
+          <label className="field-label" htmlFor="ap-glass">Transparency effects</label>
+          <input id="ap-glass" type="checkbox" role="switch" className="switch" checked={v.material === 'glass' && state.transparency_available}
+            disabled={!state.transparency_available} onChange={(e) => set({ material: e.target.checked ? 'glass' : 'solid' })} />
+          {!state.transparency_available && <span className="muted">Turned off in Windows settings</span>}
+        </div>
+        <div className="field-row">
+          <label className="field-label" htmlFor="ap-sync">Sync with other apps</label>
+          <input id="ap-sync" type="checkbox" role="switch" className="switch" checked={state.follow === 'shared'}
+            title={state.paths.active} onChange={(e) => void updateAppearance({ follow: e.target.checked ? 'shared' : 'app' })} />
         </div>
 
-        <h3 className="subhead">Customize {themeName}</h3>
+        <h3 className="subhead">Colors</h3>
         <div className="field-row">
-          <span className="field-label" id="ap-material">Material</span>
-          <div className="seg" role="group" aria-labelledby="ap-material">
-            <button aria-pressed={v.material === 'glass'} onClick={() => set({ material: 'glass' })}>Glass</button>
-            <button aria-pressed={v.material === 'solid'} onClick={() => set({ material: 'solid' })}>Solid</button>
-          </div>
-        </div>
-        <div className="field-row">
-          <span className="field-label" id="ap-accent">Accent</span>
+          <span className="field-label" id="ap-accent">Accent color</span>
           <div className="swatches" role="group" aria-labelledby="ap-accent">
             {ACCENT_PRESETS.map((x) => (
               <ColorSwatch key={x.value} label={x.label} color={x.value} selected={v.accent === x.value} onSelect={() => set({ accent: x.value })} />
             ))}
-            <SavedColorMenu label="Accent color palette" selection={ACCENT_PRESETS.some((x) => x.value === v.accent) ? '' : v.accent}
+            <SavedColorMenu label="Custom accent color" selection={ACCENT_PRESETS.some((x) => x.value === v.accent) ? '' : v.accent}
               seed={v.accent} onSelect={(accent) => set({ accent })} />
           </div>
         </div>
         <div className="field-row">
-          <span className="field-label" id="ap-surface">Surfaces</span>
-          <div className="row" role="group" aria-labelledby="ap-surface">
-            <div className="seg">
-              {SURFACE_PRESETS.map((x) => <button key={x.value} aria-pressed={v.surface === x.value} onClick={() => set({ surface: x.value })}>{x.label}</button>)}
-            </div>
-            <SavedColorMenu label="Surface color palette" selection={SURFACE_PRESETS.some((x) => x.value === v.surface) ? '' : v.surface}
+          <span className="field-label" id="ap-background">Background color</span>
+          <div className="swatches" role="group" aria-labelledby="ap-background">
+            {BACKGROUND_PRESETS.map((x) => (
+              <ColorSwatch key={x.value} label={x.label} color={x.value} selected={v.surface === x.value} onSelect={() => set({ surface: x.value })} />
+            ))}
+            <SavedColorMenu label="Custom background color" selection={BACKGROUND_PRESETS.some((x) => x.value === v.surface) ? '' : v.surface}
               seed={v.surface} onSelect={(surface) => set({ surface })} />
           </div>
         </div>
+
+        <h3 className="subhead">Corner rounding</h3>
         <div className="field-row">
-          <span className="field-label" id="ap-corners">Corners</span>
-          <div className="seg" role="group" aria-labelledby="ap-corners">
-            {RADIUS_PRESETS.map((r) => <button key={r.value} aria-pressed={v.radius === r.value} onClick={() => set({ radius: r.value })}>{r.label}</button>)}
-          </div>
+          <span className="field-label">Panels</span>
+          <Slider aria-label="Panel corner rounding" min={0} max={20} unit="px" value={v.radius}
+            onPreview={(r) => previewVars({ '--t-radius': `${r}px`, '--t-radius-lg': `${r * 1.5}px`, '--t-radius-sm': `${r * 0.625}px`, '--t-radius-xs': `${r * 0.5}px` })}
+            onChange={(radius) => set({ radius })} />
         </div>
         <div className="field-row">
-          <span className="field-label" id="ap-outline">Outlines</span>
-          <div className="seg" role="group" aria-labelledby="ap-outline">
-            {OUTLINES.map((o) => <button key={o.value} aria-pressed={v.outline === o.value} onClick={() => set({ outline: o.value })}>{o.label}</button>)}
-          </div>
+          <span className="field-label">Buttons and fields</span>
+          <Slider aria-label="Button and field corner rounding" min={0} max={15} unit="px" value={c.corners ?? c.defaults.corners}
+            onPreview={(r) => previewVars({ '--t-control-radius': `${r}px` })} onChange={(corners) => setControl({ corners })} />
         </div>
 
-        <h3 className="subhead">Controls <span className="muted" title="Kept with this app's settings, not in the shared appearance">(this app)</span></h3>
+        <h3 className="subhead">Border strength</h3>
         <div className="field-row">
-          <span className="field-label" id="ap-ctl-corners">Corners</span>
-          <div className="seg" role="group" aria-labelledby="ap-ctl-corners">
-            {CONTROL_CORNERS.map((c) => <button key={c.value} aria-pressed={state.controls.corners === c.value}
-              title={c.value === 'match' ? 'Follow the theme corners above' : undefined}
-              onClick={() => void updateAppearance({ controls: { corners: c.value } })}>{c.label}</button>)}
-          </div>
+          <span className="field-label">Panels</span>
+          <Slider aria-label="Panel border strength" min={0} max={100} unit="%" value={c.panel_border ?? c.defaults.panel_border}
+            onPreview={(n) => previewVars({ '--t-outline': edgeColor(n) })} onChange={(panel_border) => setControl({ panel_border })} />
         </div>
         <div className="field-row">
-          <span className="field-label" id="ap-field-border" title="Text fields, dropdowns, number fields and toggle bars">Field borders</span>
-          <div className="seg" role="group" aria-labelledby="ap-field-border">
-            {CONTROL_BORDERS.map((b) => <button key={b.value} aria-pressed={state.controls.field_border === b.value}
-              onClick={() => void updateAppearance({ controls: { field_border: b.value } })}>{b.label}</button>)}
-          </div>
-          {state.controls.field_border !== 'strong' && <span className="muted">{state.contrast === 'more'
-            ? 'More contrast keeps the full border.' : 'Below the 3:1 edge contrast guideline.'}</span>}
+          <span className="field-label">Fields</span>
+          <Slider aria-label="Field border strength" min={0} max={100} unit="%" value={moreContrast ? 100 : c.field_border} disabled={moreContrast}
+            onPreview={(n) => previewVars({ '--t-field-border-color': edgeColor(n) })} onChange={(field_border) => setControl({ field_border })} />
         </div>
         <div className="field-row">
-          <span className="field-label" id="ap-button-border" title="Buttons and chips">Button borders</span>
-          <div className="seg" role="group" aria-labelledby="ap-button-border">
-            {CONTROL_BORDERS.map((b) => <button key={b.value} aria-pressed={state.controls.button_border === b.value}
-              onClick={() => void updateAppearance({ controls: { button_border: b.value } })}>{b.label}</button>)}
-          </div>
+          <span className="field-label">Buttons</span>
+          <Slider aria-label="Button border strength" min={0} max={100} unit="%" value={c.button_border}
+            onPreview={(n) => previewVars({ '--t-button-border-color': edgeColor(n) })} onChange={(button_border) => setControl({ button_border })} />
         </div>
+
+        <h3 className="subhead">Preview</h3>
         <div className="row appearance-preview" inert>
           <button className="btn primary">Primary</button>
           <button className="btn">Secondary</button>
@@ -220,15 +214,13 @@ function AppearanceCard() {
           <span className="badge accent">12</span>
           <input className="input" style={{ width: 96 }} defaultValue="Text" aria-label="Sample text field" />
           <select className="select" aria-label="Sample dropdown" defaultValue="a"><option value="a">Dropdown</option><option value="b">Second</option></select>
-          <NumberField className="num-5" value={12} onChange={() => {}} aria-label="Sample number field" />
           <label className="check"><input type="checkbox" defaultChecked />Check</label>
-          <a className="accent-link">Link text</a>
         </div>
-        {state.accent_moved > 0.1 && <p className="muted">The accent was adjusted so text and controls stay readable.</p>}
         <form className="row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { void saveThemeAs(name.trim()).then((saved) => { if (saved) toast(`Theme "${name.trim()}" saved`) }); setName('') } }}>
           <input className="input" value={name} maxLength={60} placeholder="New theme name" aria-label="New theme name" onChange={(e) => setName(e.target.value)} />
           <button className="btn" type="submit" disabled={!name.trim()}>Save as theme</button>
-          {customized && <button className="btn ghost" type="button" onClick={() => customize({ accent: null, surface: null, material: null, radius: null, outline: null })}>
+          {customized && <button className="btn ghost" type="button"
+            onClick={() => void updateAppearance({ overrides: { [state.theme]: RESET }, reset_controls: true })}>
             Reset to {themeName}
           </button>}
         </form>
@@ -280,7 +272,7 @@ export function SettingsPage() {
             {status.data && <LibraryCard status={status.data} />}
           </div>
           <div className="stack">
-            <PreferencesCard key={JSON.stringify(PREFERENCE_FIELDS.map((field) => settings.data?.[field]))} settings={settings.data} />
+            <PreferencesCard settings={settings.data} />
             <section className="card" aria-label="Jobs"><div className="card-head"><h2>Jobs</h2></div><JobsPanel limit={10} /></section>
           </div>
         </div>

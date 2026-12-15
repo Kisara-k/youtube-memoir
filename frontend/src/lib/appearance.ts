@@ -13,10 +13,13 @@ export type Follow = 'shared' | 'app'
 export type Material = 'glass' | 'solid'
 export type Outline = 'none' | 'subtle' | 'strong'
 export type Contrast = 'standard' | 'more'
-export type ControlCorners = 'match' | 'square' | 'small' | 'medium' | 'large' | 'round'
-export type ControlBorder = 'none' | 'subtle' | 'strong'
-/** Control shape, this app's own (web/controls.py); not part of the shared appearance yet. */
-export interface Controls { corners: ControlCorners; field_border: ControlBorder; button_border: ControlBorder }
+/**
+ * Corners and borders this app adds to the theme (web/controls.py). `corners` is the control radius
+ * in px, the borders are a share (0 to 100) of the control border color. null follows the theme,
+ * and `defaults` says what that currently is.
+ */
+export interface ControlValues { corners: number | null; panel_border: number | null; field_border: number; button_border: number }
+export interface Controls extends ControlValues { defaults: { corners: number; panel_border: number }; customized: boolean }
 
 export interface ThemeSummary {
   id: string; name: string; description: string; source: 'bundled' | 'user'; accent: string; surface: string; material: Material
@@ -33,6 +36,7 @@ export interface ThemeState {
   overrides: Partial<Effective>
   effective: Effective
   controls: Controls
+  transparency_available: boolean
   themes: ThemeSummary[]
   warnings: string[]
   accent_moved: number
@@ -44,7 +48,8 @@ export interface ThemePatch {
   follow?: Follow; theme?: string; mode?: Mode; contrast?: Contrast
   palette_add?: string[]; palette_remove?: string[]
   overrides?: Record<string, Partial<Record<OverrideKey, string | number | null>>>
-  controls?: Partial<Controls>
+  controls?: Partial<Record<keyof ControlValues, number>>
+  reset_controls?: boolean
 }
 
 export interface Appearance {
@@ -87,8 +92,26 @@ export async function updateAppearance(patch: ThemePatch) {
     if (seq === requestSeq) adopt(state)
     await client.refresh()
   } catch (err) {
+    clearPreview()
     if (seq === requestSeq) publish({ error: err instanceof Error ? err.message : String(err) })
   }
+}
+
+// Live look while a slider is dragged: variables set on <html> until the saved stylesheet arrives.
+const previewed = new Set<string>()
+export function previewVars(vars: Record<string, string>) {
+  for (const [name, value] of Object.entries(vars)) {
+    document.documentElement.style.setProperty(name, value)
+    previewed.add(name)
+  }
+}
+function clearPreview() {
+  previewed.forEach((name) => document.documentElement.style.removeProperty(name))
+  previewed.clear()
+}
+/** A border strength as the stylesheet writes it (web/controls.py `_edge`). */
+export function edgeColor(share: number) {
+  return share >= 100 ? 'var(--t-control-border)' : share <= 0 ? 'transparent' : `color-mix(in srgb, var(--t-control-border) ${share}%, transparent)`
 }
 
 /** Change customizations of the active theme; saved at once as overrides (null removes one). */
@@ -133,7 +156,7 @@ export function useAppearance(): Appearance {
   return useSyncExternalStore(subscribe, () => current)
 }
 
-client.onChange(() => listeners.forEach((l) => l()))
+client.onChange(() => { clearPreview(); listeners.forEach((l) => l()) })
 
 /** The mode the page shows now (follows the system when the mode is "system"). */
 export function useResolvedTheme(): 'dark' | 'light' {

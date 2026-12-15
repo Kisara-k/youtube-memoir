@@ -173,7 +173,7 @@ export function FilterBar({ showPlatform = true, showPeriod = true, showAds = tr
           </span>
         </div>
       )}
-      {showAds && <label className="check"><input type="checkbox" checked={filters.ads} onChange={(e) => update({ ads: e.target.checked })} />Include ads</label>}
+      {showAds && <label className="check"><input type="checkbox" role="switch" className="switch" checked={filters.ads} onChange={(e) => update({ ads: e.target.checked })} />Include ads</label>}
     </div>
   )
 }

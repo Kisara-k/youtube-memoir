@@ -9,7 +9,7 @@ import subprocess
 import sys
 from collections.abc import AsyncIterator
 from dataclasses import asdict
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
@@ -24,13 +24,14 @@ from .theme_kit.watch import versions
 
 APP_DIR_ENV = "MEMOIR_CONFIG_DIR"
 HEX = r"^#[0-9a-fA-F]{6}$"
-Border = Literal["none", "subtle", "strong"]
+Share = Annotated[int, Field(ge=0, le=100)]
 
 
 class ControlsPatch(BaseModel):
-    corners: Literal["match", "square", "small", "medium", "large", "round"] | None = None
-    field_border: Border | None = None
-    button_border: Border | None = None
+    corners: Annotated[int, Field(ge=0, le=controls.MAX_RADIUS)] | None = None
+    panel_border: Share | None = None
+    field_border: Share | None = None
+    button_border: Share | None = None
 
 
 class ThemePatch(BaseModel):
@@ -41,10 +42,11 @@ class ThemePatch(BaseModel):
     palette_add: list[str] = Field(default=[], max_length=50)
     palette_remove: list[str] = Field(default=[], max_length=50)
     overrides: dict[str, dict[str, Any]] = {}
-    controls: ControlsPatch | None = None  # this app's control shape, kept outside the kit's files
+    controls: ControlsPatch | None = None  # this app's corners and borders, kept outside the kit's files
+    reset_controls: bool = False  # back to following the theme
 
     def body(self) -> dict[str, Any]:
-        out = self.model_dump(exclude_none=True, exclude_defaults=True, exclude={"controls"})
+        out = self.model_dump(exclude_none=True, exclude_defaults=True, exclude={"controls", "reset_controls"})
         for color in self.palette_add + self.palette_remove:
             if not _is_hex(color):
                 raise HTTPException(400, f"{color!r} is not a color like #336699")
@@ -109,7 +111,14 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
     def state() -> dict[str, Any]:
         rendered, version, st, shape = render()
         return {
-            "controls": asdict(shape),
+            "controls": {
+                **asdict(shape),
+                # What an unset value follows, so Settings can show it.
+                "defaults": {"corners": round(st.theme.style.radius * 0.625),
+                             "panel_border": controls.OUTLINE_SHARE[st.theme.style.outline]},
+                "customized": shape != controls.Controls(),
+            },
+            "transparency_available": system.transparency_enabled(),
             "follow": st.follow,
             "theme": st.theme.id,
             "mode": st.appearance.mode,
@@ -138,6 +147,8 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
         try:
             if body := patch.body():
                 store.patch(body)
+            if patch.reset_controls:
+                controls.reset(store.app_dir)
             if patch.controls and (changes := patch.controls.model_dump(exclude_none=True)):
                 controls.patch(store.app_dir, changes)
         except WriteRefused as exc:

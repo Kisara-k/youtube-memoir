@@ -16,6 +16,7 @@
        small radius, so the sheet also works on a theme-kit that does not send it yet. */
     --ui-control-height: 30px;
     --ui-control-height-sm: 26px;
+    --ui-control-font-size: 13px; /* one text size for every single-line control */
     --ui-control-radius: var(--t-control-radius, var(--t-radius-sm, 5px));
     --ui-control-radius-inner: max(0px, calc(var(--ui-control-radius) - 2px)); /* parts inset 2px in a control */
     --ui-box-radius: min(var(--ui-control-radius), 10px); /* boxes that can wrap: menu items, tooltips */
@@ -78,7 +79,8 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--ui-control-height);
     padding: 0 12px; border: var(--ui-border-width) solid var(--ui-button-border-color); border-radius: var(--ui-control-radius);
     background: var(--ui-button-bg); color: var(--ui-button-text);
-    font-weight: 500; cursor: pointer; white-space: nowrap; transition: background var(--ui-duration) var(--ui-ease);
+    font-size: var(--ui-control-font-size); font-weight: 500; cursor: pointer; white-space: nowrap;
+    transition: background var(--ui-duration) var(--ui-ease);
   }
   .btn:hover { background: var(--ui-button-bg-hover); }
   .btn:active { transform: translateY(1px); }
@@ -88,7 +90,7 @@
   .btn.ghost { background: transparent; color: var(--t-text-2); border-color: transparent; }
   .btn.ghost:hover { background: var(--ui-button-bg); color: var(--t-text); }
   .btn.danger { color: var(--t-danger); }
-  .btn.small { height: var(--ui-control-height-sm); padding: 0 8px; font-size: 13px; }
+  .btn.small { height: var(--ui-control-height-sm); padding: 0 8px; }
   .btn.icon { width: var(--ui-control-height); padding: 0; }
   .btn.icon.small { width: var(--ui-control-height-sm); }
   .btn:disabled { opacity: 0.5; cursor: default; transform: none; }
@@ -97,6 +99,7 @@
   .input, .select {
     height: var(--ui-control-height); padding: 0 10px; border-radius: var(--ui-control-radius); background: var(--ui-field-bg);
     border: var(--ui-border-width) solid var(--ui-field-border-color); color: var(--ui-field-text); min-width: 0;
+    font-size: var(--ui-control-font-size);
   }
   .input::placeholder { color: var(--ui-field-placeholder); }
   .input:focus-visible, .select:focus-visible {
@@ -143,8 +146,14 @@
   }
 
   /* Number field (NumberField.tsx) ----------------------------------------------------------- */
-  .stepper { position: relative; display: inline-flex; width: 96px; vertical-align: middle; }
-  .stepper .input { width: 100%; padding-inline-end: 26px; font-variant-numeric: tabular-nums; }
+  .stepper { position: relative; display: inline-flex; width: 96px; vertical-align: middle; --stepper-end: 26px; }
+  .stepper.no-buttons { --stepper-end: 8px; }
+  .stepper .input { width: 100%; padding-inline-end: var(--stepper-end); font-variant-numeric: tabular-nums; }
+  .stepper.has-unit .input { text-align: end; padding-inline-end: calc(var(--stepper-end) + var(--stepper-unit) + 5px); }
+  .stepper-unit {
+    position: absolute; inset-block: 0; inset-inline-end: var(--stepper-end); display: flex; align-items: center;
+    color: var(--t-text-3); font-size: var(--ui-control-font-size); pointer-events: none;
+  }
   .stepper-buttons {
     position: absolute; inset-block: var(--ui-border-width); inset-inline-end: var(--ui-border-width); width: 20px;
     display: grid; grid-template-rows: 1fr 1fr; overflow: hidden;
@@ -180,7 +189,44 @@
   input:is([type="checkbox"], [type="radio"]):focus-visible { border-radius: var(--ui-mark-radius); }
   input[type="radio"]:focus-visible { border-radius: 50%; }
   input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.5; cursor: default; }
-  .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--t-text-2); user-select: none; }
+  .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--t-text-2); user-select: none; font-size: var(--ui-control-font-size); }
+
+  /* Switch: <input type="checkbox" role="switch" class="switch"> for a setting that is on or off -- */
+  input[type="checkbox"].switch {
+    width: 30px; height: 18px; border-radius: 9px; place-content: center start; padding: 0 2px;
+    background: var(--t-raised-hover); border-color: var(--ui-check-border-color);
+  }
+  input[type="checkbox"].switch::before {
+    width: 12px; height: 12px; scale: 1; mask: none; border-radius: 50%; background: var(--t-text-2);
+    transition: translate var(--ui-duration) var(--ui-ease), background var(--ui-duration) var(--ui-ease);
+  }
+  input[type="checkbox"].switch:checked { background: var(--ui-check-bg-checked); border-color: var(--ui-check-bg-checked); }
+  input[type="checkbox"].switch:checked::before { translate: 12px 0; background: var(--ui-check-mark); }
+  input[type="checkbox"].switch:focus-visible { border-radius: 9px; }
+
+  /* Slider (Slider.tsx): a range input with its value in a number field ------------------------- */
+  .slider-field { display: inline-flex; align-items: center; gap: 10px; }
+  .slider {
+    appearance: none; width: 180px; height: 16px; margin: 0; background: transparent; cursor: pointer;
+    --slider-track: linear-gradient(to right, var(--t-accent) var(--slider-fill, 0%), var(--t-raised-hover) var(--slider-fill, 0%));
+  }
+  .slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--slider-track); }
+  .slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--slider-track); }
+  .slider::-webkit-slider-thumb {
+    appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; border: 0;
+    background: var(--t-text); box-shadow: 0 0 0 1px var(--t-bg), 0 1px 3px rgb(0 0 0 / 0.4);
+    transition: scale var(--ui-duration) var(--ui-ease);
+  }
+  .slider::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%; border: 0;
+    background: var(--t-text); box-shadow: 0 0 0 1px var(--t-bg), 0 1px 3px rgb(0 0 0 / 0.4);
+  }
+  .slider:hover::-webkit-slider-thumb, .slider:active::-webkit-slider-thumb { scale: 1.15; }
+  .slider:focus-visible { box-shadow: none; }
+  .slider:focus-visible::-webkit-slider-thumb { box-shadow: var(--ui-focus-ring); }
+  .slider:focus-visible::-moz-range-thumb { box-shadow: var(--ui-focus-ring); }
+  .slider:disabled { opacity: 0.5; cursor: default; }
+  .slider-value.stepper { width: 66px; }
 
   /* Toggle bar (segmented control) ------------------------------------------------------------- */
   .seg {
@@ -189,7 +235,7 @@
   }
   .seg button {
     height: calc(var(--ui-control-height) - 4px - 2 * var(--ui-border-width)); padding: 0 10px; border: 0;
-    border-radius: var(--ui-control-radius-inner); background: transparent; color: var(--t-text-2); cursor: pointer; font-size: 13px;
+    border-radius: var(--ui-control-radius-inner); background: transparent; color: var(--t-text-2); cursor: pointer; font-size: var(--ui-control-font-size);
   }
   .seg button:hover { color: var(--t-text); }
   .seg button[aria-pressed="true"] { background: var(--ui-button-bg-hover); color: var(--t-text); font-weight: 500; }
@@ -198,7 +244,7 @@
   .chip {
     display: inline-flex; align-items: center; gap: 6px; height: var(--ui-control-height-sm); padding: 0 10px;
     border: var(--ui-border-width) solid var(--ui-button-border-color); border-radius: var(--ui-pill-radius);
-    background: var(--ui-button-bg); color: var(--t-text-2); cursor: pointer; font-size: 13px;
+    background: var(--ui-button-bg); color: var(--t-text-2); cursor: pointer; font-size: var(--ui-control-font-size);
   }
   .chip:hover { background: var(--ui-button-bg-hover); color: var(--t-text); }
   .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--t-accent) 22%, var(--t-raised)); color: var(--t-text); }

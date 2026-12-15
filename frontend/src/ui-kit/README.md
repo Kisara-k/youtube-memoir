@@ -12,7 +12,8 @@ restyle. A pilot in youtube-memoir; it moves into `Libraries/theme-kit` once the
 | File | What it is |
 |---|---|
 | `ui-kit.css` | Component tokens and every control class |
-| `NumberField.tsx` | Number field with step buttons (replaces `type="number"`) |
+| `NumberField.tsx` | Number field with step buttons and an optional unit (replaces `type="number"`) |
+| `Slider.tsx` | Slider with its value in an editable field |
 | `Calendar.tsx` | Month grid for a date popover (replaces the `type="date"` popup) |
 | `toast.ts`, `Toasts.tsx` | Notifications: `toast('Saved')`, one `<Toasts />` at the root |
 | `Tooltips.tsx` | One delegated tooltip for every `title` and `data-tooltip` |
@@ -26,7 +27,9 @@ Needs: theme-kit's stylesheet (`--t-*`), React 19, `lucide-react` for icons.
 | Button | `<button class="btn">`, plus `primary`, `ghost`, `danger`, `small`, `icon` | |
 | Text field | `<input class="input">` | `aria-invalid="true"` shows the error edge |
 | Dropdown | `<select class="select">` | A real select, drawn by CSS through `appearance: base-select`. Chrome and Edge 135+, Safari 27+; Firefox keeps its own dropdown |
-| Number field | `<NumberField value onChange min max>` | Up/Down, PageUp/PageDown, Home/End; hold a button to repeat |
+| Number field | `<NumberField value onChange min max unit="days">` | Up/Down, PageUp/PageDown, Home/End; hold a button to repeat. The unit sits inside the field, not in the label |
+| Slider | `<Slider value onChange onPreview min max unit="px">` | `onPreview` runs while dragging and saves nothing; `onChange` runs once on release or after typing |
+| Switch | `<input type="checkbox" role="switch" class="switch">` | For a setting that takes effect at once. A checkbox is for options sent with a button |
 | Checkbox, radio | plain `<input type="checkbox">`, `<input type="radio">` | Styled without a class; `<label class="check">` for the text |
 | Toggle bar | `<div class="seg" role="group">` of `<button aria-pressed>` | |
 | Chip, badge | `.chip`, `.badge` (`accent`, `good`, `warn`, `danger`, `mini`) | |
@@ -66,13 +69,36 @@ documents as Foundations and Components.
 
 | Variable | Setting | Values |
 |---|---|---|
-| `--t-control-radius` | Control corners | Match (0.625 of the theme corners), Square 0, Small 3, Medium 6, Large 10, Round 999 px |
-| `--t-field-border-color` | Field borders | None, Subtle (45% of `--t-control-border`), Strong (all of it) |
-| `--t-button-border-color` | Button borders | the same three |
+| `--t-control-radius` | Corner rounding, Buttons and fields | 0 to 15 px; unset follows the theme corners (0.625 of them) |
+| `--t-outline` | Border strength, Panels | 0 to 100% of `--t-control-border`; unset follows the theme's outline |
+| `--t-field-border-color` | Border strength, Fields | 0 to 100% |
+| `--t-button-border-color` | Border strength, Buttons | 0 to 100% |
 
-`--t-control-border` is the kit's 3:1 control edge. Subtle and None fall below that guideline, so
-Settings says so, and more contrast (the setting or the system's request) always restores the full
-field border. Checkboxes and radios keep the full edge at every setting.
+`--t-control-border` is the kit's 3:1 control edge, so a field border under 100% is below that
+contrast. Increase contrast (the setting or the system's request) always restores the full field
+border, and checkboxes and radios keep the full edge at every setting. None of this is explained
+on screen: a settings page states what a setting does, not the standard behind it.
+
+## Settings pages
+
+Rules the Appearance and Preferences cards follow, each from a source below.
+
+- **Wording and control come from shipping apps.** "Increase contrast" (macOS) and "Transparency
+  effects" (Windows) are switches. Mode is System, Light, Dark. Colors are swatches with a custom
+  picker (Radix Themes, Windows, GNOME), never a list of color names.
+- **Every setting applies at once; no Save button** (Microsoft app settings guidelines). A page
+  never mixes instant switches with fields that wait for a button (NN/g).
+- **A switch for an instant on or off, a checkbox for options sent with a button** (Microsoft,
+  NN/g, Material). A switch label reads correctly with "on" or "off" after it.
+- **Sliders for corner rounding and border strength**, with the value editable beside them.
+  Microsoft's slider guidance fits both: a range of more than a few values, a relative quantity,
+  and instant feedback. Apple's adds an editable field for precision. Precedent is thin: Vivaldi has
+  a Corner Rounding slider, while Radix Themes and shadcn/ui offer four or five named radius steps,
+  and KDE's outline intensity is a five-step list. Sliders were chosen because the page restyles
+  live while dragging, which shows more than a step named "Medium" can.
+- **Units inside the field** ("30 days"), not in the label.
+- **A disabled control says why** (Microsoft), for example when Windows has transparency off.
+- **No standards, storage or implementation notes on screen.**
 
 ## Injection: themes and snippets
 
@@ -113,4 +139,7 @@ Read on 2026-12-15.
 - Radix Themes radius tokens: `src/styles/tokens/radius.css` in https://github.com/radix-ui/themes
 - Primer token names: https://primer.style/product/primitives/token-names
 - Cascade layers: https://developer.mozilla.org/en-US/docs/Web/CSS/@layer
+- Settings pages: https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings ; https://www.nngroup.com/articles/toggle-switch-guidelines/ ; https://learn.microsoft.com/en-us/windows/apps/design/controls/toggles
+- Sliders: https://learn.microsoft.com/en-us/windows/apps/design/controls/slider ; https://developer.apple.com/design/human-interface-guidelines/sliders ; https://www.nngroup.com/articles/gui-slider-controls/
+- Appearance wording: https://support.apple.com/guide/mac-help/change-display-settings-for-accessibility-unac089/mac ; https://support.microsoft.com/en-us/windows/personalize-your-colors-in-windows-3290d30f-d064-5cfe-6470-2fe9c6533e37 ; https://help.vivaldi.com/desktop/appearance-customization/themes/ ; Radix Themes `theme-panel.tsx` ; KDE Breeze outline intensity (invent.kde.org/plasma/breeze merge request 292)
 - Customizable select: https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select

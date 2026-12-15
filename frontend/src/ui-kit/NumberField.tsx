@@ -4,10 +4,14 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 /**
  * Whole-number field with themed step buttons (ui-kit README, "Number field"). Replaces
  * <input type="number">, whose spin buttons the browser draws and CSS cannot restyle.
- * Keys: Up/Down one step, PageUp/PageDown ten steps, Home/End to the limits when set.
+ * A unit can sit inside the field. Keys: Up/Down one step, PageUp/PageDown ten steps, Home/End to the limits when set.
  */
-export function NumberField({ value, onChange, min, max, step = 1, className = '', style, id, disabled, ...aria }: {
+export function NumberField({ value, onChange, min, max, step = 1, unit, buttons = true, className = '', style, id, disabled, ...aria }: {
   value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number
+  /** Shown inside the field after the number, such as "px" or "days". */
+  unit?: string
+  /** Step buttons; leave them out where another control (a slider) already steps the value. */
+  buttons?: boolean
   className?: string; style?: CSSProperties; id?: string; disabled?: boolean
   'aria-label'?: string; 'aria-labelledby'?: string; 'aria-describedby'?: string
 }) {
@@ -40,7 +44,8 @@ export function NumberField({ value, onChange, min, max, step = 1, className = '
   )
 
   return (
-    <span className={`stepper ${className}`.trim()} style={style}>
+    <span className={`stepper${buttons ? '' : ' no-buttons'}${unit ? ' has-unit' : ''} ${className}`.trimEnd()}
+      style={{ '--stepper-unit': unit ? `${unit.length}ch` : undefined, ...style } as CSSProperties}>
       <input {...aria} id={id} className="input" type="text" inputMode="numeric" autoComplete="off" role="spinbutton"
         disabled={disabled} value={draft ?? String(value)} aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}
         onChange={(event) => {
@@ -56,10 +61,11 @@ export function NumberField({ value, onChange, min, max, step = 1, className = '
           else if (event.key === 'End' && max !== undefined) { event.preventDefault(); setDraft(null); set(max) }
           else if (event.key === 'Enter') setDraft(null)
         }} />
-      <span className="stepper-buttons" aria-hidden="true">
+      {unit && <span className="stepper-unit" aria-hidden="true">{unit}</span>}
+      {buttons && <span className="stepper-buttons" aria-hidden="true">
         {button(1, 'Increase', max !== undefined && value >= max)}
         {button(-1, 'Decrease', min !== undefined && value <= min)}
-      </span>
+      </span>}
     </span>
   )
 }
