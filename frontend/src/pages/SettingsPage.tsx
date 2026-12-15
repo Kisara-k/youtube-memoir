@@ -182,7 +182,7 @@ function PresetRows({ state }: { state: AppearanceState }) {
 }
 
 /**
- * A Fields or Buttons row: a link toggle, then the slider. Linked (the default), the value follows
+ * A Fields or Buttons row: the slider, then a link toggle. Linked (the default), the value follows
  * the row above and the slider only shows it; unlinking keeps the value it has and frees the slider.
  */
 function LinkedSlider({ controls, name, label, what, follows, max, unit, preview, locked }: {
@@ -196,15 +196,15 @@ function LinkedSlider({ controls, name, label, what, follows, max, unit, preview
   return (
     <div className="field-row">
       <span className="field-label">{label}</span>
-      <button type="button" className="btn ghost icon link-toggle" aria-pressed={linked}
+      <Slider aria-label={`${label.slice(0, -1)} ${what}`} min={0} max={max} unit={unit} value={value} disabled={linked || !!locked}
+        onPreview={(next) => previewVars(preview(next))} onChange={save} />
+      <button type="button" className="link-toggle" aria-pressed={linked}
         aria-label={`Link ${subject} ${what} to ${follows}`}
         data-tooltip={linked ? `Linked: ${subject} use the same ${what} as ${follows}. Click to set it separately.`
           : `Not linked. Click to make ${subject} use the same ${what} as ${follows}.`}
         onClick={() => save(linked ? controls.effective[name] : null)}>
         {linked ? <Link2 aria-hidden="true" /> : <Link2Off aria-hidden="true" />}
       </button>
-      <Slider aria-label={`${label.slice(0, -1)} ${what}`} min={0} max={max} unit={unit} value={value} disabled={linked || !!locked}
-        onPreview={(next) => previewVars(preview(next))} onChange={save} />
       {locked && <span className="muted field-note">{locked}</span>}
     </div>
   )
@@ -269,7 +269,6 @@ function AppearanceCard() {
         <h3 className="subhead">Corner rounding</h3>
         <div className="field-row">
           <span className="field-label">Panels</span>
-          <span className="link-slot" />
           <Slider aria-label="Panel corner rounding" min={0} max={20} unit="px" value={v.radius}
             onPreview={(r) => previewVars({ '--t-radius': `${r}px`, '--t-radius-lg': `${r * 1.5}px`, '--t-radius-sm': `${r * 0.625}px`, '--t-radius-xs': `${r * 0.5}px` })}
             onChange={(radius) => set({ radius })} />
@@ -282,7 +281,6 @@ function AppearanceCard() {
         <h3 className="subhead">Border strength</h3>
         <div className="field-row">
           <span className="field-label">Panels</span>
-          <span className="link-slot" />
           <Slider aria-label="Panel border strength" min={0} max={100} unit="%" value={c.effective.panel_border}
             onPreview={(n) => previewVars({ '--t-outline': edgeColor(n) })} onChange={(panel_border) => setControl({ panel_border })} />
         </div>

@@ -124,7 +124,8 @@ Customization (Settings, Appearance):
   saved-palette control for a custom color.
 - Corner rounding and Border strength have the same three rows: Panels, Fields, Buttons, each a
   slider with an editable value (0 to 20 px, and 0 to 100%).
-- Fields and Buttons start with a link toggle. Linked, Fields follow Panels and Buttons follow
+- Fields and Buttons end with a link icon after the value box, with no button chrome: muted when
+  off, the accent color when linked. Linked, Fields follow Panels and Buttons follow
   Fields, and the slider only shows the value. Unlinking keeps the value and frees the slider. Every
   link starts on. The tooltip on each toggle says what it links.
 - Sliders restyle the page live while dragged and save once on release.

@@ -176,7 +176,7 @@
   .stepper .input { width: 100%; padding-inline-end: var(--stepper-end); font-variant-numeric: tabular-nums; }
   .stepper.has-unit .input { text-align: end; padding-inline-end: calc(var(--stepper-end) + var(--stepper-unit) + 5px); }
   .stepper-unit {
-    position: absolute; inset-block: 0; inset-inline-end: var(--stepper-end); display: flex; align-items: center;
+    position: absolute; inset-block: 0; inset-inline-end: var(--stepper-end); display: flex; align-items: center; width: var(--stepper-unit);
     color: var(--t-text-3); font-size: var(--ui-control-font-size); pointer-events: none;
   }
   .stepper-buttons {
@@ -232,10 +232,14 @@
   /* Slider (Slider.tsx): a range input with its value in a number field ------------------------- */
   .slider-field { display: inline-flex; align-items: center; gap: 10px; }
 
-  /* Link toggle: <button class="btn ghost icon link-toggle" aria-pressed> before a control whose
-     value can follow the one above it. Pressed means linked. */
-  .link-toggle { width: var(--ui-control-height-sm); height: var(--ui-control-height-sm); color: var(--t-text-3); }
-  .link-toggle[aria-pressed="true"] { color: var(--t-accent-text); background: var(--t-accent-subtle); }
+  /* Link toggle: <button class="link-toggle" aria-pressed> after a control whose value can follow
+     the one above it. Only the icon: muted when off, the accent when linked. */
+  .link-toggle {
+    display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: none;
+    color: var(--t-text-3); cursor: pointer; border-radius: var(--ui-box-radius);
+  }
+  .link-toggle svg { width: 16px; height: 16px; }
+  .link-toggle[aria-pressed="true"] { color: var(--t-accent-text); }
   .slider {
     appearance: none; width: 180px; height: 16px; margin: 0; background: transparent; cursor: pointer;
     --slider-track: linear-gradient(to right, var(--t-accent) var(--slider-fill, 0%), var(--t-raised-hover) var(--slider-fill, 0%));

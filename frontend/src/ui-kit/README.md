@@ -104,7 +104,7 @@ Rules the Appearance and Preferences cards follow, each from a source below.
   and KDE's outline intensity is a five-step list. Sliders were chosen because the page restyles
   live while dragging, which shows more than a step named "Medium" can.
 - **Groups of the same things have the same rows.** Corner rounding and Border strength both list
-  Panels, Fields, Buttons. Fields and Buttons each start with a link toggle (`.link-toggle`, a
+  Panels, Fields, Buttons. Fields and Buttons each end with a link toggle after the value (`.link-toggle`, a bare
   pressed icon button with a tooltip): linked, the row follows the one above and its slider only
   shows the value; unlinked, it keeps that value and can be moved. All links start on, so one
   slider moves a whole group. Design tools use the same link icon for values that move together.

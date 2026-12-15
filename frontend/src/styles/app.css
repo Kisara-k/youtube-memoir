@@ -307,7 +307,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .job:last-child { border-bottom: 0; }
 /* Settings: appearance and accounts ---------------------------------------------------------- */
 .field-row { display: flex; align-items: center; gap: var(--sp3); flex-wrap: wrap; }
-.field-note { flex-basis: 100%; margin: -6px 0 0 calc(132px + var(--ui-control-height-sm) + var(--sp3) * 2); font-size: 12px; }
+.field-note { flex-basis: 100%; margin: -6px 0 0 calc(132px + var(--sp3)); font-size: 12px; }
 .field-label { width: 132px; font-size: 12px; font-weight: 500; color: var(--text-2); }
 .swatches { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .swatch {
@@ -320,7 +320,6 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .swatch-add:hover { background: var(--raised-hover); color: var(--text); }
 .swatch:not(.swatch-add):hover { filter: brightness(1.13); }
 .swatch:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
-.link-slot { width: var(--ui-control-height-sm); flex: none; }
 .preset-menu { width: 280px; }
 .preset-menu form { padding: 2px 2px 6px; flex-wrap: nowrap; }
 .preset-menu form .input { flex: 1; }
