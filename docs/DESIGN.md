@@ -177,8 +177,10 @@ hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch
 - Columns at most 24 px thick with a 2 px surface gap between stacked account segments; 4 px rounded
   data-ends; hairline gridlines; a legend whenever two or more accounts are shown. The timeline tooltip
   follows the selected column, flipping to its left when there is insufficient space on the right.
-- A tooltip hides when its control is pressed and stays hidden until the pointer leaves and returns.
-  Focus shows a tooltip only for keyboard focus, so a clicked button does not keep its tooltip open.
+- A tooltip shows for the control under the pointer, or for keyboard focus when nothing is hovered.
+  Clicking changes neither: the tooltip stays while the pointer is on the control and goes when it
+  leaves. Its text follows the control, so a toggle's tooltip changes with its state. Escape hides
+  it until the pointer and focus have left the control.
 - Tooltips use a shared theme surface and can show a data-color dot. Interactive controls reveal them
   on hover or focus, with Escape to dismiss.
 - Every chart has a table view (the tables on the Videos, Channels and Searches pages, or a toggle).

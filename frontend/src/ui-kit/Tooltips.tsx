@@ -9,7 +9,10 @@ const gap = 8
 type Target = { anchor: Element; text: string }
 type Placement = { left: number; top: number; arrow: number; below: boolean }
 
-/** Give built-in titles and explicit data-tooltip triggers one themed, delegated tooltip. */
+/**
+ * Give built-in titles and explicit data-tooltip triggers one themed, delegated tooltip. It shows for
+ * the control under the pointer, or for keyboard focus; its text follows the trigger's attributes.
+ */
 export function Tooltips() {
   const id = useId()
   const [target, setTarget] = useState<Target | null>(null)
@@ -17,11 +20,14 @@ export function Tooltips() {
   const tooltip = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    // The tooltip follows the pointer, or keyboard focus when nothing is hovered. A click changes
+    // neither, so the tooltip stays while the pointer is on the control and goes when it leaves.
     let hovered: Element | null = null
-    let focused: Element | null = null
-    let pending: Element | null = null
-    let dismissed: Element | null = null
-    let suppressedTitle: string | null = null
+    let focused: Element | null = null // keyboard focus only
+    let dismissed: Element | null = null // Escape: hidden until the pointer and focus have both left it
+    let active: Element | null = null // the trigger the tooltip is for, shown or waiting out the delay
+    let visible = false
+    let title: string | null = null // the active trigger's native title, held back so the browser's own tooltip stays away
     let timer = 0
     let closeTimer = 0
 
@@ -31,37 +37,59 @@ export function Tooltips() {
       else anchor.removeAttribute('aria-describedby')
     }
 
-    const show = (anchor: Element | null) => {
-      window.clearTimeout(closeTimer)
-      if (anchor === pending) return
-      window.clearTimeout(timer)
-      if (pending) {
-        removeDescription(pending)
-        if (suppressedTitle !== null && !pending.hasAttribute('title')) pending.setAttribute('title', suppressedTitle)
+    /** Read the active trigger's text again; runs whenever its data-tooltip or title changes. */
+    const sync = () => {
+      if (!active) return
+      const own = active.getAttribute('title')
+      if (own !== null) {
+        title = own
+        active.removeAttribute('title')
       }
-      pending = anchor
-      suppressedTitle = null
+      if (!visible) return
+      const text = (active.getAttribute('data-tooltip') ?? title)?.trim()
+      setTarget(text ? { anchor: active, text } : null)
+    }
+    const watcher = new MutationObserver(sync)
+
+    const release = () => {
+      if (!active) return
+      watcher.disconnect()
+      removeDescription(active)
+      if (title !== null && !active.hasAttribute('title')) active.setAttribute('title', title)
+      active = null
+      title = null
+      visible = false
       setTarget(null)
       setPlacement(null)
-      if (!anchor || anchor === dismissed) return
+    }
 
-      const content = anchor.getAttribute('data-tooltip') ?? anchor.getAttribute('title')
-      if (!content?.trim()) return
-      suppressedTitle = anchor.getAttribute('title')
-      anchor.removeAttribute('title')
+    const update = () => {
+      window.clearTimeout(closeTimer)
+      const next = hovered ?? focused
+      if (next === active) return
+      window.clearTimeout(timer)
+      release()
+      if (!next || next === dismissed) return
+      active = next
+      watcher.observe(next, { attributes: true, attributeFilter: ['data-tooltip', 'title'] })
+      sync()
       timer = window.setTimeout(() => {
-        if (!anchor.isConnected) return
-        const ids = anchor.getAttribute('aria-describedby')
-        anchor.setAttribute('aria-describedby', ids ? `${ids} ${id}` : id)
-        setTarget({ anchor, text: content })
-      }, focused === anchor ? 0 : delay)
+        if (!next.isConnected) return
+        const ids = next.getAttribute('aria-describedby')
+        next.setAttribute('aria-describedby', ids ? `${ids} ${id}` : id)
+        visible = true
+        sync()
+      }, next === focused ? 0 : delay)
+    }
+
+    const forgetDismissed = () => {
+      if (dismissed && dismissed !== hovered && dismissed !== focused) dismissed = null
     }
 
     const findTrigger = (node: EventTarget | null) => {
       if (!(node instanceof Element)) return null
-      // A native title is suppressed while active. Keep its trigger discoverable during that time.
-      if (pending?.contains(node)) return pending
-      if (tooltip.current?.contains(node)) return pending
+      // The active trigger has lost its title, and the tooltip itself counts as part of it.
+      if (active?.contains(node) || tooltip.current?.contains(node)) return active
       return node.closest(triggerSelector)
     }
 
@@ -70,72 +98,58 @@ export function Tooltips() {
       const next = findTrigger(event.target)
       if (next === hovered) return
       hovered = next
-      show(hovered ?? focused)
+      update()
     }
     const onPointerOut = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return
       const next = findTrigger(event.relatedTarget)
       if (next === hovered) return
-      if (hovered === dismissed && focused !== dismissed) dismissed = null
       hovered = next
-      if (hovered || focused) show(hovered ?? focused)
-      else if (tooltip.current) closeTimer = window.setTimeout(() => show(null), hideDelay)
-      else show(null)
+      forgetDismissed()
+      // A short grace period lets the pointer cross the gap onto the tooltip.
+      if (!hovered && !focused && visible) closeTimer = window.setTimeout(update, hideDelay)
+      else update()
     }
     const onFocusIn = (event: FocusEvent) => {
-      // Only keyboard focus shows a tooltip. A click also focuses a button, and that focus would
-      // otherwise hold the tooltip open after the pointer has left, until something else is clicked.
-      const keyboard = event.target instanceof Element && event.target.matches(':focus-visible')
-      focused = keyboard ? findTrigger(event.target) : null
-      show(focused ?? hovered)
+      const target = event.target
+      focused = target instanceof Element && target.matches(':focus-visible') ? findTrigger(target) : null
+      forgetDismissed()
+      update()
     }
-    const dismiss = () => {
-      if (!pending) return
-      dismissed = pending
-      window.clearTimeout(timer)
-      removeDescription(pending)
-      setTarget(null)
-      setPlacement(null)
-    }
-    // Pressing a control answers the question its tooltip was answering: hide it until the pointer
-    // leaves and comes back.
-    const onPointerDown = () => dismiss()
     const onFocusOut = () => {
-      if (focused === dismissed && hovered !== dismissed) dismissed = null
       focused = null
-      show(hovered)
+      forgetDismissed()
+      update()
     }
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dismiss()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !active) return
+      dismissed = active
+      window.clearTimeout(timer)
+      release()
     }
     const onBlur = () => {
       hovered = null
       focused = null
       dismissed = null
-      show(null)
+      update()
     }
 
     document.addEventListener('pointerover', onPointerOver)
     document.addEventListener('pointerout', onPointerOut)
     document.addEventListener('focusin', onFocusIn)
-    document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('focusout', onFocusOut)
-    document.addEventListener('keydown', onEscape, true)
+    document.addEventListener('keydown', onKeyDown, true)
     window.addEventListener('blur', onBlur)
     return () => {
       document.removeEventListener('pointerover', onPointerOver)
       document.removeEventListener('pointerout', onPointerOut)
       document.removeEventListener('focusin', onFocusIn)
-      document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('focusout', onFocusOut)
-      document.removeEventListener('keydown', onEscape, true)
+      document.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('blur', onBlur)
       window.clearTimeout(timer)
       window.clearTimeout(closeTimer)
-      if (pending) {
-        removeDescription(pending)
-        if (suppressedTitle !== null && !pending.hasAttribute('title')) pending.setAttribute('title', suppressedTitle)
-      }
+      release()
     }
   }, [id])
 
