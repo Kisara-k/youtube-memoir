@@ -211,8 +211,9 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .account-marks { display: inline-flex; gap: var(--sp1); align-items: center; max-width: 100%; }
 .reset-columns { margin-inline-start: auto; }
 .table-message { padding: var(--sp2) var(--sp4); }
-.imports-accounts { table-layout: fixed; min-width: 630px; }
-.imports-accounts .count-column { width: 12%; }
+.imports-accounts { table-layout: fixed; min-width: 720px; }
+.imports-accounts .count-column { width: 11%; }
+.imports-accounts .date-column { width: 15%; }
 .account-rename, .rename-form { display: flex; align-items: center; gap: var(--sp2); min-width: 0; }
 .account-rename .btn, .rename-form .btn { flex: none; }
 .account-rename b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Pencil, Upload, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { api } from '../api/client'
-import type { ImportInfo, Staged } from '../api/types'
+import type { Account, ImportInfo, Staged } from '../api/types'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
-import { AccountDot, ErrorBox, LoadingRows, Warning } from '../components/ui'
+import { AccountDot, ErrorBox, LoadingRows, SortHeader, Warning } from '../components/ui'
+import { useSort } from '../state/filters'
 import { useAccounts, useStatus } from '../state/queries'
 import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
 
@@ -21,6 +22,28 @@ const LIST_NAMES: [string, string, string][] = [
 /** "3 playlists, 120 comments": what an archive's other lists hold. */
 function describeLists(counts: Record<string, number> | undefined): string {
   return LIST_NAMES.filter(([k]) => counts?.[k]).map(([k, one, many]) => plural(counts![k], one, many)).join(', ')
+}
+
+/** Account table columns: the sort key, the header and the direction a first click sorts in. */
+const ACCOUNT_COLUMNS: { field: string; label: string; value: (a: Account) => string | number | null; right?: boolean; firstDesc: boolean }[] = [
+  { field: 'account', label: 'Account', value: (a) => a.label, firstDesc: false },
+  { field: 'imports', label: 'Imports', value: (a) => a.imports, right: true, firstDesc: true },
+  { field: 'watches', label: 'Watches', value: (a) => a.watches, right: true, firstDesc: true },
+  { field: 'searches', label: 'Searches', value: (a) => a.searches, right: true, firstDesc: true },
+  { field: 'first', label: 'First activity', value: (a) => a.first_day, firstDesc: true },
+  { field: 'last', label: 'Last activity', value: (a) => a.last_day, firstDesc: true },
+]
+
+/** Sorted copy of the accounts. Accounts with no activity stay last; ties keep the display order. */
+function sortAccounts(accounts: Account[], field: string, desc: boolean): Account[] {
+  const value = (ACCOUNT_COLUMNS.find((c) => c.field === field) ?? ACCOUNT_COLUMNS[5]).value
+  return [...accounts].sort((a, b) => {
+    const x = value(a)
+    const y = value(b)
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1
+    const order = typeof x === 'string' ? x.localeCompare(String(y), undefined, { sensitivity: 'base', numeric: true }) : x - Number(y)
+    return desc ? -order : order
+  })
 }
 
 const importableStage = (s: Staged) => (s.has_history || s.has_lists) && !s.duplicate_of
@@ -136,7 +159,10 @@ function AccountRow({ id, label, imports, watches, searches, first, last }: { id
       <td className="r num">{imports}</td>
       <td className="r num">{fmtNumber(watches)}</td>
       <td className="r num">{fmtNumber(searches)}</td>
-      <td>{first ? `${fmtDay(first)} to ${fmtDay(last)}` : <span className="muted">No activity</span>}</td>
+      {first ? <>
+        <td className="num">{fmtDay(first)}</td>
+        <td className="num">{fmtDay(last)}</td>
+      </> : <td colSpan={2} className="muted">No activity</td>}
     </tr>
   )
 }
@@ -144,6 +170,7 @@ function AccountRow({ id, label, imports, watches, searches, first, last }: { id
 export function Imports() {
   const qc = useQueryClient()
   const { accounts, isLoading } = useAccounts()
+  const [sort, desc, setSort] = useSort('last')
   const fileInput = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const [staged, setStaged] = useState<Staged[]>([])
@@ -223,11 +250,15 @@ export function Imports() {
         {isLoading ? <LoadingRows rows={3} /> : (
           <div className="table-wrap">
             <table className="data imports-accounts">
-              <colgroup><col span={1} /><col span={3} className="count-column" /><col /></colgroup>
-              <thead><tr><th>Account</th><th className="r">Imports</th><th className="r">Watches</th><th className="r">Searches</th><th>Activity</th></tr></thead>
+              <colgroup><col span={1} /><col span={3} className="count-column" /><col span={2} className="date-column" /></colgroup>
+              <thead><tr>
+                {ACCOUNT_COLUMNS.map((c) => (
+                  <SortHeader key={c.field} field={c.field} label={c.label} sort={sort} desc={desc} onSort={setSort} right={c.right} firstDesc={c.firstDesc} />
+                ))}
+              </tr></thead>
               <tbody>
-                {accounts.map((a) => <AccountRow key={a.id} id={a.id} label={a.label} imports={a.imports} watches={a.watches} searches={a.searches} first={a.first_day} last={a.last_day} />)}
-                {!accounts.length && <tr><td colSpan={5} className="muted">No accounts yet. Import an archive to create one.</td></tr>}
+                {sortAccounts(accounts, sort, desc).map((a) => <AccountRow key={a.id} id={a.id} label={a.label} imports={a.imports} watches={a.watches} searches={a.searches} first={a.first_day} last={a.last_day} />)}
+                {!accounts.length && <tr><td colSpan={6} className="muted">No accounts yet. Import an archive to create one.</td></tr>}
               </tbody>
             </table>
           </div>
