@@ -116,7 +116,7 @@ export function DownloadProgress({ job }: { job: Job }) {
           ))}
         </div>
       )}
-      {cancel.error && <div className="muted" style={{ marginTop: 'var(--ui-space-sm)' }}>{(cancel.error as Error).message}</div>}
+      {cancel.error && <div className="field-problem" style={{ marginTop: 'var(--ui-space-sm)' }}>{(cancel.error as Error).message}</div>}
     </section>
   )
 }
