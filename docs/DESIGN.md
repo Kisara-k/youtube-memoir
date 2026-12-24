@@ -146,8 +146,8 @@ Customization (Settings, Appearance):
 
 ## Controls
 Every control comes from `frontend/src/ui-kit/` (its README has the convention, the control list and
-the sources). No control is drawn by the browser: dropdowns are `<select class="select">` styled
-through `appearance: base-select`, number fields are `NumberField`, the date popup is `Calendar`,
+the sources). No control is drawn by the browser: dropdowns are `Select`, or `Combobox`
+when the list is long enough to search, never a `<select>`; number fields are `NumberField`, the date popup is `Calendar`,
 checkboxes and radios are restyled, hover text goes through `Tooltips`, and confirmations of a save
 are toasts. Component tokens are `--ui-<part>-<property>[-<state>]`, defined from the kit's `--t-*`
 roles. Styles are in cascade layers `ui-kit, app, theme, user`; the last two are reserved for theme
@@ -160,12 +160,26 @@ account ID order, and a single aggregate series uses slot 1.
 Accounts appear in the user's chosen order in filters, stacks, legends and the accounts card. Magnitude (weekday by
 hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch beside it does.
 
+## Motion
+Motion answers the user; it never makes them wait. Values are the `--ui-duration-*`, `--ui-ease-*` and
+`--ui-*-scale` tokens.
+- Every control answers twice: the highlight is there the moment the pointer is and fades out in
+  0.15 s, then a press shrinks it slightly within 0.1 s.
+- What is chosen glides from the old choice to the new one in 0.25 s: toggle bars, the sidebar page and
+  the charted figure on Overview. A switch thumb slides and stretches while held, a tick grows in, a
+  held slider thumb gets a halo, a step arrow nudges the way the number goes.
+- Popovers, menus, dropdowns and dialogs enter from 96% in 0.18 s and close at once. Moving through a
+  list by keyboard or pointer is never animated. After one tooltip, the next opens at once.
+- Transitions name their properties, never `all`.
+- When the system asks for reduced motion, loops (loading shimmer) stop and this short feedback stays.
+
 ## Type
 - System sans (`Segoe UI` on Windows). Page title 22 px / 600. Card title 13 px / 600.
 - Labels and table headers 12 px / 600, uppercase with 0.02em tracking.
 - KPI values 22 px / 600 (proportional figures); body 14 px; tables 13 px with tabular figures.
 
 ## Shape and spacing
+- Fields side by side share columns (`.field-grid`), so rows line up.
 - Spacing scale 4, 8, 12, 16, 24, 32. Radii follow the Corners setting (base r, default 8 px): cards
   r, controls 0.625 r unless Control corners says otherwise, list bars and chart data-ends 0.5 r.
   Chips, badges and tags use three times the control radius, so they are pills unless corners are tight.

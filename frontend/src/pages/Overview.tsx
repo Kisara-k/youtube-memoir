@@ -98,7 +98,7 @@ export function Overview() {
       <FilterBar />
       {overview.error && <ErrorBox error={overview.error} />}
       <section className="card" aria-label="Activity">
-        <div className={`kpis${overview.isPlaceholderData ? ' stale' : ''}`}>
+        <div className={`kpis glide${overview.isPlaceholderData ? ' stale' : ''}`}>
           {kpis.map((k) => (
             k.metric ? (
               <button key={k.key} className={`kpi${metric === k.metric ? ' on' : ''}`} onClick={() => setMetric(k.metric!)} aria-pressed={metric === k.metric}

@@ -14,7 +14,7 @@ import {
   updateAppearance, useAppearance, type AppearanceState, type ControlKey, type ControlValues, type Mode, type PresetSummary,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
-import { Combobox } from '../ui-kit/Combobox'
+import { Combobox, Select } from '../ui-kit/Combobox'
 import { NumberField } from '../ui-kit/NumberField'
 import { Slider } from '../ui-kit/Slider'
 import { toast } from '../ui-kit/toast'
@@ -90,17 +90,15 @@ function PreferencesCard({ settings }: { settings: Settings }) {
           <Combobox style={{ width: 320 }} value={form.display_timezone ?? ''} options={zoneOptions}
             onChange={(zone) => setForm({ ...form, display_timezone: zone || null })} />
         </label>
-        <div className="row" style={{ gap: 'var(--ui-space-xl)' }}>
+        <div className="field-grid">
           <label className="field" title="Starting value of 'last checked more than N days ago' on the Downloads page">Recheck downloads older than
-            <NumberField style={{ width: 110 }} min={1} unit="days" value={form.refresh_days} onChange={(refresh_days) => setForm({ ...form, refresh_days })} /></label>
+            <NumberField min={1} unit="days" value={form.refresh_days} onChange={(refresh_days) => setForm({ ...form, refresh_days })} /></label>
           <label className="field" title="YouTube Data API quota this app may use per day">Daily API quota
-            <NumberField style={{ width: 130 }} min={1} unit="units" value={form.daily_quota} onChange={(daily_quota) => setForm({ ...form, daily_quota })} /></label>
-        </div>
-        <div className="row" style={{ gap: 'var(--ui-space-xl)' }}>
+            <NumberField min={1} unit="units" value={form.daily_quota} onChange={(daily_quota) => setForm({ ...form, daily_quota })} /></label>
           <label className="field" title="Two records of the same watch closer than this are merged without asking">Merge duplicates within
-            <NumberField style={{ width: 110 }} min={0} unit="sec" value={form.near_auto_seconds} onChange={(near_auto_seconds) => setForm({ ...form, near_auto_seconds })} /></label>
+            <NumberField min={0} unit="sec" value={form.near_auto_seconds} onChange={(near_auto_seconds) => setForm({ ...form, near_auto_seconds })} /></label>
           <label className="field" title="Records closer than this are listed on the Duplicate review page">Ask about duplicates within
-            <NumberField style={{ width: 110 }} min={0} unit="sec" value={form.near_review_seconds} onChange={(near_review_seconds) => setForm({ ...form, near_review_seconds })} /></label>
+            <NumberField min={0} unit="sec" value={form.near_review_seconds} onChange={(near_review_seconds) => setForm({ ...form, near_review_seconds })} /></label>
         </div>
         <p className="muted" style={{ margin: 0 }}>Duplicate settings take effect at the next import or rebuild.</p>
         {save.error && <ErrorBox error={save.error} />}
@@ -159,10 +157,8 @@ function PresetRows({ state }: { state: AppearanceState }) {
       <div className="field-row">
         <label className="field-label" htmlFor="ap-preset">Preset</label>
         <div className="row">
-          <select id="ap-preset" className="select" value={preset?.id ?? ''} onChange={(e) => void applyPreset(e.target.value || null, state.synced)}>
-            <option value="">No preset</option>
-            {state.presets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          <Select id="ap-preset" value={preset?.id ?? ''} onChange={(id) => void applyPreset(id || null, state.synced)}
+            options={[{ value: '', label: 'No preset' }, ...state.presets.map((p) => ({ value: p.id, label: p.name }))]} />
           <PresetMenu preset={preset} folder={state.paths.presets} />
           {preset && (state.modified || state.controls.customized) && <span className="muted">Changed</span>}
         </div>
@@ -296,7 +292,7 @@ function AppearanceCard() {
           <span className="chip" aria-pressed="true">Selected</span>
           <span className="badge accent">12</span>
           <input className="input" style={{ width: 96 }} defaultValue="Text" aria-label="Sample text field" />
-          <select className="select" aria-label="Sample dropdown" defaultValue="a"><option value="a">Dropdown</option><option value="b">Second</option></select>
+          <Select aria-label="Sample dropdown" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Dropdown' }]} />
           <label className="check"><input type="checkbox" defaultChecked />Check</label>
         </div>
         <form className="row" onSubmit={(e) => {

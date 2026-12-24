@@ -15,7 +15,7 @@ restyle. A pilot in youtube-memoir; it moves into `Libraries/theme-kit` once the
 | `ui-kit.css` | Every control class |
 | `NumberField.tsx` | Number field with step buttons and an optional unit (replaces `type="number"`) |
 | `Slider.tsx` | Slider with its value in an editable field |
-| `Combobox.tsx` | Searchable dropdown for long lists |
+| `Combobox.tsx` | Both dropdowns: `Select`, and `Combobox` with search for long lists |
 | `Calendar.tsx` | Month grid for a date popover (replaces the `type="date"` popup) |
 | `toast.ts`, `Toasts.tsx` | Notifications: `toast('Saved')`, one `<Toasts />` at the root |
 | `Tooltips.tsx` | One delegated tooltip for every `title` and `data-tooltip` |
@@ -28,13 +28,14 @@ Needs: theme-kit's stylesheet (`--t-*`), React 19, `lucide-react` for icons.
 |---|---|---|
 | Button | `<button class="btn">`, plus `primary`, `ghost`, `danger`, `small`, `icon` | |
 | Text field | `<input class="input">` | `aria-invalid="true"` shows the error edge |
-| Dropdown | `<select class="select">` | A real select, drawn by CSS through `appearance: base-select`. Chrome and Edge 135+, Safari 27+; Firefox keeps its own dropdown |
+| Dropdown | `<Select value onChange options={[{ value, label }]}>` | Opens on press. Up/Down, PageUp/PageDown, Home/End, Enter or Space, Escape, and typing jumps to an option. Never a `<select>` |
 | Searchable dropdown | `<Combobox value onChange options={[{ value, label }]}>` | For a list too long to scroll, such as time zones. Type to filter (spaces match `_` and `/`), Up/Down, PageUp/PageDown, Enter, Escape. ARIA combobox with a listbox popover |
 | Number field | `<NumberField value onChange min max unit="days">` | Up/Down, PageUp/PageDown, Home/End; hold a button to repeat. The unit sits inside the field, not in the label |
 | Slider | `<Slider value onChange onPreview min max unit="px">` | `onPreview` runs while dragging and saves nothing; `onChange` runs once on release or after typing |
 | Switch | `<input type="checkbox" role="switch" class="switch">` | For a setting that takes effect at once. A checkbox is for options sent with a button |
 | Checkbox, radio | plain `<input type="checkbox">`, `<input type="radio">` | Styled without a class; `<label class="check">` for the text |
-| Toggle bar | `<div class="seg" role="group">` of `<button aria-pressed>` | |
+| Toggle bar | `<div class="seg" role="group">` of `<button aria-pressed>` | The highlight glides to the chosen button |
+| Gliding highlight | `.glide` on any other group; its chosen item sets `anchor-name: --glide` | Color and corners: `--glide-bg`, `--glide-radius`. Without CSS anchor scopes the item keeps its own fill |
 | Chip, badge | `.chip`, `.badge` (`accent`, `good`, `warn`, `danger`, `mini`) | |
 | Popover | `<div popover="auto" class="popover">` anchored with `anchor-name` / `position-anchor` | The Popover API gives light dismiss, Escape and the top layer |
 | Menu | `.menu` of `.menu-item` inside a popover | |
@@ -75,6 +76,10 @@ documents as Foundations and Components.
   value, and Minimal has an animation speed.
 - **One focus style, three placements.** `--ui-focus-color`, `-width` and `-offset` feed the ring
   around a control, the inset ring where a parent would clip it, and a field's border and halo.
+- **Motion answers the pointer, then gets out of the way.** A highlight appears at once and fades out;
+  a press shrinks the control within 0.1 s; what opens starts at 96% and closes at once; what is chosen
+  glides. Nothing is over 0.3 s, and moving through a list is never animated. Under
+  `prefers-reduced-motion` loops stop and this feedback stays; `--ui-motion-scale: 0` turns it off.
 - **Not exposed as variables:** internal layout and structure. The class names and the `data-*`
   hooks in the table above are the stable contract for anything deeper.
 
@@ -122,7 +127,7 @@ Rules the Appearance and Preferences cards follow, each from a source below.
 - **Units inside the field** ("30 days"), not in the label.
 - **A disabled control says why** (Microsoft), for example when Windows has transparency off or
   Increase contrast sets the field border.
-- **A long list is searchable.** Past a few dozen options use `Combobox`, not `select`.
+- **A long list is searchable.** Past a few dozen options use `Combobox`, not `Select`.
 - **No standards, storage or implementation notes on screen.**
 
 ## Injection: themes and snippets
@@ -159,6 +164,7 @@ Read on 2026-12-15.
 
 - Obsidian CSS variables (Foundations, Components): `en/Reference/CSS variables/` in https://github.com/obsidianmd/obsidian-developer-docs ; snippets: https://obsidian.md/help/snippets
 - Read on 2026-12-24: Obsidian Foundations (borders, radiuses, spacing, typography, layers, icons, colors) and component pages at the same address; Primer sizes and focus outline, https://primer.style/product/primitives/size ; Radix Themes `scaling`, `radius` and `panelBackground`, https://www.radix-ui.com/themes/docs/components/theme ; Minimal's settings block, https://github.com/kepano/obsidian-minimal
+- Motion and feel, read on 2026-12-24: https://emilkowal.ski/ui/great-animations ; https://emilkowal.ski/ui/7-practical-animation-tips ; https://interfaces.rauno.me/ ; https://www.nngroup.com/articles/animation-duration/ ; https://www.nngroup.com/articles/response-times-3-important-limits/ ; https://learn.microsoft.com/en-us/windows/apps/design/motion/timing-and-easing ; https://vercel.com/design/guidelines ; and Engram's `docs/LOOK-AND-FEEL.md` (branch `design/look-and-feel`)
 - VS Code theme colors, color only, no shape: https://code.visualstudio.com/api/references/theme-color
 - Shoelace tokens and parts: https://shoelace.style/getting-started/customizing ; Web Awesome's `default.css` theme (`@layer wa-theme`, group tokens)
 - Material Web theming (ref, sys, component tokens): `docs/theming/README.md` in https://github.com/material-components/material-web
@@ -168,4 +174,3 @@ Read on 2026-12-15.
 - Settings pages: https://learn.microsoft.com/en-us/windows/apps/design/app-settings/guidelines-for-app-settings ; https://www.nngroup.com/articles/toggle-switch-guidelines/ ; https://learn.microsoft.com/en-us/windows/apps/design/controls/toggles
 - Sliders: https://learn.microsoft.com/en-us/windows/apps/design/controls/slider ; https://developer.apple.com/design/human-interface-guidelines/sliders ; https://www.nngroup.com/articles/gui-slider-controls/
 - Appearance wording: https://support.apple.com/guide/mac-help/change-display-settings-for-accessibility-unac089/mac ; https://support.microsoft.com/en-us/windows/personalize-your-colors-in-windows-3290d30f-d064-5cfe-6470-2fe9c6533e37 ; https://help.vivaldi.com/desktop/appearance-customization/themes/ ; Radix Themes `theme-panel.tsx` ; KDE Breeze outline intensity (invent.kde.org/plasma/breeze merge request 292)
-- Customizable select: https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select

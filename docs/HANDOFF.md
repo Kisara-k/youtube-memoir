@@ -1,7 +1,7 @@
 ---
-updated: 2026-12-15
+updated: 2026-12-24
 branch: main
-history: [2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -24,13 +24,19 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
+- [verified] Styling tokens, motion, one custom dropdown, aligned Preferences (history 2026-12-24-styling-tokens-motion-dropdown).
+  Browser-checked in Chromium, dark on the owner's library and light on `.library`: gliding highlights,
+  dropdown by mouse, arrows, typing and Escape, stepper, switch, tooltips, toast, calendar popover.
+  [not tested] Firefox and Safari, screen readers, how the motion feels (the test pane paints few frames).
+- [open] Motion plays although Windows has animation effects off; the owner has not accepted that risk.
+- [open] The owner picks which tokens become settings (text size, density, motion, focus ring first).
 - [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the
   control classes, component tokens, `NumberField`, `Slider`, `Calendar`, toasts and tooltips; Settings has
   sliders for corner rounding and border strength (`web/controls.py`, `controls.toml`), switches for
   contrast, transparency and sync, color swatches, and Preferences that apply at once.
   Browser-checked on the owner's library, dark and light: themed dropdown list, calendar pick,
   stepper by click and arrow keys, a toast, round corners with subtle borders.
-  [not tested] Firefox (keeps its own dropdown), keyboard use of the calendar, forced colors.
+  [not tested] Firefox, keyboard use of the calendar, forced colors.
 - [verified] Presets replace themes (history 2026-12-15-presets; `Libraries/theme-kit` 3.0.0, tag
   v3.0.0, vendored here). The app owns its settings; a preset is applied once or kept in sync.
   Browser-checked on the owner's settings, 2026-12-15: the 2.0 setup migrated with the same look

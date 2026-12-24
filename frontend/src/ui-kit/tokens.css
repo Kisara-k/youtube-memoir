@@ -61,11 +61,23 @@
     --ui-field-focus-halo: var(--ui-focus-width) solid color-mix(in srgb, var(--ui-focus-color) 35%, transparent); /* ... and gains a halo */
 
     /* Motion --------------------------------------------------------------------------------------- */
-    --ui-ease: cubic-bezier(0.2, 0, 0, 1);
-    --ui-duration: calc(0.12s * var(--ui-motion-scale)); /* hover, press, open */
+    /* A highlight appears at once and fades out; a press answers in 0.1s; what enters eases out from
+       just under full size; what is chosen glides from the old choice to the new one. */
+    --ui-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --ui-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* passes its end a little: switch, tick, slider thumb */
+    --ui-duration-press: calc(0.1s * var(--ui-motion-scale));
+    --ui-duration: calc(0.15s * var(--ui-motion-scale)); /* a highlight fades out, a chevron turns */
     --ui-duration-md: calc(0.18s * var(--ui-motion-scale)); /* something appears or dims */
+    --ui-duration-glide: calc(0.25s * var(--ui-motion-scale)); /* the highlight moves to the new choice */
     --ui-duration-lg: calc(0.3s * var(--ui-motion-scale)); /* progress moves */
     --ui-duration-loop: 1.2s; /* loading shimmer */
+    --ui-press-scale: 0.97;
+    --ui-press-scale-sm: 0.9; /* small round things: swatches, ticks, icon toggles */
+    --ui-hover-scale: 1.1; /* the same small things under the pointer */
+    --ui-enter-scale: 0.96;
+    --ui-enter-shift: 4px;
+    --ui-fade: background-color var(--ui-duration) ease-out, border-color var(--ui-duration) ease-out, color var(--ui-duration) ease-out;
+    --ui-press: scale var(--ui-duration-press) var(--ui-ease);
 
     /* States ---------------------------------------------------------------------------------------- */
     --ui-disabled-opacity: 0.5;
@@ -136,6 +148,7 @@
     /* Fields: text inputs, dropdowns, number fields, toggle bars. */
     --ui-field-bg: var(--t-input);
     --ui-field-border-color: var(--t-field-border-color, var(--t-control-border));
+    --ui-field-bg-hover: color-mix(in srgb, var(--t-raised-hover) 40%, var(--t-input));
     --ui-field-text: var(--t-text);
     --ui-field-placeholder: var(--t-text-3);
 
@@ -168,6 +181,7 @@
     /* Slider. */
     --ui-slider-track-height: 4px;
     --ui-slider-thumb-size: 14px;
+    --ui-slider-halo: 0 0 0 6px var(--t-accent-subtle); /* while it is held */
     --ui-slider-thumb-shadow: 0 0 0 1px var(--t-bg), 0 1px 3px rgb(0 0 0 / 0.4);
 
     /* Floating surfaces: popovers, menus, dropdown lists, calendars, toasts, tooltips, dialogs. */

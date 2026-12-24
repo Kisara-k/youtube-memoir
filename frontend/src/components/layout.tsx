@@ -42,7 +42,7 @@ export function Shell() {
   const pending = status.data?.pending_pairs ?? 0
   return (
     <div className="shell">
-      <aside className="sidebar" aria-label="Main navigation">
+      <aside className="sidebar glide" aria-label="Main navigation">
         <div className="brand">
           <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
             <rect width="32" height="32" rx="8" fill="var(--t-accent)" />

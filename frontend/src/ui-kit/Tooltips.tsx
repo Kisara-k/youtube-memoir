@@ -4,9 +4,10 @@ import { createPortal } from 'react-dom'
 const triggerSelector = '[data-tooltip], [title]'
 const delay = 350
 const hideDelay = 120
+const warm = 300 // after a tooltip closes, the next one opens at once and without motion
 const gap = 8
 
-type Target = { anchor: Element; text: string }
+type Target = { anchor: Element; text: string; instant?: boolean }
 type Placement = { left: number; top: number; arrow: number; below: boolean }
 
 /**
@@ -30,6 +31,8 @@ export function Tooltips() {
     let title: string | null = null // the active trigger's native title, held back so the browser's own tooltip stays away
     let timer = 0
     let closeTimer = 0
+    let closedAt = -Infinity
+    let instant = false
 
     const removeDescription = (anchor: Element) => {
       const ids = (anchor.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((value) => value && value !== id)
@@ -47,7 +50,7 @@ export function Tooltips() {
       }
       if (!visible) return
       const text = (active.getAttribute('data-tooltip') ?? title)?.trim()
-      setTarget(text ? { anchor: active, text } : null)
+      setTarget(text ? { anchor: active, text, instant } : null)
     }
     const watcher = new MutationObserver(sync)
 
@@ -56,6 +59,7 @@ export function Tooltips() {
       watcher.disconnect()
       removeDescription(active)
       if (title !== null && !active.hasAttribute('title')) active.setAttribute('title', title)
+      if (visible) closedAt = performance.now()
       active = null
       title = null
       visible = false
@@ -73,13 +77,14 @@ export function Tooltips() {
       active = next
       watcher.observe(next, { attributes: true, attributeFilter: ['data-tooltip', 'title'] })
       sync()
+      instant = performance.now() - closedAt < warm
       timer = window.setTimeout(() => {
         if (!next.isConnected) return
         const ids = next.getAttribute('aria-describedby')
         next.setAttribute('aria-describedby', ids ? `${ids} ${id}` : id)
         visible = true
         sync()
-      }, next === focused ? 0 : delay)
+      }, next === focused || instant ? 0 : delay)
     }
 
     const forgetDismissed = () => {
@@ -194,7 +199,7 @@ export function Tooltips() {
   const style = { left: placement?.left, top: placement?.top, '--tooltip-arrow': `${placement?.arrow ?? 0}px`, '--tooltip-color': color ?? undefined } as CSSProperties
   return createPortal(
     <div id={id} ref={tooltip} role="tooltip" className="tooltip anchored-tooltip"
-      data-below={placement?.below || undefined} data-ready={!!placement} style={style}>
+      data-below={placement?.below || undefined} data-ready={!!placement} data-instant={target.instant || undefined} style={style}>
       {color && <span className="tooltip-color" aria-hidden="true" />}
       {target.text}
     </div>,

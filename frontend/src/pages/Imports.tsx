@@ -9,6 +9,7 @@ import { AccountDot, ErrorBox, LoadingRows, SortHeader, Warning } from '../compo
 import { useSort } from '../state/filters'
 import { useAccounts, useStatus } from '../state/queries'
 import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
+import { Select } from '../ui-kit/Combobox'
 
 interface Choice { label: string; account_id: number | null }
 
@@ -95,10 +96,8 @@ function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choi
           ) : (
             <>
               <label className="field">Account
-                <select className="select" value={choice.account_id ?? 'new'} onChange={(e) => onChange({ ...choice, account_id: e.target.value === 'new' ? null : Number(e.target.value) })}>
-                  <option value="new">New account</option>
-                  {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-                </select>
+                <Select value={String(choice.account_id ?? 'new')} onChange={(id) => onChange({ ...choice, account_id: id === 'new' ? null : Number(id) })}
+                  options={[{ value: 'new', label: 'New account' }, ...accounts.map((a) => ({ value: String(a.id), label: a.label }))]} />
               </label>
               {choice.account_id === null && (
                 <label className="field">New account name
@@ -277,10 +276,9 @@ export function Imports() {
                   <tr key={i.id}>
                     <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{[i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', '), describeLists(i.summary.lists)].filter(Boolean).join('; ')}</div></td>
                     <td>
-                      <select className="select" value={i.account_id} aria-label={`Account for ${i.source_name}`}
-                        onChange={(e) => move.mutate({ importId: i.id, accountId: Number(e.target.value) })}>
-                        {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-                      </select>
+                      <Select value={String(i.account_id)} aria-label={`Account for ${i.source_name}`}
+                        onChange={(id) => move.mutate({ importId: i.id, accountId: Number(id) })}
+                        options={accounts.map((a) => ({ value: String(a.id), label: a.label }))} />
                     </td>
                     <td className="num">{fmtDate(i.export_time)}</td>
                     <td className="num" style={{ fontSize: 'var(--ui-text-sm)' }}>

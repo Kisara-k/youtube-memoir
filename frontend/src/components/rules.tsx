@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { Page, PlaylistRow, RuleNode } from '../api/types'
 import { useAccounts } from '../state/queries'
 import { DateField } from './DateField'
+import { Combobox, Select } from '../ui-kit/Combobox'
 import { NumberField } from '../ui-kit/NumberField'
 
 export type Target = 'videos' | 'channels'
@@ -57,10 +58,9 @@ function PlaylistChoice({ node, set }: { node: Record<string, unknown>; set: (pa
   const playlists = useQuery({ queryKey: ['playlists-all'], queryFn: () => api.get<Page<PlaylistRow>>('/api/playlists?sort=title&desc=false&page_size=500') })
   const ids = (node.ids as string[] | undefined) ?? []
   return (
-    <select className="select" value={ids[0] ?? ''} aria-label="Playlist" onChange={(e) => set({ ids: e.target.value ? [e.target.value] : undefined })}>
-      <option value="">Any playlist</option>
-      {playlists.data?.rows.map((p) => <option key={p.playlist_id} value={p.playlist_id}>{p.title ?? 'Untitled'} ({labelFor(p.account_id)}, {p.videos})</option>)}
-    </select>
+    <Combobox value={ids[0] ?? ''} aria-label="Playlist" onChange={(id) => set({ ids: id ? [id] : undefined })}
+      options={[{ value: '', label: 'Any playlist' },
+        ...(playlists.data?.rows ?? []).map((p) => ({ value: p.playlist_id, label: `${p.title ?? 'Untitled'} (${labelFor(p.account_id)}, ${p.videos})` }))]} />
   )
 }
 
@@ -69,9 +69,8 @@ function Predicate({ node, target, onChange }: { node: Record<string, unknown> &
   const set = (patch: Record<string, unknown>) => onChange({ ...node, ...patch } as RuleNode)
   return (
     <>
-      <select className="select" value={node.type} aria-label="Condition" onChange={(e) => onChange(defaultFor(e.target.value))}>
-        {PREDICATES[target].map((p) => <option key={p.type} value={p.type}>{p.label}</option>)}
-      </select>
+      <Select value={node.type} aria-label="Condition" onChange={(type) => onChange(defaultFor(type))}
+        options={PREDICATES[target].map((p) => ({ value: p.type, label: p.label }))} />
       {(node.type === 'watch_count' || node.type === 'video_count') && (
         <>
           <NumberField className="num-5" min={1} value={Number(node.min ?? 1)} aria-label="Minimum" onChange={(min) => set({ min })} />
@@ -105,9 +104,8 @@ function Predicate({ node, target, onChange }: { node: Record<string, unknown> &
         )
       })}
       {node.type === 'platform' && (
-        <select className="select" value={String(node.value)} aria-label="Platform" onChange={(e) => set({ value: e.target.value })}>
-          <option value="music">YouTube Music</option><option value="youtube">YouTube</option>
-        </select>
+        <Select value={String(node.value)} aria-label="Platform" onChange={(platform) => set({ value: platform })}
+          options={[{ value: 'music', label: 'YouTube Music' }, { value: 'youtube', label: 'YouTube' }]} />
       )}
     </>
   )
