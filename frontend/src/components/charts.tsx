@@ -178,6 +178,27 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
     .map((t) => ({ ...t, x: padL + band * t.index + band / 2 }))
     .filter((t) => t.x - labelWidth(t.label) / 2 >= 0 && t.x + labelWidth(t.label) / 2 <= W)
   const gap = barW >= 6 ? 2 : 0
+  // One path per account holds all its segments: the day view has thousands, and an element for each
+  // froze the page for over half a second.
+  const bars = new Map<number, string[]>(accountIds.map((id) => [id, []]))
+  periods.forEach((p, i) => {
+    const m = byPeriod.get(p)
+    if (!m) return
+    let acc = 0
+    const x = padL + band * i + (band - barW) / 2
+    const segs = accountIds.filter((id) => m.get(id))
+    segs.forEach((id, si) => {
+      const isTop = si === segs.length - 1
+      const v = m.get(id)!
+      const top = y(acc + v)
+      const h = Math.max(0, y(acc) - top - (isTop ? 0 : gap))
+      acc += v
+      const r = isTop ? Math.min(4, barW / 2, h) : 0
+      bars.get(id)!.push(r > 0
+        ? `M${x},${top + h} V${top + r} Q${x},${top} ${x + r},${top} H${x + barW - r} Q${x + barW},${top} ${x + barW},${top + r} V${top + h} Z`
+        : `M${x},${top + h} V${top} H${x + barW} V${top + h} Z`)
+    })
+  })
 
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'touch') return
@@ -220,26 +241,7 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
           ))}
         </g>
         {hp && hover !== null && <rect className="hover-band" x={padL + band * hover} y={0} width={band} height={plotH} />}
-        {periods.map((p, i) => {
-          const m = byPeriod.get(p)
-          if (!m) return null
-          let acc = 0
-          const x = padL + band * i + (band - barW) / 2
-          const segs = accountIds.filter((id) => m.get(id))
-          return segs.map((id, si) => {
-            const v = m.get(id)!
-            const y1 = y(acc + v)
-            const h = Math.max(0, y(acc) - y1 - (si < segs.length - 1 ? gap : 0))
-            acc += v
-            const isTop = si === segs.length - 1
-            const r = isTop ? Math.min(4, barW / 2, h) : 0
-            const yTop = y1 + (si < segs.length - 1 ? 0 : 0)
-            const path = r > 0
-              ? `M${x},${yTop + h} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + barW - r} Q${x + barW},${yTop} ${x + barW},${yTop + r} V${yTop + h} Z`
-              : `M${x},${yTop + h} V${yTop} H${x + barW} V${yTop + h} Z`
-            return <path key={`${p}-${id}`} d={path} fill={colorFor(id)} />
-          })
-        })}
+        {accountIds.map((id) => <path key={id} d={bars.get(id)!.join('')} fill={colorFor(id)} />)}
         <line x1={padL} x2={W} y1={plotH} y2={plotH} stroke="var(--t-control-border)" strokeWidth={1} />
       </svg>
       {hp && (
