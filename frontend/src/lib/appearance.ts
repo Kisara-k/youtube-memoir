@@ -13,8 +13,8 @@ export type Mode = 'system' | 'light' | 'dark'
 export type Material = 'glass' | 'solid'
 export type Outline = 'none' | 'subtle' | 'strong'
 export type Contrast = 'standard' | 'more'
-/** system follows Windows' "Animation effects" (the browser's prefers-reduced-motion). */
-export type Animations = 'system' | 'on' | 'off'
+/** For animations and transparency: system follows Windows' "Animation effects" and "Transparency effects". */
+export type SystemSwitch = 'system' | 'on' | 'off'
 /**
  * Corners and borders this app adds to the kit's settings (web/controls.py). Corners are px, borders
  * a share (0 to 100) of the control border color. null is "linked": fields follow panels, buttons
@@ -24,8 +24,9 @@ export interface ControlValues {
   field_corners: number | null; button_corners: number | null
   panel_border: number | null; field_border: number | null; button_border: number | null
 }
+export interface SystemSwitches { animations: SystemSwitch; transparency: SystemSwitch }
 export type ControlKey = keyof ControlValues
-export interface Controls extends ControlValues { animations: Animations; effective: Record<ControlKey, number>; customized: boolean }
+export interface Controls extends ControlValues, SystemSwitches { effective: Record<ControlKey, number>; customized: boolean }
 
 export interface Settings {
   mode: Mode; contrast: Contrast; accent: string; surface: string; material: Material; radius: number; outline: Outline
@@ -43,6 +44,7 @@ export interface AppearanceState {
   presets: PresetSummary[]
   palette: HexColor[]
   controls: Controls
+  /** Windows has its transparency effects on. */
   transparency_available: boolean
   warnings: string[]
   accent_moved: number
@@ -53,7 +55,7 @@ export interface AppearanceState {
 export interface AppearancePatch {
   settings?: Partial<Settings>
   palette_add?: string[]; palette_remove?: string[]
-  controls?: Partial<ControlValues & { animations: Animations }>
+  controls?: Partial<ControlValues & SystemSwitches>
   reset_controls?: boolean
 }
 

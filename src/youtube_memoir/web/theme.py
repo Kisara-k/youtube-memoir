@@ -37,7 +37,8 @@ class ControlsPatch(BaseModel):
     panel_border: Share | None = None
     field_border: Share | None = None
     button_border: Share | None = None
-    animations: Literal[controls.ANIMATIONS] = "system"
+    animations: Literal[controls.SWITCH] = "system"
+    transparency: Literal[controls.SWITCH] = "system"
 
 
 class SettingsPatch(BaseModel):
@@ -56,7 +57,7 @@ class AppearancePatch(BaseModel):
     settings: SettingsPatch | None = None
     palette_add: list[str] = Field(default=[], max_length=50)
     palette_remove: list[str] = Field(default=[], max_length=50)
-    controls: ControlsPatch | None = None  # this app's corners, borders and animations, kept outside the kit's files
+    controls: ControlsPatch | None = None  # this app's own settings, kept outside the kit's files
     reset_controls: bool = False
 
     def body(self) -> dict[str, Any]:
@@ -119,8 +120,11 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
 
         @staticmethod
         def render(*, transparency: bool = True):
-            rendered, version, st = store.render(transparency=transparency)
             shape, warnings = controls.load(store.app_dir)
+            st, allowed = controls.glass(shape, store.state(), system=transparency)
+            rendered, version, st = store.render(transparency=allowed, state=st)
+            if shape.transparency == "on":
+                rendered.css = controls.keep_glass(rendered.css)
             rendered.css += controls.css(shape, more_contrast=st.values["contrast"] == "more")
             rendered.warnings = rendered.warnings + warnings
             return rendered, f"{version}{controls.digest(shape)}", st, shape

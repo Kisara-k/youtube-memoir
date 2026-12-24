@@ -1,4 +1,4 @@
-"""Corner, border and animation settings this app adds to the kit's (docs/DESIGN.md, Controls).
+"""Corner, border, animation and transparency settings this app adds to the kit's (docs/DESIGN.md, Controls).
 
 A pilot kept in this app, to move into theme-kit once the owner accepts it. The settings live in
 `controls.toml` beside this app's `appearance.toml` and are rendered as system variables appended to
@@ -9,19 +9,21 @@ by default: a key left out of the file means "linked", fields to panels and butt
 one slider moves all three until a link is turned off. Reading is tolerant: a bad value falls back
 to linked with a warning, as the kit does for its own files.
 
-Animations is system, on or off. It is how the app behaves, not part of a look, so Reset keeps it and
-it does not count as a change to a preset.
+Animations and transparency are system, on or off. They are how the app behaves, not part of a look, so
+Reset keeps them and they do not count as a change to a preset. Transparency alone decides between glass
+and solid panels: the kit's own `material` setting, which presets carry, is not used here.
 """
 
 from __future__ import annotations
 
 import hashlib
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from .theme_kit.store import write_atomic
+from .theme_kit.render import GLASS_ENV, SOLID_ENV
+from .theme_kit.store import State, write_atomic
 
 FILE = "controls.toml"
 VERSION = 2
@@ -36,7 +38,8 @@ LEGACY = {"match": None, "square": 0, "small": 3, "medium": 6, "large": 10, "rou
 # The outline setting as a share of the control border, for a panel border nobody has set.
 OUTLINE_SHARE = {"none": 0, "subtle": 22, "strong": 40}
 
-ANIMATIONS = ("system", "on", "off")
+SWITCH = ("system", "on", "off")
+SWITCHES = ("animations", "transparency")  # keys that take one of SWITCH
 
 
 @dataclass(frozen=True)
@@ -50,10 +53,15 @@ class Controls:
     field_border: int | None = None
     button_border: int | None = None
     animations: str = "system"
+    transparency: str = "system"
 
     @property
     def customized(self) -> bool:
-        return self != Controls(animations=self.animations)
+        return self != self.switches()
+
+    def switches(self) -> Controls:
+        """Only the settings Reset keeps."""
+        return Controls(animations=self.animations, transparency=self.transparency)
 
     def effective(self, *, radius: int, outline: str) -> dict[str, int]:
         """The value each slider shows, links followed."""
@@ -80,11 +88,11 @@ def load(folder: Path) -> tuple[Controls, list[str]]:
     old = data.pop("version", None) != VERSION
     values: dict[str, Any] = {}
     for key, value in data.items():
-        if key == "animations":
-            if value in ANIMATIONS:
+        if key in SWITCHES:
+            if value in SWITCH:
                 values[key] = value
             else:
-                warnings.append(f"{FILE}: animations must be one of {', '.join(ANIMATIONS)}, got {value!r}")
+                warnings.append(f"{FILE}: {key} must be one of {', '.join(SWITCH)}, got {value!r}")
             continue
         key = LEGACY_KEYS.get(key, key) if old else key
         if key not in RANGES:
@@ -105,13 +113,13 @@ def load(folder: Path) -> tuple[Controls, list[str]]:
 
 
 def save(folder: Path, controls: Controls) -> None:
-    lines = ["# Corners, borders and animations for youtube-memoir, written by Settings > Appearance. Safe to edit by hand.",
+    lines = ["# Written by Settings > Appearance in youtube-memoir. Safe to edit by hand.",
              "# A key left out is linked: fields to panels, buttons to fields.",
              f"version = {VERSION}"]
     for key, value in asdict(controls).items():
-        if key == "animations":
+        if key in SWITCHES:
             if value != "system":
-                lines.append(f'animations = "{value}"  # {", ".join(ANIMATIONS)}')
+                lines.append(f'{key} = "{value}"  # {", ".join(SWITCH)}')
         elif value is not None:
             low, high, unit = RANGES[key]
             lines.append(f"{key} = {value}  # {low} to {high} {unit}")
@@ -128,7 +136,7 @@ def patch(folder: Path, changes: dict[str, Any]) -> Controls:
 
 
 def reset(folder: Path) -> None:
-    kept = Controls(animations=load(folder)[0].animations)
+    kept = load(folder)[0].switches()
     if kept == Controls():
         (folder / FILE).unlink(missing_ok=True)
     else:
@@ -167,6 +175,19 @@ def css(controls: Controls, *, more_contrast: bool) -> str:
             f"  :root {{ --t-field-border-color: {full}; }}\n}}\n"
         )
     return out
+
+
+def glass(controls: Controls, state: State, *, system: bool) -> tuple[State, bool]:
+    """The kit's state and transparency flag for this setting; `system` is what Windows allows."""
+    style = replace(state.look.style, material="glass")
+    allowed = system if controls.transparency == "system" else controls.transparency == "on"
+    return replace(state, look=replace(state.look, style=style)), allowed
+
+
+def keep_glass(css: str) -> str:
+    """For transparency "on": drop the browser's reduced transparency condition, which Windows'
+    switch also sets. More contrast and forced colors still give solid panels."""
+    return css.replace(GLASS_ENV, "(not (forced-colors: active))").replace(SOLID_ENV, "(forced-colors: active)")
 
 
 def digest(controls: Controls) -> str:

@@ -127,7 +127,7 @@ Rules the Appearance and Preferences cards follow, each from a source below.
   shows the value; unlinked, it keeps that value and can be moved. All links start on, so one
   slider moves a whole group. Design tools use the same link icon for values that move together.
 - **Units inside the field** ("30 days"), not in the label.
-- **A disabled control says why** (Microsoft), for example when Windows has transparency off or
+- **A disabled control says why** (Microsoft), for example when
   Increase contrast sets the field border.
 - **A long list is searchable.** Past a few dozen options use `Combobox`, not `Select`.
 - **No standards, storage or implementation notes on screen.**

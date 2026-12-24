@@ -82,8 +82,9 @@ variables.
   comments as a compact message list) only when the video is on a list.
 
 ## Color roles
-The app's appearance settings are its own: accent color, background color, transparency, corner
-radius, outline, mode and contrast, in its `appearance.toml`. A preset is a named set of those
+The app's appearance settings are its own: accent color, background color, corner
+radius, outline, mode and contrast, in its `appearance.toml`; animations, transparency and control shape
+are in `controls.toml`. A preset is a named set of those
 settings (built in: Glass Green, which a new install starts from; Tempo; Graphite). The backend
 resolves every role and serves the result as `/api/theme.css`. Each role is measured against every
 background it is used on and adjusted in lightness until it passes WCAG 2.2: 4.5:1 for text, 3:1 for
@@ -104,10 +105,10 @@ Text, accent, raised and status colors are used under their kit names (`--t-text
 `--t-raised`, `--t-warning`); text is at least 4.5:1 on every surface, control borders 3:1.
 
 Glass: panels are translucent over the page glow and carry a 1 px inset outline. Blur is used only
-where content passes beneath: the filter bar, popovers and dialogs. Glass switches to solid when the
-system asks for reduced transparency (including the Windows "Transparency effects" switch, which the
-backend also reads), more contrast or forced colors. On the owner's machine that switch is off, so
-the app shows the solid variant until it is turned on.
+where content passes beneath: the filter bar, popovers and dialogs. The Transparency effects setting
+decides: System is glass unless Windows (its "Transparency effects" switch, which the backend also
+reads) or the browser asks for reduced transparency; On is glass even then; Off is solid. More contrast
+and forced colors are always solid. A preset's `material` is not used in this app.
 
 Customization (Settings, Appearance):
 - Preset: a list with "No preset" first. Choosing a preset applies it: its settings are copied into
@@ -118,10 +119,10 @@ Customization (Settings, Appearance):
   appears here; the line beside it says which state it is in. Off, or with no preset, the app's
   settings are only its own. It is disabled, with the reason, until a preset is chosen.
 - Mode: match system, light or dark.
-- Animations: system, on or off. System follows Windows' Animation effects, and a line beside it says so
-  when Windows has them off. It is not part of a preset, and Reset keeps it.
-- Increase contrast and Transparency effects, as switches. Transparency is disabled, with the reason,
-  when Windows has it turned off.
+- Animations and, below it, Transparency effects: system, on or off. System follows the Windows setting
+  of the same kind, and a line beside it says so when Windows has it off. Neither is part of a preset,
+  and Reset keeps both.
+- Increase contrast, as a switch.
 - Colors: accent color and background color, each a row of swatches (five and four presets) plus the
   saved-palette control for a custom color.
 - Corner rounding and Border strength have the same three rows: Panels, Fields, Buttons, each a

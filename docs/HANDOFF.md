@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-24
 branch: main
-history: [2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -31,6 +31,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
 - [verified] One focus line on every control, all twelve pages (same record, which has a before/now/why table).
 - [verified] Animations setting (System, On, Off) and mirrored number field arrows (history 2026-12-24-animations-setting).
 - [verified] The controls in the Appearance preview work (press, type, choose); nothing in it is saved.
+- [verified] Transparency effects is System, On, Off below Animations (history 2026-12-24-transparency-setting).
 - [open] The owner picks which tokens become settings (text size, density, focus line first).
 - [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the
   control classes, component tokens, `NumberField`, `Slider`, `Calendar`, toasts and tooltips; Settings has
@@ -65,7 +66,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   - save-as and more contrast (Sync was removed on 2026-12-15)
   - light and dark
   - the solid fallback from both the backend switch and the browser media query
-- [verified] The owner's Windows "Transparency effects" is off (`EnableTransparency = 0`), so the real app shows solid surfaces. Glass was viewed only by injecting the glass block (debug).
+- [verified] The owner's Windows "Transparency effects" is off (`EnableTransparency = 0`), so the real app shows solid surfaces while Transparency effects is on System. Glass was viewed only by injecting the glass block (debug).
 - [unknown] The owner's default library has not been started with kit 2 yet. Its 1.0.0 appearance rows migrate on first start.
 - [verified] M3 on a scratch copy of the full library: the lists job read 13 stored archives in
   0.11 s; list queries 2 to 30 ms. Browser: Playlists, a playlist, Comments, Subscriptions (all and

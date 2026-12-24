@@ -128,7 +128,7 @@ def test_palette_add_and_remove(client):
 
 
 LINKED = {"field_corners": None, "button_corners": None, "panel_border": None, "field_border": None, "button_border": None,
-          "animations": "system"}
+          "animations": "system", "transparency": "system"}
 
 
 def test_corners_and_borders_are_linked_by_default(client, isolated_theme):
@@ -183,6 +183,35 @@ def test_animations_follow_the_system_until_set_and_survive_reset(client, isolat
     (isolated_theme / "app" / "controls.toml").write_text('version = 2\nanimations = ["on"]\n', encoding="utf-8")
     body = client.get("/api/theme").json()
     assert body["controls"]["animations"] == "system" and any("animations" in w for w in body["warnings"])
+
+
+def test_transparency_follows_windows_until_set_and_survives_reset(client, isolated_theme, monkeypatch):
+    def css():
+        return client.get("/api/theme.css").text
+
+    def put(value):
+        return client.put("/api/theme", headers=H, json={"controls": {"transparency": value}})
+
+    def blurred():
+        return "--t-blur: blur" in css()
+
+    assert blurred() and "prefers-reduced-transparency" in css()  # system, Windows on
+    monkeypatch.setenv("AGENTIC_THEME_TRANSPARENCY", "0")
+    assert not blurred()
+    body = put("on").json()  # on wins over Windows, and over the browser passing Windows' setting on
+    assert body["controls"]["transparency"] == "on" and body["controls"]["customized"] is False
+    assert blurred() and "prefers-reduced-transparency" not in css()
+    assert "(prefers-contrast: more)" in css() and "(forced-colors: active)" in css()
+    client.post("/api/theme/preset", headers=H, json={"preset": "graphite"})  # its solid material does not count here
+    assert blurred()
+    monkeypatch.setenv("AGENTIC_THEME_TRANSPARENCY", "1")
+    put("off")
+    assert not blurred()
+    body = client.put("/api/theme", headers=H, json={"reset_controls": True}).json()
+    assert body["controls"]["transparency"] == "off"
+    put("system")
+    assert blurred() and not (isolated_theme / "app" / "controls.toml").read_text().count("transparency =")
+    assert put("maybe").status_code == 422
 
 
 def test_more_contrast_keeps_the_field_border(client):

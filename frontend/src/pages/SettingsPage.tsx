@@ -11,7 +11,8 @@ import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import {
   applyPreset, changeSettings, deletePreset, edgeColor, previewVars, renamePreset, revealPresetsFolder, savePreset, setPresetSync,
-  updateAppearance, useAppearance, useReducedMotion, type Animations, type AppearanceState, type ControlKey, type ControlValues, type Mode, type PresetSummary,
+  updateAppearance, useAppearance, useReducedMotion, type AppearanceState, type ControlKey, type ControlValues, type Mode, type PresetSummary,
+  type SystemSwitch, type SystemSwitches,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 import { Combobox, Select } from '../ui-kit/Combobox'
@@ -115,7 +116,7 @@ const BACKGROUND_PRESETS = [
   { label: 'Green', value: '#2f6f5a' }, { label: 'Neutral', value: '#5f6368' }, { label: 'Blue', value: '#3d5a80' }, { label: 'Plum', value: '#6a4c7a' },
 ]
 const MODES: { label: string; value: Mode }[] = [{ label: 'System', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
-const ANIMATIONS: { label: string; value: Animations }[] = [{ label: 'System', value: 'system' }, { label: 'On', value: 'on' }, { label: 'Off', value: 'off' }]
+const SYSTEM_SWITCH: { label: string; value: SystemSwitch }[] = [{ label: 'System', value: 'system' }, { label: 'On', value: 'on' }, { label: 'Off', value: 'off' }]
 /** Rename, delete and the folder for the chosen preset, in a popover beside the preset list. */
 function PresetMenu({ preset, folder }: { preset: PresetSummary | null; folder: string }) {
   const id = useId()
@@ -226,6 +227,21 @@ function AppearancePreview() {
   )
 }
 
+/** System, On, Off for something Windows also has a switch for. */
+function SystemSwitchRow({ name, label, value, systemOff }: { name: keyof SystemSwitches; label: string; value: SystemSwitch; systemOff: boolean }) {
+  return (
+    <div className="field-row">
+      <span className="field-label" id={`ap-${name}`}>{label}</span>
+      <div className="seg" role="group" aria-labelledby={`ap-${name}`}>
+        {SYSTEM_SWITCH.map((o) => (
+          <button key={o.value} aria-pressed={value === o.value} onClick={() => void updateAppearance({ controls: { [name]: o.value } })}>{o.label}</button>
+        ))}
+      </div>
+      {value === 'system' && systemOff && <span className="muted">Turned off in Windows settings</span>}
+    </div>
+  )
+}
+
 function AppearanceCard() {
   const { state, error } = useAppearance()
   const [name, setName] = useState('')
@@ -249,25 +265,12 @@ function AppearanceCard() {
             {MODES.map((m) => <button key={m.value} aria-pressed={v.mode === m.value} onClick={() => set({ mode: m.value })}>{m.label}</button>)}
           </div>
         </div>
-        <div className="field-row">
-          <span className="field-label" id="ap-animations">Animations</span>
-          <div className="seg" role="group" aria-labelledby="ap-animations">
-            {ANIMATIONS.map((a) => (
-              <button key={a.value} aria-pressed={c.animations === a.value} onClick={() => void updateAppearance({ controls: { animations: a.value } })}>{a.label}</button>
-            ))}
-          </div>
-          {c.animations === 'system' && reducedMotion && <span className="muted">Turned off in Windows settings</span>}
-        </div>
+        <SystemSwitchRow name="animations" label="Animations" value={c.animations} systemOff={reducedMotion} />
+        <SystemSwitchRow name="transparency" label="Transparency effects" value={c.transparency} systemOff={!state.transparency_available} />
         <div className="field-row">
           <label className="field-label" htmlFor="ap-contrast">Increase contrast</label>
           <input id="ap-contrast" type="checkbox" role="switch" className="switch" checked={moreContrast}
             onChange={(e) => set({ contrast: e.target.checked ? 'more' : 'standard' })} />
-        </div>
-        <div className="field-row">
-          <label className="field-label" htmlFor="ap-glass">Transparency effects</label>
-          <input id="ap-glass" type="checkbox" role="switch" className="switch" checked={v.material === 'glass' && state.transparency_available}
-            disabled={!state.transparency_available} onChange={(e) => set({ material: e.target.checked ? 'glass' : 'solid' })} />
-          {!state.transparency_available && <span className="muted">Turned off in Windows settings</span>}
         </div>
 
         <h3 className="subhead">Colors</h3>
