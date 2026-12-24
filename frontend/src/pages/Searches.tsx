@@ -33,10 +33,10 @@ export function Searches() {
   })
   const total = showTerms ? terms.total : activity.total
   const termColumns: TableColumn<SearchRow>[] = [
-    { id: 'term', label: 'Term', width: 44, sort: 'asc', cell: (r) => (
+    { id: 'term', label: 'Term', width: 42, sort: 'asc', cell: (r) => (
       <a href={`https://www.youtube.com/results?search_query=${encodeURIComponent(r.term)}`} title={r.term} target="_blank" rel="noreferrer noopener">{r.term}</a>
     ) },
-    { id: 'count', label: 'Times', width: 9, sort: 'desc', right: true, cellClass: 'num', cell: (r) => <b>{fmtNumber(r.count)}</b> },
+    { id: 'count', label: 'Times', width: 11, sort: 'desc', right: true, cellClass: 'num', cell: (r) => <b>{fmtNumber(r.count)}</b> },
     { id: 'accounts', label: 'Accounts', width: 16, sort: 'desc', title: 'Accounts that searched it', cell: (r) => (
       <span className="row" style={{ flexWrap: 'nowrap' }}><AccountSplit perAccount={r.per_account} /><span className="num muted">{r.accounts}</span></span>
     ) },
