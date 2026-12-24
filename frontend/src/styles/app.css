@@ -209,9 +209,9 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .empty { padding: var(--ui-space-3xl) var(--ui-space-xl); text-align: center; color: var(--t-text-2); display: flex; flex-direction: column; align-items: center; gap: var(--ui-space-sm); }
 .empty h3 { margin: 0; font-size: var(--ui-text-lg); color: var(--t-text); }
 .empty svg { width: var(--ui-icon-xl); height: var(--ui-icon-xl); color: var(--t-text-3); }
-.error-box { padding: var(--ui-space-lg) var(--ui-space-xl); border-radius: var(--ui-panel-radius); background: color-mix(in srgb, var(--t-danger) var(--ui-tint), var(--ui-panel-bg)); color: var(--t-text); }
+.error-box { padding: var(--ui-space-lg) var(--ui-space-xl); border-radius: var(--ui-panel-radius); background: color-mix(in srgb, var(--ui-danger) var(--ui-tint), var(--ui-panel-bg)); color: var(--t-text); }
 .notice { padding: var(--ui-space-lg) var(--ui-space-xl); border-radius: var(--ui-panel-radius); background: color-mix(in srgb, var(--t-accent) var(--ui-tint), var(--ui-panel-bg)); }
-.notice.warn { background: color-mix(in srgb, var(--t-warning) var(--ui-tint), var(--ui-panel-bg)); }
+.notice.warn { background: color-mix(in srgb, var(--ui-warning) var(--ui-tint), var(--ui-panel-bg)); }
 .skeleton { background: linear-gradient(90deg, var(--t-raised) 0%, var(--t-raised-hover) 50%, var(--t-raised) 100%); background-size: 200% 100%; animation: shimmer var(--ui-duration-loop) infinite; border-radius: var(--ui-row-radius); }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 /* A text line still loading: inline, so the line box (and the component) keeps its final height. */
@@ -242,7 +242,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--ui-space-lg); }
 .versions figure { margin: 0; display: flex; flex-direction: column; gap: var(--ui-space-2xs); font-size: var(--ui-text-sm); color: var(--t-text-2); }
 .versions figure.current .thumb { box-shadow: var(--ui-selected-ring); }
-.changed { color: var(--t-warning); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); display: inline-flex; align-items: center; gap: var(--ui-space-2xs); }
+.changed { color: var(--ui-warning); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); display: inline-flex; align-items: center; gap: var(--ui-space-2xs); }
 .changed svg { width: 13px; height: 13px; }
 @media (max-width: 1100px) { .detail-hero { grid-template-columns: 260px minmax(0, 1fr); } }
 @media (max-width: 780px) { .detail-hero { grid-template-columns: minmax(0, 1fr); } }
@@ -315,7 +315,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .dl-phases { list-style: none; margin: var(--ui-space-lg) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--ui-space-xs); }
 .dl-phases li { display: grid; grid-template-columns: 18px 220px minmax(0, 1fr) 120px; align-items: center; gap: var(--ui-space-sm); font-size: var(--ui-text-md); }
 .dl-phases li.waiting .dl-phase-label { color: var(--t-text-3); }
-.dl-phase-icon { display: inline-flex; color: var(--t-success); }
+.dl-phase-icon { display: inline-flex; color: var(--ui-success); }
 .dl-phase-icon svg { width: var(--ui-icon-md); height: var(--ui-icon-md); }
 .dl-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t-text-3); margin-left: var(--ui-space-2xs); }
 .dl-phase-count { text-align: right; font-size: var(--ui-text-sm); }
@@ -334,7 +334,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .rule-group .rule-group { background: var(--app-group-bg-nested); }
 .rule-line { display: flex; align-items: center; gap: var(--ui-space-sm); flex-wrap: wrap; }
 .rule-line .grow { flex: 1; }
-.pill-not { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-bold); color: var(--t-warning); text-transform: var(--ui-label-transform); }
+.pill-not { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-bold); color: var(--ui-warning); text-transform: var(--ui-label-transform); }
 
 /* Your lists: playlists, comments ----------------------------------------------------------- */
 .share { display: inline-flex; align-items: center; gap: var(--ui-space-sm); }

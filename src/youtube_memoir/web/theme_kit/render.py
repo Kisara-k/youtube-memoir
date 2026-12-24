@@ -21,6 +21,9 @@ GLASS_ENV = {
     "on": (f"(not {FORCED})", FORCED),
 }
 
+# How much text color the stylesheet mixes into the status colors, which are in web/ui/tokens.css.
+STATUS_MIX = {"standard": "0%", "more": "50%"}
+
 
 @dataclass
 class Rendered:
@@ -120,6 +123,7 @@ def _block(v: Variant, condition: str) -> str:
         ":root {",
         f"  --t-mode: {v.mode}; color-scheme: {v.mode};",
         f"  --t-blur: {BLUR if v.material == 'glass' else 'none'};",
+        f"  --t-status-mix: {STATUS_MIX[v.contrast]};",
     ]
     lines += [f"  --t-{role}: {v.roles[role]};" for role in ROLES]
     lines.append("}")

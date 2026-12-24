@@ -100,8 +100,10 @@ resolved colors.
 | `--ui-line-color` | `--t-line` | dividers, gridlines, empty bar tracks |
 | `--ui-focus-color` | `--t-focus` | one color for every focus style |
 
-Text, accent, raised and status colors are used under their kit names (`--t-text-2`, `--t-accent`,
-`--t-raised`, `--t-warning`); text is at least 4.5:1 on every surface, control borders 3:1.
+Text, accent and raised colors are used under their kit names (`--t-text-2`, `--t-accent`, `--t-raised`);
+text is at least 4.5:1 on every surface, control borders 3:1. Errors, warnings, success and information use
+`--ui-danger`, `--ui-warning`, `--ui-success` and `--ui-info`: their values are the first lines of
+`frontend/src/theme-kit/ui/tokens.css`, changed in the library.
 
 Glass: panels are translucent over the page glow and carry a 1 px inset outline. Blur is used only
 where content passes beneath: the filter bar, popovers and dialogs. The Transparency effects setting

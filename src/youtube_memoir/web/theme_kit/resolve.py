@@ -16,8 +16,8 @@ TEXT = {"standard": 4.5, "more": 7.0}
 UI = {"standard": 3.0, "more": 4.5}
 STEP = 0.005
 GLASS_MIN, GLASS_MAX = 0.60, 0.97
+GLASS_TEXT = 0.92  # text is solved to pass on panels this opaque, so every background color can have glass
 BLUR = "blur(18px) saturate(1.2)"
-STATUS_HUES = {"danger": 25.0, "warning": 75.0, "success": 150.0, "info": 245.0}
 TEXT_ROLES = ("text", "text-2", "text-3")
 
 # Role names in emission order (also the set allowed in [light.roles] / [dark.roles]).
@@ -41,7 +41,6 @@ ROLES = (
     "on-accent",
     "accent-text",
     "accent-subtle",
-    *[f"{s}{suffix}" for s in STATUS_HUES for suffix in ("", "-subtle")],
     "line",
     "control-border",
     "focus",
@@ -118,7 +117,10 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
     raised_hover = surface(*tint, 0.10 if dark else 0.095)
     bar = surface(*tint, 0.05)
     input_ = surface(0.14, 0.013, 0.55) if dark else surface(0.995, 0.006, 0.8)
-    on_panel = [panel_solid] + [over(f, panel_solid) for f in (raised, raised_hover, bar, input_)]
+    # The solid panel, and the glass one over each glow case, bare and under every fill.
+    glass = Rgba(panel_solid.r, panel_solid.g, panel_solid.b, _q(GLASS_TEXT))
+    panels = [panel_solid] + [over(glass, b) for b in backdrop]
+    on_panel = panels + [over(f, p) for p in panels for f in (raised, raised_hover, bar, input_)]
 
     # 3. Text.
     starts = {
@@ -174,7 +176,7 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
             )
     roles.update({"accent": accent, "accent-hover": hover, "on-accent": on_accent})
     accent_subtle = Rgba(accent.r, accent.g, accent.b, _q(0.14 if dark else 0.12))
-    text_accent_bgs = on_panel + [over(accent_subtle, panel_solid), overlay_solid]
+    text_accent_bgs = on_panel + [over(accent_subtle, p) for p in panels] + [overlay_solid]
     L0 = min(0.86, max(0.77, aL)) if dark else min(0.46, max(0.36, aL))
     accent_text, met = _solve(
         lambda L: _lch(L, min(ac, 0.14), ah), L0, away, lambda c: _min_ratio(c, text_accent_bgs) >= t_text
@@ -183,21 +185,7 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
         warnings.append(f"accent-text: could not reach {t_text}:1")
     roles.update({"accent-text": accent_text, "accent-subtle": accent_subtle})
 
-    # 5. Status.
-    for name, hue in STATUS_HUES.items():
-        subtle = _lch(0.7 if dark else 0.5, 0.15, hue, 0.13)
-        bgs = on_panel + [over(subtle, panel_solid)]
-        color, met = _solve(
-            lambda L, hue=hue: _lch(L, 0.15, hue),
-            0.72 if dark else 0.5,
-            away,
-            lambda c, bgs=bgs: _min_ratio(c, bgs) >= t_text,
-        )
-        if not met:
-            warnings.append(f"{name}: could not reach {t_text}:1")
-        roles[name], roles[f"{name}-subtle"] = color, subtle
-
-    # 6. Lines.
+    # 5. Lines.
     line_L, line_c = (0.9, 0.04) if dark else (0.3, 0.05)
     line = surface(line_L, line_c, 0.09 if dark else 0.10)
     border_bgs = backdrop + [panel_solid, over(input_, panel_solid), overlay_solid]
@@ -302,10 +290,6 @@ def audit(v: Variant) -> list[tuple[str, str, float, float]]:
         pairs.append((role, on_surfaces + overlays, t_text))
     subtle = [(f"accent-subtle/{p}", over(c("accent-subtle"), pb)) for p, pb in panels]
     pairs.append(("accent-text", panels + fills["raised"] + subtle + overlays, t_text))
-    for name in STATUS_HUES:
-        pairs.append(
-            (name, panels + [(f"{name}-subtle/{p}", over(c(f"{name}-subtle"), pb)) for p, pb in panels], t_text)
-        )
     pairs.append(("on-accent", [("accent", c("accent")), ("accent-hover", c("accent-hover"))], t_text))
     pairs.append(("accent", panels + page, t_ui))
     pairs.append(("control-border", page + panels + fills["input"] + overlays, t_ui))
