@@ -11,7 +11,8 @@ restyle. A pilot in youtube-memoir; it moves into `Libraries/theme-kit` once the
 
 | File | What it is |
 |---|---|
-| `ui-kit.css` | Component tokens and every control class |
+| `tokens.css` | Every repeatable styling value: type, spacing, borders, focus, motion, layers, icons, surfaces, chart colors |
+| `ui-kit.css` | Every control class |
 | `NumberField.tsx` | Number field with step buttons and an optional unit (replaces `type="number"`) |
 | `Slider.tsx` | Slider with its value in an editable field |
 | `Combobox.tsx` | Searchable dropdown for long lists |
@@ -51,8 +52,8 @@ documents as Foundations and Components.
 | Tier | Name | Set by | Example |
 |---|---|---|---|
 | 1 System | `--t-<role>` | theme-kit, from the app's appearance settings | `--t-accent`, `--t-control-border`, `--t-control-radius` |
-| 2 Component | `--ui-<part>-<property>[-<state>]` | `ui-kit.css`, from tier 1. Themes and snippets may set these | `--ui-field-border-color-focus`, `--ui-button-bg-hover` |
-| 3 Class | `.btn`, `.input`, `.select` ... | `ui-kit.css`, reading tier 2 only | |
+| 2 Token | `--ui-<part>-<property>[-<state>]` | `tokens.css`, from tier 1. Themes and snippets may set these | `--ui-field-border-color-focus`, `--ui-button-bg-hover` |
+| 3 Class | `.btn`, `.input`, `.select` ... | `ui-kit.css`, reading tiers 1 (colors) and 2 | |
 
 - **Names** follow `--<prefix>-<component>-<property>[-<state>]`, the pattern shared by Shoelace
   (`--sl-input-border-color-focus`) and Web Awesome (`--wa-form-control-border-radius`). Properties
@@ -64,6 +65,16 @@ documents as Foundations and Components.
   `--radius-full`) and Web Awesome (`--wa-border-radius-scale`). Only single-line controls can
   become pills. Boxes that can wrap use `--ui-box-radius`, capped at 10 px, and the checkbox uses
   `--ui-mark-radius`, capped at 5 px. Radix makes the same split.
+- **`tokens.css` is the only place for a repeatable value.** A color, text size, weight, border,
+  focus style, shadow, duration, layer or spacing step is never written in `app.css` or a component.
+  What stays where it is used: the size of one particular thing (a column, one page's grid), order
+  inside one component (`z-index` 0 to 3), 1 to 5 px optical nudges, and chart geometry in
+  `charts.tsx`.
+- **Masters move a whole group:** `--ui-text-scale`, `--ui-space-unit`, `--ui-motion-scale` and
+  `--ui-border-width`. Obsidian spaces everything on a 4 px grid, Radix Themes has one `scaling`
+  value, and Minimal has an animation speed.
+- **One focus style, three placements.** `--ui-focus-color`, `-width` and `-offset` feed the ring
+  around a control, the inset ring where a parent would clip it, and a field's border and halo.
 - **Not exposed as variables:** internal layout and structure. The class names and the `data-*`
   hooks in the table above are the stable contract for anything deeper.
 
@@ -147,6 +158,7 @@ to this stylesheet.
 Read on 2026-12-15.
 
 - Obsidian CSS variables (Foundations, Components): `en/Reference/CSS variables/` in https://github.com/obsidianmd/obsidian-developer-docs ; snippets: https://obsidian.md/help/snippets
+- Read on 2026-12-24: Obsidian Foundations (borders, radiuses, spacing, typography, layers, icons, colors) and component pages at the same address; Primer sizes and focus outline, https://primer.style/product/primitives/size ; Radix Themes `scaling`, `radius` and `panelBackground`, https://www.radix-ui.com/themes/docs/components/theme ; Minimal's settings block, https://github.com/kepano/obsidian-minimal
 - VS Code theme colors, color only, no shape: https://code.visualstudio.com/api/references/theme-color
 - Shoelace tokens and parts: https://shoelace.style/getting-started/customizing ; Web Awesome's `default.css` theme (`@layer wa-theme`, group tokens)
 - Material Web theming (ref, sys, component tokens): `docs/theming/README.md` in https://github.com/material-components/material-web

@@ -77,7 +77,7 @@ export function plural(n: number, word: string, many?: string): string {
 }
 
 export function seriesColor(accountIndex: number): string {
-  return `var(--s${(accountIndex % 8) + 1})`
+  return `var(--ui-series-${(accountIndex % 8) + 1})`
 }
 
 export function blobUrl(sha: string): string {

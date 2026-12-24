@@ -115,7 +115,7 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
               ))}
             </div>
             <div className="dl-workers">
-              <label className="row" style={{ gap: 8 }}>
+              <label className="row" style={{ gap: 'var(--ui-space-sm)' }}>
                 <span>Parallel requests</span>
                 <NumberField className="num-5" min={1} max={32} aria-label="Parallel requests" value={draft.workers}
                   onChange={(workers) => setDraft({ ...draft, workers })} />
@@ -132,7 +132,7 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
             <section className="card" key={t} aria-label={`${t} filter`}>
               <div className="card-head">
                 <h2>{t === 'videos' ? (kind === 'details' ? 'Videos' : 'Video thumbnails') : (kind === 'details' ? 'Channels' : 'Channel pictures and banners')}</h2>
-                <span className="row" style={{ gap: 4 }}>
+                <span className="row" style={{ gap: 'var(--ui-space-2xs)' }}>
                   <button className="btn small ghost" onClick={() => setRule(t, { type: 'everything' })}>All</button>
                   <button className="btn small ghost" onClick={() => setRule(t, { type: 'nothing' })}>None</button>
                   <button className="btn small ghost" onClick={() => setRule(t, state.defaults[t])}>Defaults</button>

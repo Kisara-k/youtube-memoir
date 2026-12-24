@@ -6,8 +6,9 @@ navigation). Since 2026-12-12 the surfaces follow the owner's franziska-studio g
 reference): green-tinted charcoal, a soft accent glow on the page, translucent panels with a faint
 tinted hairline. Color roles come from the workspace's theme-kit 3 (`src/youtube_memoir/web/theme_kit/`
 and `frontend/src/theme-kit/`, vendored from the workspace library `Libraries/theme-kit`, whose DESIGN.md
-and research/ give the reasons; never edit the copies). Tokens live in
-`frontend/src/styles/tokens.css`; components use only those variables.
+and research/ give the reasons; never edit the copies). Every repeatable
+styling value lives in `frontend/src/ui-kit/tokens.css`; stylesheets and components use only those
+variables.
 
 ## Layout
 - Left sidebar 216 px (navigation grouped: Insights, Library, Archive), content area max 1440 px with
@@ -90,18 +91,17 @@ control borders, focus and the accent fill. Under more contrast the targets are 
 the values below are starting points, not fixed values; the kit's `vectors/resolve.v1.json` has the
 resolved colors.
 
-| Memoir token | Kit role | Notes |
+| Token | Kit role | Notes |
 |---|---|---|
-| `--page`, `--page-glow` | `--t-bg`, `--t-glow-1`, `--t-glow-2` | the glow gradient is composed here (accent top left, surface top right) |
-| `--card` / `--card-solid` | `--t-panel` / `--t-panel-solid` | glass panel alpha is solved per theme (Glass Green dark: 0.87) |
-| `--popover` / `--popover-solid` | `--t-overlay` / `--t-overlay-solid` | popovers, dialogs and the sticky filter bar; near-opaque so text passes over any content |
-| `--raised`, `--raised-hover`, `--bar`, `--input` | same names | translucent tints over panels |
-| `--card-border` | `--t-outline` | panel edge from the Outlines setting (none, subtle, strong) |
-| `--hairline` / `--input-border` | `--t-line` / `--t-control-border` | control border always at least 3:1 |
-| `--text`, `--text-2`, `--text-3` | same names | all at least 4.5:1 on every surface |
-| `--accent`, `--accent-hover`, `--on-accent`, `--accent-text` | same names | on-accent is black or white, whichever measures higher |
-| `--focus` ring | `--t-focus` | |
-| `--warn`, `--danger`, `--good` | `--t-warning`, `--t-danger`, `--t-success` | measured like text |
+| `--ui-page-bg`, `--ui-page-glow` | `--t-bg`, `--t-glow-1`, `--t-glow-2` | the glow gradient is composed in the token file (accent top left, surface top right) |
+| `--ui-panel-bg`, `--ui-panel-bg-solid` | `--t-panel`, `--t-panel-solid` | glass panel alpha is solved per theme (Glass Green dark: 0.87) |
+| `--ui-popover-bg`, `--ui-popover-bg-solid` | `--t-overlay`, `--t-overlay-solid` | popovers, dialogs and the sticky filter bar; near-opaque so text passes over any content |
+| `--ui-panel-border-color` | `--t-outline` | panel edge from the Outlines setting (none, subtle, strong) |
+| `--ui-line-color` | `--t-line` | dividers, gridlines, empty bar tracks |
+| `--ui-focus-color` | `--t-focus` | one color for every focus style |
+
+Text, accent, raised and status colors are used under their kit names (`--t-text-2`, `--t-accent`,
+`--t-raised`, `--t-warning`); text is at least 4.5:1 on every surface, control borders 3:1.
 
 Glass: panels are translucent over the page glow and carry a 1 px inset outline. Blur is used only
 where content passes beneath: the filter bar, popovers and dialogs. Glass switches to solid when the

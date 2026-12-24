@@ -45,9 +45,9 @@ export function Shell() {
       <aside className="sidebar" aria-label="Main navigation">
         <div className="brand">
           <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-            <rect width="32" height="32" rx="8" fill="var(--accent)" />
-            <rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="var(--on-accent)" strokeWidth="2" />
-            <path d="M14 13.2v5.6l4.8-2.8z" fill="var(--on-accent)" />
+            <rect width="32" height="32" rx="8" fill="var(--t-accent)" />
+            <rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="var(--t-on-accent)" strokeWidth="2" />
+            <path d="M14 13.2v5.6l4.8-2.8z" fill="var(--t-on-accent)" />
           </svg>
           YouTube Memoir
         </div>

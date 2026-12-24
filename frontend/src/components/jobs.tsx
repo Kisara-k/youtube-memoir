@@ -72,10 +72,10 @@ export function DownloadProgress({ job }: { job: Job }) {
   return (
     <section className="card download-progress" aria-label="Download progress">
       <div className="card-head">
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 'var(--ui-space-sm)' }}>
           <h2>{KIND_LABEL[job.kind] ?? job.kind}</h2>
           <span className={`badge ${STATE_BADGE[job.state] ?? ''}`}>{STATE_LABEL[job.state] ?? job.state}</span>
-          <span className="muted num" style={{ fontSize: 12 }}>{job.started_at ? `${fmtSpan(elapsed)} ${active ? 'elapsed' : 'in total'}` : 'Waiting for the current job'}</span>
+          <span className="muted num" style={{ fontSize: 'var(--ui-text-sm)' }}>{job.started_at ? `${fmtSpan(elapsed)} ${active ? 'elapsed' : 'in total'}` : 'Waiting for the current job'}</span>
         </div>
         {active && (
           <button className="btn" onClick={() => cancel.mutate(job.id)} disabled={cancel.isPending} title="Stops after the current item; everything downloaded so far is kept">
@@ -116,7 +116,7 @@ export function DownloadProgress({ job }: { job: Job }) {
           ))}
         </div>
       )}
-      {cancel.error && <div className="muted" style={{ marginTop: 8 }}>{(cancel.error as Error).message}</div>}
+      {cancel.error && <div className="muted" style={{ marginTop: 'var(--ui-space-sm)' }}>{(cancel.error as Error).message}</div>}
     </section>
   )
 }
@@ -134,16 +134,16 @@ export function JobsPanel({ kinds, limit = 8, skip }: { kinds?: string[]; limit?
         return (
           <div className="job" key={j.id}>
             <div>
-              <div className="row" style={{ gap: 8 }}>
-                <b style={{ fontSize: 13 }}>{KIND_LABEL[j.kind] ?? j.kind}</b>
+              <div className="row" style={{ gap: 'var(--ui-space-sm)' }}>
+                <b style={{ fontSize: 'var(--ui-text-md)' }}>{KIND_LABEL[j.kind] ?? j.kind}</b>
                 <span className={`badge ${STATE_BADGE[j.state] ?? ''}`}>{STATE_LABEL[j.state] ?? j.state}</span>
-                <span className="muted" style={{ fontSize: 12 }}>{fmtAgo(j.finished_at ?? j.started_at ?? j.created_at)}{span ? `, took ${span}` : ''}</span>
+                <span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtAgo(j.finished_at ?? j.started_at ?? j.created_at)}{span ? `, took ${span}` : ''}</span>
               </div>
-              {j.message && <div className="secondary" style={{ fontSize: 13, marginTop: 2, overflowWrap: 'anywhere' }}>{j.message}</div>}
+              {j.message && <div className="secondary" style={{ fontSize: 'var(--ui-text-md)', marginTop: 'var(--ui-space-3xs)', overflowWrap: 'anywhere' }}>{j.message}</div>}
               {active && j.total > 0 && (
-                <div className="row" style={{ marginTop: 6 }}>
+                <div className="row" style={{ marginTop: 'var(--ui-space-xs)' }}>
                   <div style={{ flex: 1 }}><Bar done={j.done} total={j.total} label={`${KIND_LABEL[j.kind] ?? j.kind} progress`} /></div>
-                  <span className="muted num" style={{ fontSize: 12 }}>{fmtNumber(j.done)} / {fmtNumber(j.total)}</span>
+                  <span className="muted num" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtNumber(j.done)} / {fmtNumber(j.total)}</span>
                 </div>
               )}
             </div>

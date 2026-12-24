@@ -58,7 +58,7 @@ function ReadListsNotice() {
   const pending = status.data?.lists_pending ?? 0
   if (!pending) return null
   return (
-    <div className="notice row" style={{ gap: 12 }}>
+    <div className="notice row" style={{ gap: 'var(--ui-space-lg)' }}>
       <span style={{ flex: 1 }}>
         {plural(pending, 'imported archive has', 'imported archives have')} not been read for playlists, subscriptions, comments and other lists yet.
         Reading them takes a moment and does not change your history.
@@ -76,20 +76,20 @@ function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choi
   const lists = describeLists(s.lists)
   const records = [s.files.map((f) => `${plural(f.records, `${f.kind} record`)} (${f.format.toUpperCase()})`).join(', '), lists].filter(Boolean).join('; ')
   return (
-    <div className="card" style={{ background: 'var(--raised)' }}>
+    <div className="card" style={{ background: 'var(--t-raised)' }}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ overflowWrap: 'anywhere' }}>{s.name}</b>
-          <div className="secondary" style={{ fontSize: 13 }}>{s.has_history || s.has_lists ? records : 'No watch or search history in this archive'}</div>
-          {!s.has_history && s.has_lists && <div className="muted" style={{ fontSize: 12 }}>No watch or search history; only the lists are imported.</div>}
-          {s.channel_title && <div className="muted" style={{ fontSize: 12 }}>Channel in archive: {s.channel_title}</div>}
+          <div className="secondary" style={{ fontSize: 'var(--ui-text-md)' }}>{s.has_history || s.has_lists ? records : 'No watch or search history in this archive'}</div>
+          {!s.has_history && s.has_lists && <div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>No watch or search history; only the lists are imported.</div>}
+          {s.channel_title && <div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>Channel in archive: {s.channel_title}</div>}
         </div>
         <button className="btn ghost icon" onClick={onRemove} aria-label={`Remove ${s.name}`}><X /></button>
       </div>
-      {s.duplicate_of && <div className="notice" style={{ marginTop: 8 }}>Already imported (import {s.duplicate_of}). Importing again changes nothing.</div>}
-      {s.lists_only && <div className="notice" style={{ marginTop: 8 }}>This history is already imported, but its lists are newer. Importing adds only the lists.</div>}
+      {s.duplicate_of && <div className="notice" style={{ marginTop: 'var(--ui-space-sm)' }}>Already imported (import {s.duplicate_of}). Importing again changes nothing.</div>}
+      {s.lists_only && <div className="notice" style={{ marginTop: 'var(--ui-space-sm)' }}>This history is already imported, but its lists are newer. Importing adds only the lists.</div>}
       {importableStage(s) && !s.lists_only && (
-        <div className="row" style={{ marginTop: 10, gap: 12 }}>
+        <div className="row" style={{ marginTop: 'var(--ui-space-md)', gap: 'var(--ui-space-lg)' }}>
           {s.matched_account ? (
             <span className="secondary">Belongs to account <b>{s.matched_account.label}</b> (matched by channel)</span>
           ) : (
@@ -110,7 +110,7 @@ function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choi
         </div>
       )}
       {s.overlap.length > 0 && choice.account_id === null && !s.matched_account && (
-        <div style={{ marginTop: 8 }}>
+        <div style={{ marginTop: 'var(--ui-space-sm)' }}>
           <Warning>
             {Math.round(s.overlap[0].share * 100)}% of these watches already exist in account <b>{s.overlap[0].label}</b>.
             If this is the same account, choose it above so totals are not doubled.
@@ -217,13 +217,13 @@ export function Imports() {
             <button className="btn" onClick={() => fileInput.current?.click()} disabled={upload.isPending}>{upload.isPending ? 'Reading archives' : 'Choose files'}</button>
             <input ref={fileInput} type="file" accept=".zip" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = '' }} />
           </div>
-          <form className="row" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); if (path.trim()) stagePath.mutate(path) }}>
+          <form className="row" style={{ marginTop: 'var(--ui-space-lg)' }} onSubmit={(e) => { e.preventDefault(); if (path.trim()) stagePath.mutate(path) }}>
             <input className="input" style={{ flex: 1 }} placeholder="Or a path to a zip file or extracted Takeout folder" value={path} onChange={(e) => setPath(e.target.value)} aria-label="Archive path" />
             <button className="btn" type="submit" disabled={!path.trim() || stagePath.isPending}>Add</button>
           </form>
-          {(upload.error || stagePath.error) && <div style={{ marginTop: 12 }}><ErrorBox error={upload.error || stagePath.error} /></div>}
+          {(upload.error || stagePath.error) && <div style={{ marginTop: 'var(--ui-space-lg)' }}><ErrorBox error={upload.error || stagePath.error} /></div>}
           {staged.length > 0 && (
-            <div className="stack" style={{ marginTop: 16 }}>
+            <div className="stack" style={{ marginTop: 'var(--ui-space-xl)' }}>
               {staged.map((s) => (
                 <StagedItem key={s.id} s={s} choice={choices[s.id] ?? { label: s.suggested_label, account_id: null }}
                   onChange={(c) => setChoices((p) => ({ ...p, [s.id]: c }))} onRemove={() => setStaged((p) => p.filter((x) => x.id !== s.id))} />
@@ -246,7 +246,7 @@ export function Imports() {
       </div>
 
       <section className="card flush" aria-label="Accounts">
-        <div className="card-head" style={{ padding: '16px 16px 0' }}><h2>Accounts</h2></div>
+        <div className="card-head" style={{ padding: 'var(--ui-space-xl) var(--ui-space-xl) 0' }}><h2>Accounts</h2></div>
         {isLoading ? <LoadingRows rows={3} /> : (
           <div className="table-wrap">
             <table className="data imports-accounts">
@@ -266,8 +266,8 @@ export function Imports() {
       </section>
 
       <section className="card flush" aria-label="Imported archives">
-        <div className="card-head" style={{ padding: '16px 16px 0' }}><h2>Imported archives</h2><span className="hint">Original archives are kept in the library</span></div>
-        {imports.error && <div style={{ padding: 16 }}><ErrorBox error={imports.error} /></div>}
+        <div className="card-head" style={{ padding: 'var(--ui-space-xl) var(--ui-space-xl) 0' }}><h2>Imported archives</h2><span className="hint">Original archives are kept in the library</span></div>
+        {imports.error && <div style={{ padding: 'var(--ui-space-xl)' }}><ErrorBox error={imports.error} /></div>}
         {imports.data && (
           <div className="table-wrap">
             <table className="data">
@@ -275,7 +275,7 @@ export function Imports() {
               <tbody>
                 {imports.data.map((i) => (
                   <tr key={i.id}>
-                    <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="muted" style={{ fontSize: 12 }}>{[i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', '), describeLists(i.summary.lists)].filter(Boolean).join('; ')}</div></td>
+                    <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{[i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', '), describeLists(i.summary.lists)].filter(Boolean).join('; ')}</div></td>
                     <td>
                       <select className="select" value={i.account_id} aria-label={`Account for ${i.source_name}`}
                         onChange={(e) => move.mutate({ importId: i.id, accountId: Number(e.target.value) })}>
@@ -283,7 +283,7 @@ export function Imports() {
                       </select>
                     </td>
                     <td className="num">{fmtDate(i.export_time)}</td>
-                    <td className="num" style={{ fontSize: 12 }}>
+                    <td className="num" style={{ fontSize: 'var(--ui-text-sm)' }}>
                       {i.coverage.map((c) => <div key={c.kind}>{c.kind}: {fmtDate(c.min_s)} to {fmtDate(c.max_s)}</div>)}
                     </td>
                     <td className="r num">{fmtNumber(i.coverage.reduce((s, c) => s + c.records, 0))}</td>
@@ -294,7 +294,7 @@ export function Imports() {
             </table>
           </div>
         )}
-        {move.error && <div style={{ padding: 16 }}><ErrorBox error={move.error} /></div>}
+        {move.error && <div style={{ padding: 'var(--ui-space-xl)' }}><ErrorBox error={move.error} /></div>}
       </section>
     </div>
   )

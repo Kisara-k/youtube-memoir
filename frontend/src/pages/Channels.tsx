@@ -84,10 +84,10 @@ export function ChannelDetail() {
         </>} />
       <FilterBar />
       <section className="card">
-        <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
+        <div className="row" style={{ gap: 'var(--ui-space-xl)', alignItems: 'flex-start' }}>
           <Avatar name={name} src={avatar} large />
           <div style={{ flex: 1 }}>
-            <div className="row" style={{ gap: 8 }}>
+            <div className="row" style={{ gap: 'var(--ui-space-sm)' }}>
               <span className="secondary">{cur.handle ?? channelId}</span>
               <Availability value={cur.availability ?? 'unknown'} />
               {new Set(names.map((n) => n.name)).size > 1 && <Changed label="Renamed" />}
@@ -111,7 +111,7 @@ export function ChannelDetail() {
       </section>
       <div className="grid-2">
         <section className="card flush" aria-label="Videos">
-          <div className="card-head" style={{ padding: '16px 16px 0' }}><h2>Videos watched</h2><span className="hint">{fmtNumber(d.videos.length)}</span></div>
+          <div className="card-head" style={{ padding: 'var(--ui-space-xl) var(--ui-space-xl) 0' }}><h2>Videos watched</h2><span className="hint">{fmtNumber(d.videos.length)}</span></div>
           <div className="table-wrap" style={{ maxHeight: 520, overflowY: 'auto' }}>
             <table className="data">
               <thead><tr><th>Video</th><th className="r">Watches</th><th>Last watched</th></tr></thead>
@@ -138,12 +138,12 @@ export function ChannelDetail() {
           <div className="timeline-list">
             {names.map((n, i) => (
               <div className="item" key={i} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
-                <span>{n.name}<br /><span className="muted" style={{ fontSize: 12 }}>{n.source}</span></span>
-                <span className="muted" style={{ fontSize: 12 }}>{fmtDate(n.first)}{n.last !== n.first ? ` to ${fmtDate(n.last)}` : ''}</span>
+                <span>{n.name}<br /><span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{n.source}</span></span>
+                <span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDate(n.first)}{n.last !== n.first ? ` to ${fmtDate(n.last)}` : ''}</span>
               </div>
             ))}
           </div>
-          <div className="card-head" style={{ marginTop: 16 }}><h2>Archived images</h2></div>
+          <div className="card-head" style={{ marginTop: 'var(--ui-space-xl)' }}><h2>Archived images</h2></div>
           <ImageHistory images={d.images} labels={CHANNEL_SLOTS} />
         </section>
       </div>

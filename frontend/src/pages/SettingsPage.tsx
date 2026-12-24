@@ -43,8 +43,8 @@ function ApiKeyCard({ settings }: { settings: Settings }) {
         {settings.api_key === '.env file' && <button className="btn ghost danger" type="button" onClick={() => clear.mutate()}>Remove key</button>}
         {fromEnvironment && <span className="muted">Set by the YOUTUBE_DATA_API_V3_KEY environment variable, so it cannot be changed here.</span>}
       </form>
-      {test.data && <div className={`notice${test.data.ok ? '' : ' warn'}`} style={{ marginTop: 8 }} role="status">{test.data.message}</div>}
-      {(save.error || clear.error || test.error) && <div style={{ marginTop: 8 }}><ErrorBox error={save.error || clear.error || test.error} /></div>}
+      {test.data && <div className={`notice${test.data.ok ? '' : ' warn'}`} style={{ marginTop: 'var(--ui-space-sm)' }} role="status">{test.data.message}</div>}
+      {(save.error || clear.error || test.error) && <div style={{ marginTop: 'var(--ui-space-sm)' }}><ErrorBox error={save.error || clear.error || test.error} /></div>}
       <p className="muted" style={{ marginBottom: 0 }}>Details and images are downloaded only when you start them on the <Link to="/downloads">Downloads</Link> page.</p>
     </section>
   )
@@ -90,13 +90,13 @@ function PreferencesCard({ settings }: { settings: Settings }) {
           <Combobox style={{ width: 320 }} value={form.display_timezone ?? ''} options={zoneOptions}
             onChange={(zone) => setForm({ ...form, display_timezone: zone || null })} />
         </label>
-        <div className="row" style={{ gap: 16 }}>
+        <div className="row" style={{ gap: 'var(--ui-space-xl)' }}>
           <label className="field" title="Starting value of 'last checked more than N days ago' on the Downloads page">Recheck downloads older than
             <NumberField style={{ width: 110 }} min={1} unit="days" value={form.refresh_days} onChange={(refresh_days) => setForm({ ...form, refresh_days })} /></label>
           <label className="field" title="YouTube Data API quota this app may use per day">Daily API quota
             <NumberField style={{ width: 130 }} min={1} unit="units" value={form.daily_quota} onChange={(daily_quota) => setForm({ ...form, daily_quota })} /></label>
         </div>
-        <div className="row" style={{ gap: 16 }}>
+        <div className="row" style={{ gap: 'var(--ui-space-xl)' }}>
           <label className="field" title="Two records of the same watch closer than this are merged without asking">Merge duplicates within
             <NumberField style={{ width: 110 }} min={0} unit="sec" value={form.near_auto_seconds} onChange={(near_auto_seconds) => setForm({ ...form, near_auto_seconds })} /></label>
           <label className="field" title="Records closer than this are listed on the Duplicate review page">Ask about duplicates within
@@ -334,13 +334,13 @@ function LibraryCard({ status }: { status: Status }) {
         <dt>Folder</dt><dd>{status.library}</dd>
         <dt>Image archive</dt><dd>{fmtNumber(status.media.blobs)} images, {fmtBytes(status.media.bytes)}</dd>
       </dl>
-      <div className="row" style={{ marginTop: 12 }}>
+      <div className="row" style={{ marginTop: 'var(--ui-space-lg)' }}>
         <label className="check"><input type="checkbox" checked={thumbs} onChange={(e) => setThumbs(e.target.checked)} />Include images</label>
         <button className="btn" onClick={() => backup.mutate()} disabled={backup.isPending}>Create backup</button>
         <button className="btn ghost" onClick={() => rebuild.mutate()} disabled={rebuild.isPending} title="Recompute all events from stored records and decisions">Rebuild history</button>
       </div>
-      {backup.data && <div className="notice" style={{ marginTop: 8 }}>Backup saved to {backup.data.folder} ({backup.data.files.map((f) => `${f.file} ${fmtBytes(f.bytes)}`).join(', ')}).</div>}
-      {(backup.error || rebuild.error) && <div style={{ marginTop: 8 }}><ErrorBox error={backup.error || rebuild.error} /></div>}
+      {backup.data && <div className="notice" style={{ marginTop: 'var(--ui-space-sm)' }}>Backup saved to {backup.data.folder} ({backup.data.files.map((f) => `${f.file} ${fmtBytes(f.bytes)}`).join(', ')}).</div>}
+      {(backup.error || rebuild.error) && <div style={{ marginTop: 'var(--ui-space-sm)' }}><ErrorBox error={backup.error || rebuild.error} /></div>}
     </section>
   )
 }

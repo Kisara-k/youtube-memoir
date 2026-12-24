@@ -27,12 +27,12 @@ export function ImageHistory({ images, labels = SLOT_LABEL }: { images: ImageVer
     <div className="slots">
       {slots.map(([slot, versions]) => (
         <div key={slot} className="slot">
-          <div className="row" style={{ marginBottom: 6, gap: 8 }}>
-            <b style={{ fontSize: 13 }}>{labels[slot] ?? slot}</b>
+          <div className="row" style={{ marginBottom: 'var(--ui-space-xs)', gap: 'var(--ui-space-sm)' }}>
+            <b style={{ fontSize: 'var(--ui-text-md)' }}>{labels[slot] ?? slot}</b>
             {versions.length > 1 && <Changed label={`${versions.length} versions`} />}
             {versions[0].state === 'gone' && <span className="badge danger">Removed from YouTube</span>}
           </div>
-          <div className="stack" style={{ gap: 10 }}>
+          <div className="stack" style={{ gap: 'var(--ui-space-md)' }}>
             {[...versions].reverse().map((v, i) => (
               <figure key={v.sha256 + v.first_seen} className={i === 0 && versions.length > 1 ? 'current' : ''}>
                 <div className="thumb" style={slot === 'avatar' ? { aspectRatio: '1', width: 120, borderRadius: '50%' } : undefined}>
@@ -173,7 +173,7 @@ export function VideoDetail() {
         <div className="detail-hero">
           <Thumb videoId={videoId} archived={d.archived} size="maxresdefault" alt={title} />
           <div className="detail-hero-content">
-            <div className="row" style={{ gap: 8, marginBottom: 6 }}>
+            <div className="row" style={{ gap: 'var(--ui-space-sm)', marginBottom: 'var(--ui-space-xs)' }}>
               {channelId ? <Link to={`/channels/${channelId}${search}`} className="secondary">{channelName ?? channelId}</Link> : <span className="muted">{channelName ?? 'Channel unknown'}</span>}
               <Availability value={cur.availability ?? 'unknown'} />
               {distinctTitles.size > 1 && <Changed label="Title changed" />}
@@ -218,25 +218,25 @@ export function VideoDetail() {
           <div className="timeline-list">
             {titles.map((t, i) => (
               <div className="item" key={i} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
-                <span>{t.title}<br /><span className="muted" style={{ fontSize: 12 }}>{t.source}</span></span>
-                <span className="muted num" style={{ fontSize: 12 }}>{fmtDate(t.first)}{t.last !== t.first ? ` to ${fmtDate(t.last)}` : ''}</span>
+                <span>{t.title}<br /><span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{t.source}</span></span>
+                <span className="muted num" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDate(t.first)}{t.last !== t.first ? ` to ${fmtDate(t.last)}` : ''}</span>
               </div>
             ))}
           </div>
           {(stats.length > 0 || availability.length > 0) && (
             <>
-              <div className="card-head" style={{ marginTop: 16 }}><h2>Recorded changes</h2></div>
+              <div className="card-head" style={{ marginTop: 'var(--ui-space-xl)' }}><h2>Recorded changes</h2></div>
               <div className="timeline-list">
                 {availability.map((v, i) => (
                   <div className="item" key={`a${i}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
                     <span>{STATUS_LABEL[String((v.payload as { status?: string }).status)] ?? String((v.payload as { status?: string }).status)}</span>
-                    <span className="muted" style={{ fontSize: 12 }}>{fmtDate(v.first_seen)} to {fmtDate(v.last_confirmed)}</span>
+                    <span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDate(v.first_seen)} to {fmtDate(v.last_confirmed)}</span>
                   </div>
                 ))}
                 {stats.slice(-5).map((v, i) => (
                   <div className="item" key={`s${i}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
                     <span>{fmtNumber(Number((v.payload as { viewCount?: string }).viewCount ?? 0))} views</span>
-                    <span className="muted" style={{ fontSize: 12 }}>{fmtDate(v.first_seen)}</span>
+                    <span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDate(v.first_seen)}</span>
                   </div>
                 ))}
               </div>

@@ -40,7 +40,7 @@ export function useAccounts() {
   const colorFor = (id: number) => {
     const color = settingFor(id)
     return typeof color === 'number' ? seriesColor(color - 1)
-      : `oklch(from ${color} clamp(var(--tag-lightness-min), l, var(--tag-lightness-max)) c h)`
+      : `oklch(from ${color} clamp(var(--ui-series-lightness-min), l, var(--ui-series-lightness-max)) c h)`
   }
   const labelFor = (id: number) => list.find((a) => a.id === id)?.label ?? `Account ${id}`
   /** Sort key for showing several accounts in the chosen order. */

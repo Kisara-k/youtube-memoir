@@ -42,14 +42,14 @@ export function Review() {
       {pairs.error && <ErrorBox error={pairs.error} />}
       {decide.error && <ErrorBox error={decide.error} />}
       <section className="card flush" aria-label="Pairs to review">
-        <div className="card-head" style={{ padding: '16px 16px 0' }}><h2>Needs review</h2><span className="hint">{pending.length} pairs</span></div>
+        <div className="card-head" style={{ padding: 'var(--ui-space-xl) var(--ui-space-xl) 0' }}><h2>Needs review</h2><span className="hint">{pending.length} pairs</span></div>
         {!pairs.data && !pairs.error && <LoadingRows rows={3} />}
         {pairs.data && !pending.length && <Empty title="Nothing to review" icon={<GitMerge />}>Possible duplicates appear here after importing overlapping exports of one account.</Empty>}
         {pending.length > 0 && <PairTable pairs={pending} onDecide={(p, d) => decide.mutate({ p, decision: d })} busy={decide.isPending} />}
       </section>
       <section className="card flush" aria-label="Decided pairs">
-        <div className="card-head" style={{ padding: '16px 16px 0' }}><h2>Merged and decided</h2><span className="hint">Every decision can be undone</span></div>
-        {pairs.data && !done.length && <p className="muted" style={{ padding: '0 16px 16px' }}>None yet.</p>}
+        <div className="card-head" style={{ padding: 'var(--ui-space-xl) var(--ui-space-xl) 0' }}><h2>Merged and decided</h2><span className="hint">Every decision can be undone</span></div>
+        {pairs.data && !done.length && <p className="muted" style={{ padding: '0 var(--ui-space-xl) var(--ui-space-xl)' }}>None yet.</p>}
         {done.length > 0 && <PairTable pairs={done} onDecide={(p, d) => decide.mutate({ p, decision: d })} busy={decide.isPending} />}
       </section>
     </div>
@@ -66,10 +66,10 @@ function PairTable({ pairs, onDecide, busy }: { pairs: NearPair[]; onDecide: (p:
             <tr key={`${p.account_id}-${p.kind}-${p.item_key}-${p.time_a}-${p.time_b}`}>
               <td style={{ maxWidth: 360 }}>
                 {p.kind === 'watch' ? <Link to={`/videos/${p.item_key}`}>{p.title ?? p.item_key}</Link> : p.item_key}
-                <div className="muted" style={{ fontSize: 12 }}>{p.kind === 'watch' ? 'Watch' : 'Search'}</div>
+                <div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{p.kind === 'watch' ? 'Watch' : 'Search'}</div>
               </td>
-              <td><span className="row" style={{ gap: 6 }}><AccountDot id={p.account_id} />{p.account_label}</span></td>
-              <td className="num" style={{ fontSize: 12 }}>{fmtDateTime(p.time_a)}<br />{fmtDateTime(p.time_b)} <span className="muted">({gap(p.distance)})</span></td>
+              <td><span className="row" style={{ gap: 'var(--ui-space-xs)' }}><AccountDot id={p.account_id} />{p.account_label}</span></td>
+              <td className="num" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDateTime(p.time_a)}<br />{fmtDateTime(p.time_b)} <span className="muted">({gap(p.distance)})</span></td>
               <td><span className={`badge ${STATUS[p.status].cls}`}>{STATUS[p.status].label}</span></td>
               <td className="r">
                 <span className="row" style={{ justifyContent: 'flex-end' }}>

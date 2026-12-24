@@ -316,7 +316,7 @@ export function PlaylistDetail() {
           </dl>
         )}
         {p && p.untitled > 0 && (
-          <p className="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
+          <p className="secondary" style={{ marginTop: 'var(--ui-space-lg)', marginBottom: 0 }}>
             {plural(p.untitled, 'video has', 'videos have')} no title yet because {p.untitled === 1 ? 'it was' : 'they were'} never watched here. Download details to fill them in.
           </p>
         )}

@@ -240,7 +240,7 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
             return <path key={`${p}-${id}`} d={path} fill={colorFor(id)} />
           })
         })}
-        <line x1={padL} x2={W} y1={plotH} y2={plotH} stroke="var(--input-border)" strokeWidth={1} />
+        <line x1={padL} x2={W} y1={plotH} y2={plotH} stroke="var(--t-control-border)" strokeWidth={1} />
       </svg>
       {hp && (
         <ChartTooltip id={tooltipId} width={width} barLeft={barLeft * width / W} barRight={(barLeft + barW) * width / W}>
@@ -280,16 +280,16 @@ export function Heatmap({ cells, unit = 'watches' }: { cells: HeatCell[] | undef
             <span className="hl" role="rowheader">{d}</span>
             {Array.from({ length: 24 }, (_, h) => {
               const n = grid.get(`${wd}-${h}`) ?? 0
-              const color = `var(--seq-${step(n)})`
+              const color = `var(--ui-seq-${step(n)})`
               return <span key={h} role="cell" className="cell" data-tooltip={`${d} ${String(h).padStart(2, '0')}:00, ${fmtNumber(n)} ${unit}`}
                 data-tooltip-color={color} aria-label={`${d} ${h}:00, ${n} ${unit}`} style={{ background: color }} />
             })}
           </div>
         ))}
       </div>
-      <div className="legend" style={{ marginTop: 10, alignItems: 'center' }}>
+      <div className="legend" style={{ marginTop: 'var(--ui-space-md)', alignItems: 'center' }}>
         <span>Fewer</span>
-        {[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ width: 16, height: 10, borderRadius: 2, background: `var(--seq-${s})` }} />)}
+        {[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ width: 16, height: 10, borderRadius: 'var(--ui-chart-cell-radius)', background: `var(--ui-seq-${s})` }} />)}
         <span>{!cells ? 'More' : list.length ? `More (peak ${fmtNumber(max)})` : 'More (no activity in this selection)'}</span>
       </div>
     </div>

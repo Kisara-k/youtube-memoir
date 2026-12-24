@@ -64,7 +64,7 @@ export function Ph({ width = '6em' }: { width?: number | string }) {
 
 export function LoadingRows({ rows = 8 }: { rows?: number }) {
   return (
-    <div className="stack" style={{ padding: 16 }} aria-busy="true" aria-label="Loading">
+    <div className="stack" style={{ padding: 'var(--ui-space-xl)' }} aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={28} />)}
     </div>
   )
