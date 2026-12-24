@@ -186,7 +186,7 @@ Motion answers the user; it never makes them wait. Values are the `--ui-duration
   Chips, badges and tags use three times the control radius, so they are pills unless corners are tight.
 - Controls 30 px high; table rows 34 px; inputs have a shaded fill and one muted border.
 - Buttons: primary filled accent; secondary shaded (`raised`) with hover one step lighter; ghost for
-  utility actions. Focus: 2 px accent ring with 2 px offset.
+  utility actions. Focus: 2 px accent ring with 2 px offset; a field turns its own border accent instead.
 
 ## Charts
 - Columns at most 24 px thick with a 2 px surface gap between stacked account segments; 4 px rounded

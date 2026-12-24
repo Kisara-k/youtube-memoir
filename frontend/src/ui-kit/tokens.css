@@ -57,8 +57,7 @@
     --ui-focus-ring: 0 0 0 var(--ui-focus-offset) var(--t-bg),
       0 0 0 calc(var(--ui-focus-offset) + var(--ui-focus-width)) var(--ui-focus-color); /* around a control */
     --ui-focus-ring-inset: inset 0 0 0 var(--ui-focus-width) var(--ui-focus-color); /* where a parent would clip it */
-    --ui-field-border-color-focus: var(--ui-focus-color); /* a field recolors its border ... */
-    --ui-field-focus-halo: var(--ui-focus-width) solid color-mix(in srgb, var(--ui-focus-color) 35%, transparent); /* ... and gains a halo */
+    --ui-field-border-color-focus: var(--ui-focus-color); /* a field only recolors its border */
 
     /* Motion --------------------------------------------------------------------------------------- */
     /* A highlight appears at once and fades out; a press answers in 0.1s; what enters eases out from

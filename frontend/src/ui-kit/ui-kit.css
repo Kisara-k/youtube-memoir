@@ -65,10 +65,8 @@
     font-size: var(--ui-control-font-size); transition: var(--ui-fade);
   }
   .input::placeholder { color: var(--ui-field-placeholder); }
-  .input:focus-visible {
-    border-color: var(--ui-field-border-color-focus); box-shadow: none;
-    outline: var(--ui-field-focus-halo); outline-offset: 0;
-  }
+  /* One edge: a ring around the border reads as a double border. */
+  .input:focus-visible { border-color: var(--ui-field-border-color-focus); border-radius: var(--ui-field-radius); box-shadow: none; }
   .input[aria-invalid="true"] { border-color: var(--t-danger); }
   .input:disabled { opacity: var(--ui-disabled-opacity); cursor: default; }
 

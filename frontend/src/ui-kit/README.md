@@ -75,7 +75,8 @@ documents as Foundations and Components.
   `--ui-border-width`. Obsidian spaces everything on a 4 px grid, Radix Themes has one `scaling`
   value, and Minimal has an animation speed.
 - **One focus style, three placements.** `--ui-focus-color`, `-width` and `-offset` feed the ring
-  around a control, the inset ring where a parent would clip it, and a field's border and halo.
+  around a control, the inset ring where a parent would clip it, and a field's own border
+  (no ring around it, which reads as a double border).
 - **Motion answers the pointer, then gets out of the way.** A highlight appears at once and fades out;
   a press shrinks the control within 0.1 s; what opens starts at 96% and closes at once; what is chosen
   glides. Nothing is over 0.3 s, and moving through a list is never animated. Under
