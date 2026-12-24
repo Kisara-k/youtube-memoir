@@ -207,6 +207,25 @@ function LinkedSlider({ controls, name, label, what, follows, max, unit, preview
   )
 }
 
+const SAMPLE_OPTIONS = ['Option 1', 'Option 2', 'Option 3'].map((label) => ({ value: label, label }))
+
+/** Working sample controls: hover, focus, press and choose show what the settings above do. Nothing here is saved. */
+function AppearancePreview() {
+  const [selected, setSelected] = useState(true)
+  const [option, setOption] = useState(SAMPLE_OPTIONS[0].value)
+  return (
+    <div className="row appearance-preview" role="group" aria-label="Preview">
+      <button type="button" className="btn primary">Primary</button>
+      <button type="button" className="btn">Secondary</button>
+      <button type="button" className="chip" aria-pressed={selected} onClick={() => setSelected(!selected)}>Toggle</button>
+      <span className="badge accent">12</span>
+      <input className="input" style={{ width: 96 }} defaultValue="Text" autoComplete="off" aria-label="Sample text field" />
+      <Select aria-label="Sample dropdown" value={option} onChange={setOption} options={SAMPLE_OPTIONS} />
+      <label className="check"><input type="checkbox" defaultChecked />Check</label>
+    </div>
+  )
+}
+
 function AppearanceCard() {
   const { state, error } = useAppearance()
   const [name, setName] = useState('')
@@ -297,15 +316,7 @@ function AppearanceCard() {
           preview={(n) => ({ '--t-button-border-color': edgeColor(n) })} />
 
         <h3 className="subhead">Preview</h3>
-        <div className="row appearance-preview" inert>
-          <button className="btn primary">Primary</button>
-          <button className="btn">Secondary</button>
-          <span className="chip" aria-pressed="true">Selected</span>
-          <span className="badge accent">12</span>
-          <input className="input" style={{ width: 96 }} defaultValue="Text" aria-label="Sample text field" />
-          <Select aria-label="Sample dropdown" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Dropdown' }]} />
-          <label className="check"><input type="checkbox" defaultChecked />Check</label>
-        </div>
+        <AppearancePreview />
         <form className="row" onSubmit={(e) => {
           e.preventDefault()
           const saved = name.trim()

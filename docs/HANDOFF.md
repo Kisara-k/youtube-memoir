@@ -30,6 +30,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   [not tested] Firefox and Safari, screen readers, how the motion feels (the test pane paints few frames).
 - [verified] One focus line on every control, all twelve pages (same record, which has a before/now/why table).
 - [verified] Animations setting (System, On, Off) and mirrored number field arrows (history 2026-12-24-animations-setting).
+- [verified] The controls in the Appearance preview work (press, type, choose); nothing in it is saved.
 - [open] The owner picks which tokens become settings (text size, density, focus line first).
 - [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the
   control classes, component tokens, `NumberField`, `Slider`, `Calendar`, toasts and tooltips; Settings has
