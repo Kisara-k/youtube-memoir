@@ -124,7 +124,7 @@ Customization (Settings, Appearance):
   and Reset keeps both.
 - Increase contrast, as a switch.
 - Every control starts on the same left edge. The ring of a chosen color is drawn inside its circle, so it
-  does not stick out past that edge.
+  does not stick out past that edge, and a toggle bar's highlight reaches the bar's edge.
 - Colors: accent color and background color, each a row of swatches (five and four presets) plus the
   saved-palette control for a custom color.
 - Corner rounding and Border strength have the same three rows: Panels, Fields, Buttons, each a

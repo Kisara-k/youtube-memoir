@@ -43,7 +43,8 @@
       transition: top var(--ui-duration-glide) var(--ui-ease), left var(--ui-duration-glide) var(--ui-ease),
         width var(--ui-duration-glide) var(--ui-ease), height var(--ui-duration-glide) var(--ui-ease);
     }
-    .seg { --glide-radius: var(--ui-button-radius-inner); --glide-bg: var(--ui-button-bg-hover); }
+    .seg { --glide-radius: var(--ui-button-radius); --glide-bg: var(--ui-button-bg-hover); }
+    .seg::before { box-sizing: border-box; border: var(--ui-border-width) solid var(--ui-field-border-color); }
     .seg:not(:has([aria-pressed="true"]))::before { display: none; }
     .seg button[aria-pressed="true"] { anchor-name: --glide; }
   }
@@ -222,16 +223,20 @@
   .slider-value.stepper { width: 66px; }
 
   /* Toggle bar (segmented control) ------------------------------------------------------------- */
+  /* The highlight covers the bar's own edge. Inset, it would start right of the controls above and below,
+     since it is far easier to see than the bar. */
   .seg {
-    display: inline-flex; gap: var(--ui-space-3xs); padding: var(--ui-space-3xs); background: var(--ui-field-bg);
+    display: inline-flex; gap: var(--ui-space-3xs); background: var(--ui-field-bg);
     border: var(--ui-border-width) solid var(--ui-field-border-color); border-radius: var(--ui-button-radius);
   }
   .seg button {
-    height: calc(var(--ui-control-height) - 4px - 2 * var(--ui-border-width)); padding: 0 var(--ui-space-md); border: 0;
-    border-radius: var(--ui-button-radius-inner); background: transparent; color: var(--t-text-2); cursor: pointer; font-size: var(--ui-control-font-size);
+    height: var(--ui-control-height); margin-block: calc(-1 * var(--ui-border-width)); padding: 0 var(--ui-space-lg); border: 0;
+    border-radius: var(--ui-button-radius); background: transparent; color: var(--t-text-2); cursor: pointer; font-size: var(--ui-control-font-size);
     font-weight: var(--ui-weight-medium); /* the same chosen or not, so nothing shifts */
     transition: var(--ui-fade), var(--ui-press);
   }
+  .seg button:first-child { margin-inline-start: calc(-1 * var(--ui-border-width)); }
+  .seg button:last-child { margin-inline-end: calc(-1 * var(--ui-border-width)); }
   .seg button:hover { color: var(--t-text); }
   .seg button:active { scale: var(--ui-press-scale); }
   .seg button[aria-pressed="true"] { color: var(--t-text); }

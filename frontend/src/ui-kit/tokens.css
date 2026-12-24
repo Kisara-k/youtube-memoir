@@ -141,7 +141,6 @@
     --ui-control-radius: var(--t-control-radius, var(--t-radius-sm, 5px));
     --ui-field-radius: var(--t-field-radius, var(--ui-control-radius)); /* inputs, dropdowns, number fields */
     --ui-button-radius: var(--t-button-radius, var(--ui-control-radius)); /* buttons, toggle bars */
-    --ui-button-radius-inner: max(0px, calc(var(--ui-button-radius) - 2px)); /* parts inset 2px in a control */
     --ui-box-radius: min(var(--ui-control-radius), 10px); /* boxes that can wrap: menu items, tooltips */
     --ui-pill-radius: calc(var(--ui-button-radius) * 3); /* chips, badges, tags: pills unless corners are tight */
     --ui-mark-radius: min(calc(var(--ui-control-radius) * 0.6), 5px); /* checkbox */
