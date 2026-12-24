@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-24
 branch: main
-history: [2026-12-24-general-rules-not-screens, 2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-24-appearance-from-theme-kit-4, 2026-12-24-general-rules-not-screens, 2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -32,15 +32,8 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
 - [verified] Animations setting (System, On, Off) and mirrored number field arrows (history 2026-12-24-animations-setting).
 - [verified] The controls in the Appearance preview work (press, type, choose); nothing in it is saved.
 - [verified] Transparency effects is System, On, Off below Animations (history 2026-12-24-transparency-setting).
-- [verified] UI rules and parts are shared in `ui-kit`, none tied to one screen (history 2026-12-24-general-rules-not-screens).
+- [verified] UI rules and parts are shared, none tied to one screen (history 2026-12-24-general-rules-not-screens).
 - [open] The owner picks which tokens become settings (text size, density, focus line first).
-- [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the
-  control classes, component tokens, `NumberField`, `Slider`, `Calendar`, toasts and tooltips; Settings has
-  sliders for corner rounding and border strength (`web/controls.py`, `controls.toml`), switches for
-  contrast, transparency and sync, color swatches, and Preferences that apply at once.
-  Browser-checked on the owner's library, dark and light: themed dropdown list, calendar pick,
-  stepper by click and arrow keys, a toast, round corners with subtle borders.
-  [not tested] Firefox, keyboard use of the calendar, forced colors.
 - [verified] Presets replace themes (history 2026-12-15-presets; `Libraries/theme-kit` 3.0.0, tag
   v3.0.0, vendored here). The app owns its settings; a preset is applied once or kept in sync.
   Browser-checked on the owner's settings, 2026-12-15: the 2.0 setup migrated with the same look
@@ -49,16 +42,13 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   change in the app reaching the preset file, sync off, delete. The owner's settings were restored.
   [not tested] two apps synced to one preset at the same time (only this app uses the kit; covered
   by the library's tests), rename from the menu, light mode after this change, Firefox.
-- [open] The owner reviews presets here before other apps adopt theme-kit 3. A preset editor is
-  planned for Atlas; the library already has create, rename, update and delete.
 - [verified] Corner rounding and Border strength both have Panels, Fields, Buttons rows with link
   toggles (Fields to Panels, Buttons to Fields), linked by default. Browser-checked 2026-12-15:
   tooltip, unlink, a separate button radius, relink.
-- [open] Field and button corner rounding and border strengths (`controls.toml`) are not in presets.
 - [open] Not done: per-setting reset.
-- [open] The owner decides whether this moves into `Libraries/theme-kit` (the folder, plus
-  `--t-control-radius`, `--t-field-border-color`, `--t-button-border-color` as settings, which
-  would also put them in presets).
+- [verified] The controls and the Appearance card come from theme-kit 4 (history
+  2026-12-24-appearance-from-theme-kit-4). All twelve pages compared before and after at the same settings:
+  same positions, sizes and colors. Dragging, saving, syncing and a second open page checked in Edge.
 - [verified] `powershell -NoProfile -File scripts/verify.ps1` passes (ruff, 82 tests, frontend lint, type check, build), 2026-12-12.
 - [verified] Appearance uses theme-kit 2 (history 2026-12-12-theme-kit-2). Browser-checked on `.library` with both theme folders redirected to a scratch folder:
   - migration from 1.0.0 rows

@@ -1,8 +1,8 @@
 # ui-kit
 
-Themed controls for apps that use theme-kit. One folder, meant to be copied whole into another app:
-a stylesheet of control classes, and React components for the controls a browser will not let CSS
-restyle. A pilot in youtube-memoir; it moves into `Libraries/theme-kit` once the owner accepts it.
+Themed controls for apps that use theme-kit: a stylesheet of control classes, React components for the
+controls a browser will not let CSS restyle, and the Appearance panel. Part of the library's `web`
+folder, which an app copies whole and never edits.
 
 **Rule for apps:** no control the browser draws. Use these instead of a bare `<select>`,
 `<input type="number">`, `<input type="date">`, the `title` tooltip, `alert()` or `confirm()`.
@@ -15,7 +15,7 @@ here, as a token, a class or a component, and let every screen use it. Rules sel
 
 | File | What it is |
 |---|---|
-| `tokens.css` | Every repeatable styling value: type, spacing, borders, focus, motion, layers, icons, surfaces, chart colors |
+| `tokens.css` | Every repeatable styling value: type, spacing, borders, focus, motion, layers, icons, surfaces |
 | `ui-kit.css` | Every control class |
 | `NumberField.tsx` | Number field with step buttons and an optional unit (replaces `type="number"`) |
 | `Slider.tsx` | Slider with its value in an editable field |
@@ -23,11 +23,15 @@ here, as a token, a class or a component, and let every screen use it. Rules sel
 | `FieldRow.tsx` | Label with its control to the right, on a shared left edge |
 | `ToggleBar.tsx` | One of a few choices, all visible |
 | `Combobox.tsx` | Both dropdowns: `Select`, and `Combobox` with search for long lists |
-| `Calendar.tsx` | Month grid for a date popover (replaces the `type="date"` popup) |
+| `DateField.tsx`, `Calendar.tsx` | Day field with a month grid (replaces `type="date"`) |
+| `TimeField.tsx` | Time of day (replaces `type="time"`) |
+| `ColorPicker.tsx`, `colors.ts` | Color circles, the custom color menu and the picker (replaces `type="color"`) |
+| `AppearanceSettings.tsx` | The whole Appearance panel |
+| `AppearanceProvider.tsx`, `useAppearance.ts` | Gives the app its appearance; `ThemeScope` shows another app's look in one area |
 | `toast.ts`, `Toasts.tsx` | Notifications: `toast('Saved')`, one `<Toasts />` at the root |
 | `Tooltips.tsx` | One delegated tooltip for every `title` and `data-tooltip` |
 
-Needs: theme-kit's stylesheet (`--t-*`), React 19, `lucide-react` for icons.
+Needs: theme-kit's stylesheet (`--t-*`), React 19, `lucide-react` for icons, `react-colorful` for the picker.
 
 ## Controls
 
@@ -50,7 +54,10 @@ Needs: theme-kit's stylesheet (`--t-*`), React 19, `lucide-react` for icons.
 | Chip, badge | `.chip`, `.badge` (`accent`, `good`, `warn`, `danger`, `mini`) | |
 | Popover | `<div popover="auto" class="popover">` anchored with `anchor-name` / `position-anchor` | The Popover API gives light dismiss, Escape and the top layer |
 | Menu | `.menu` of `.menu-item` inside a popover | |
-| Calendar | `<Calendar value onPick>` inside a popover | See `components/DateField.tsx` |
+| Date field | `<DateField label value onChange>` | "YYYY-MM-DD" by typing or from the calendar. `<Calendar value onPick>` alone goes inside a popover |
+| Time field | `<TimeField value onChange step>` | "HH:MM"; takes 9, 930 and 9:30. Up/Down, PageUp/PageDown |
+| Custom color | `<SavedColorMenu label selection seed onSelect>` in `.swatches` | Colors saved here are the app's palette |
+| Panel | `.card`, `.card-head`, `.subhead`, `.row`, `.stack` | |
 | Toast | `toast(text, 'success' | 'info' | 'error')` | Errors stay until dismissed |
 | Tooltip | `title="..."` or `data-tooltip="..."` on any element | |
 | Dialog | `.dialog-backdrop` > `.dialog` | |
@@ -79,9 +86,9 @@ documents as Foundations and Components.
   `--ui-mark-radius`, capped at 5 px. Radix makes the same split.
 - **`tokens.css` is the only place for a repeatable value.** A color, text size, weight, border,
   focus style, shadow, duration, layer or spacing step is never written in `app.css` or a component.
+  A value only one app needs is in that app's own tokens file, as `--app-...`.
   What stays where it is used: the size of one particular thing (a column, one page's grid), order
-  inside one component (`z-index` 0 to 3), 1 to 5 px optical nudges, and chart geometry in
-  `charts.tsx`.
+  inside one component (`z-index` 0 to 3), 1 to 5 px optical nudges, and chart geometry.
 - **Masters move a whole group:** `--ui-text-scale`, `--ui-space-unit`, `--ui-motion-scale` and
   `--ui-border-width`. Obsidian spaces everything on a 4 px grid, Radix Themes has one `scaling`
   value, and Minimal has an animation speed.
@@ -156,8 +163,8 @@ app, and a user snippet beats all of them, with no specificity fights. Web Aweso
 the same way (`@layer wa-theme`). Two consequences:
 
 - App styles must be layered too (`@layer app`). An unlayered rule beats every layer, including
-  `user`. The one exception in youtube-memoir is its overrides of react-colorful, which injects
-  unlayered styles.
+  `user`. The one exception is the kit's overrides of react-colorful, which injects unlayered
+  styles.
 - A theme or snippet should set tier 2 variables first and reach for classes second:
 
 ```css

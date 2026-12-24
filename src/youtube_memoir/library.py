@@ -126,19 +126,6 @@ class Library:
                              (key, json.dumps(value)))
         return self.settings()
 
-    def legacy_settings(self, keys: tuple[str, ...]) -> dict[str, Any]:
-        """Stored values of retired settings keys (not in DEFAULT_SETTINGS), for one-time migrations."""
-        marks = ", ".join("?" * len(keys))
-        rows = self.history.read().execute(f"SELECT key, value FROM settings WHERE key IN ({marks})", keys).fetchall()
-        return {r["key"]: json.loads(r["value"]) for r in rows}
-
-    def drop_settings(self, keys: tuple[str, ...]) -> None:
-        if not keys:
-            return
-        marks = ", ".join("?" * len(keys))
-        with self.history.write() as conn:
-            conn.execute(f"DELETE FROM settings WHERE key IN ({marks})", keys)
-
     def timezone_name(self) -> str:
         name = self.setting("display_timezone")
         if name:

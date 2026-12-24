@@ -1,4 +1,4 @@
-import type { HexColor } from '../lib/colors'
+import type { HexColor } from '../theme-kit/appearance'
 
 export type AccountColor = number | HexColor
 export type Platform = 'all' | 'youtube' | 'music'

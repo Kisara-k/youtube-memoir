@@ -11,8 +11,8 @@ import { isActive, wrapRule } from '../lib/jobs'
 import { ErrorBox, LoadingRows, Warning } from '../components/ui'
 import { fmtBytes, fmtNumber, fmtSpan, plural } from '../lib/format'
 import { useDebounced, useJobs } from '../state/queries'
-import { NumberField } from '../ui-kit/NumberField'
-import { ToggleBar } from '../ui-kit/ToggleBar'
+import { NumberField } from '../theme-kit/ui/NumberField'
+import { ToggleBar } from '../theme-kit/ui/ToggleBar'
 
 const KINDS: { kind: DownloadKind; label: string }[] = [
   { kind: 'details', label: 'Video and channel details' },

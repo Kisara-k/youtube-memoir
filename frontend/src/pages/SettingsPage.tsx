@@ -1,26 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, MoreHorizontal } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { KeyRound } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Settings, Status } from '../api/types'
 import { AccountsCard } from '../components/AccountsCard'
-import { ColorSwatch, SavedColorMenu } from '../components/CustomColorPicker'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
-import {
-  applyPreset, changeSettings, deletePreset, edgeColor, previewVars, renamePreset, revealPresetsFolder, savePreset, setPresetSync,
-  updateAppearance, useAppearance, useReducedMotion, type AppearanceState, type ControlValues, type Mode, type PresetSummary,
-  type SystemSwitch, type SystemSwitches,
-} from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
-import { Combobox, Select } from '../ui-kit/Combobox'
-import { FieldRow } from '../ui-kit/FieldRow'
-import { LinkedSliders } from '../ui-kit/LinkedSliders'
-import { NumberField } from '../ui-kit/NumberField'
-import { ToggleBar } from '../ui-kit/ToggleBar'
-import { toast } from '../ui-kit/toast'
+import { AppearanceSettings } from '../theme-kit/ui/AppearanceSettings'
+import { Combobox } from '../theme-kit/ui/Combobox'
+import { NumberField } from '../theme-kit/ui/NumberField'
+import { toast } from '../theme-kit/ui/toast'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
   const qc = useQueryClient()
@@ -110,193 +102,11 @@ function PreferencesCard({ settings }: { settings: Settings }) {
   )
 }
 
-const ACCENT_PRESETS = [
-  { label: 'Green', value: '#5fe0a8' }, { label: 'Blue', value: '#5b9cf5' }, { label: 'Amber', value: '#f5a25b' },
-  { label: 'Rose', value: '#f06b8f' }, { label: 'Violet', value: '#a78bfa' },
-]
-const BACKGROUND_PRESETS = [
-  { label: 'Green', value: '#2f6f5a' }, { label: 'Neutral', value: '#5f6368' }, { label: 'Blue', value: '#3d5a80' }, { label: 'Plum', value: '#6a4c7a' },
-]
-const MODES: { label: string; value: Mode }[] = [{ label: 'System', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
-const SYSTEM_SWITCH: { label: string; value: SystemSwitch }[] = [{ label: 'System', value: 'system' }, { label: 'On', value: 'on' }, { label: 'Off', value: 'off' }]
-/** Rename, delete and the folder for the chosen preset, in a popover beside the preset list. */
-function PresetMenu({ preset, folder }: { preset: PresetSummary | null; folder: string }) {
-  const id = useId()
-  const anchor = `--preset-menu-${id.replace(/[^a-zA-Z0-9]/g, '')}`
-  const menu = useRef<HTMLDivElement>(null)
-  const [name, setName] = useState(preset?.name ?? '')
-  const [seen, setSeen] = useState(preset)
-  if (preset !== seen) { setSeen(preset); setName(preset?.name ?? '') }
-  const editable = preset && !preset.built_in
-  const close = () => menu.current?.hidePopover()
-  return (
-    <>
-      <button type="button" className="btn ghost icon" popoverTarget={id} style={{ anchorName: anchor }} aria-label="Preset options" title="Preset options">
-        <MoreHorizontal aria-hidden="true" />
-      </button>
-      <div ref={menu} id={id} popover="auto" className="popover menu preset-menu" style={{ positionAnchor: anchor }}>
-        {editable && <form className="row" onSubmit={(e) => {
-          e.preventDefault()
-          if (name.trim() && name.trim() !== preset.name) void renamePreset(preset.id, name.trim()).then((ok) => { if (ok) toast('Preset renamed') })
-          close()
-        }}>
-          <input className="input" value={name} maxLength={60} aria-label="Preset name" onChange={(e) => setName(e.target.value)} />
-          <button className="btn" type="submit" disabled={!name.trim() || name.trim() === preset.name}>Rename</button>
-        </form>}
-        {editable && <button type="button" className="menu-item danger" onClick={() => {
-          close()
-          void deletePreset(preset.id).then((ok) => { if (ok) toast(`Preset "${preset.name}" deleted`) })
-        }}>Delete preset</button>}
-        {preset?.built_in && <p className="muted">{preset.name} is built in, so it cannot be renamed or deleted.</p>}
-        <button type="button" className="menu-item" title={folder} onClick={() => { close(); revealPresetsFolder() }}>Open presets folder</button>
-      </div>
-    </>
-  )
-}
-
-function PresetRows({ state }: { state: AppearanceState }) {
-  const preset = state.presets.find((p) => p.id === state.preset) ?? null
-  return (
-    <>
-      <FieldRow label="Preset" htmlFor="ap-preset">
-        <div className="row">
-          <Select id="ap-preset" value={preset?.id ?? ''} onChange={(id) => void applyPreset(id || null, state.synced)}
-            options={[{ value: '', label: 'No preset' }, ...state.presets.map((p) => ({ value: p.id, label: p.name }))]} />
-          <PresetMenu preset={preset} folder={state.paths.presets} />
-          {preset && (state.modified || state.controls.customized) && <span className="muted">Changed</span>}
-        </div>
-      </FieldRow>
-      <FieldRow label="Sync with preset" htmlFor="ap-sync">
-        <input id="ap-sync" type="checkbox" role="switch" className="switch" checked={state.synced} disabled={!preset}
-          aria-describedby="ap-sync-note" onChange={(e) => void setPresetSync(e.target.checked)} />
-        <span className="muted" id="ap-sync-note">
-          {!preset ? 'Choose a preset first'
-            : state.synced ? `Changes here and in ${preset.name} stay the same`
-              : `${preset.name} was applied once`}
-        </span>
-      </FieldRow>
-    </>
-  )
-}
-
-const SAMPLE_OPTIONS = ['Option 1', 'Option 2', 'Option 3'].map((label) => ({ value: label, label }))
-
-/** Working sample controls: hover, focus, press and choose show what the settings above do. Nothing here is saved. */
-function AppearancePreview() {
-  const [selected, setSelected] = useState(true)
-  const [option, setOption] = useState(SAMPLE_OPTIONS[0].value)
-  return (
-    <div className="row appearance-preview" role="group" aria-label="Preview">
-      <button type="button" className="btn primary">Primary</button>
-      <button type="button" className="btn">Secondary</button>
-      <button type="button" className="chip" aria-pressed={selected} onClick={() => setSelected(!selected)}>Toggle</button>
-      <span className="badge accent">12</span>
-      <input className="input" style={{ width: 96 }} defaultValue="Text" autoComplete="off" aria-label="Sample text field" />
-      <Select aria-label="Sample dropdown" value={option} onChange={setOption} options={SAMPLE_OPTIONS} />
-      <label className="check"><input type="checkbox" defaultChecked />Check</label>
-    </div>
-  )
-}
-
-/** System, On, Off for something Windows also has a switch for. */
-function SystemSwitchRow({ name, label, value, systemOff }: { name: keyof SystemSwitches; label: string; value: SystemSwitch; systemOff: boolean }) {
-  return (
-    <FieldRow label={label} id={`ap-${name}`} note={value === 'system' && systemOff && 'Turned off in Windows settings'}>
-      <ToggleBar aria-labelledby={`ap-${name}`} value={value} options={SYSTEM_SWITCH}
-        onChange={(next) => void updateAppearance({ controls: { [name]: next } })} />
-    </FieldRow>
-  )
-}
-
 function AppearanceCard() {
-  const { state, error } = useAppearance()
-  const [name, setName] = useState('')
-  const reducedMotion = useReducedMotion()
-  if (!state) return <section className="card" aria-label="Appearance"><div className="card-head"><h2>Appearance</h2></div><LoadingRows rows={3} /></section>
-  const v = state.settings
-  const c = state.controls
-  const preset = state.presets.find((p) => p.id === state.preset) ?? null
-  const canReset = (preset && state.modified) || c.customized
-  const set = changeSettings
-  const setControl = (changes: Partial<ControlValues>) => void updateAppearance({ controls: changes })
-  const moreContrast = v.contrast === 'more'
   return (
     <section className="card" aria-label="Appearance">
       <div className="card-head"><h2>Appearance</h2></div>
-      <div className="stack">
-        <PresetRows state={state} />
-        <FieldRow label="Mode" id="ap-mode">
-          <ToggleBar aria-labelledby="ap-mode" value={v.mode} onChange={(mode) => set({ mode })} options={MODES} />
-        </FieldRow>
-        <SystemSwitchRow name="animations" label="Animations" value={c.animations} systemOff={reducedMotion} />
-        <SystemSwitchRow name="transparency" label="Transparency effects" value={c.transparency} systemOff={!state.transparency_available} />
-        <FieldRow label="Increase contrast" htmlFor="ap-contrast">
-          <input id="ap-contrast" type="checkbox" role="switch" className="switch" checked={moreContrast}
-            onChange={(e) => set({ contrast: e.target.checked ? 'more' : 'standard' })} />
-        </FieldRow>
-
-        <h3 className="subhead">Colors</h3>
-        <FieldRow label="Accent color" id="ap-accent">
-          <div className="swatches" role="group" aria-labelledby="ap-accent">
-            {ACCENT_PRESETS.map((x) => (
-              <ColorSwatch key={x.value} label={x.label} color={x.value} selected={v.accent === x.value} onSelect={() => set({ accent: x.value })} />
-            ))}
-            <SavedColorMenu label="Custom accent color" selection={ACCENT_PRESETS.some((x) => x.value === v.accent) ? '' : v.accent}
-              seed={v.accent} onSelect={(accent) => set({ accent })} />
-          </div>
-        </FieldRow>
-        <FieldRow label="Background color" id="ap-background">
-          <div className="swatches" role="group" aria-labelledby="ap-background">
-            {BACKGROUND_PRESETS.map((x) => (
-              <ColorSwatch key={x.value} label={x.label} color={x.value} selected={v.surface === x.value} onSelect={() => set({ surface: x.value })} />
-            ))}
-            <SavedColorMenu label="Custom background color" selection={BACKGROUND_PRESETS.some((x) => x.value === v.surface) ? '' : v.surface}
-              seed={v.surface} onSelect={(surface) => set({ surface })} />
-          </div>
-        </FieldRow>
-
-        <h3 className="subhead">Corner rounding</h3>
-        <LinkedSliders what="corner rounding" min={0} max={20} unit="px" rows={[
-          { label: 'Panels', value: v.radius, onChange: (radius) => set({ radius: radius! }),
-            onPreview: (r) => previewVars({ '--t-radius': `${r}px`, '--t-radius-lg': `${r * 1.5}px`, '--t-radius-sm': `${r * 0.625}px`, '--t-radius-xs': `${r * 0.5}px` }) },
-          { label: 'Fields', value: c.effective.field_corners, linked: c.field_corners === null, onChange: (field_corners) => setControl({ field_corners }),
-            onPreview: (r) => previewVars({ '--t-field-radius': `${r}px` }) },
-          { label: 'Buttons', value: c.effective.button_corners, linked: c.button_corners === null, onChange: (button_corners) => setControl({ button_corners }),
-            onPreview: (r) => previewVars({ '--t-button-radius': `${r}px` }) },
-        ]} />
-
-        <h3 className="subhead">Border strength</h3>
-        <LinkedSliders what="border strength" min={0} max={100} unit="%" rows={[
-          { label: 'Panels', value: c.effective.panel_border, onChange: (panel_border) => setControl({ panel_border }),
-            onPreview: (n) => previewVars({ '--t-outline': edgeColor(n) }) },
-          { label: 'Fields', value: c.effective.field_border, linked: c.field_border === null, onChange: (field_border) => setControl({ field_border }),
-            onPreview: (n) => previewVars({ '--t-field-border-color': edgeColor(n) }),
-            fixed: moreContrast ? { value: 100, note: 'Set by Increase contrast' } : undefined },
-          { label: 'Buttons', value: c.effective.button_border, linked: c.button_border === null, onChange: (button_border) => setControl({ button_border }),
-            onPreview: (n) => previewVars({ '--t-button-border-color': edgeColor(n) }) },
-        ]} />
-
-        <h3 className="subhead">Preview</h3>
-        <AppearancePreview />
-        <form className="row" onSubmit={(e) => {
-          e.preventDefault()
-          const saved = name.trim()
-          if (saved) { void savePreset(saved).then((ok) => { if (ok) toast(`Preset "${saved}" saved`) }); setName('') }
-        }}>
-          <input className="input" value={name} maxLength={60} placeholder="New preset name" aria-label="New preset name" onChange={(e) => setName(e.target.value)} />
-          <button className="btn" type="submit" disabled={!name.trim()}>Save as new preset</button>
-          {canReset && <button className="btn ghost" type="button" onClick={() => {
-            if (preset && state.modified) void applyPreset(preset.id).then(() => updateAppearance({ reset_controls: true }))
-            else void updateAppearance({ reset_controls: true })
-          }}>
-            {preset ? `Reset to ${preset.name}` : 'Reset corners and borders'}
-          </button>}
-        </form>
-        {error && <ErrorBox error={error} />}
-        {state.warnings.length > 0 && <ul className="theme-warnings" aria-label="Settings file problems">
-          {state.warnings.map((w) => <li key={w}>{w}</li>)}
-        </ul>}
-      </div>
+      <AppearanceSettings />
     </section>
   )
 }

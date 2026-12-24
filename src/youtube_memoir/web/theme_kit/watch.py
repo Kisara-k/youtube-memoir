@@ -21,6 +21,10 @@ log = logging.getLogger(__name__)
 async def versions(
     store: Store, transparency: Callable[[], bool], stop: asyncio.Event | None = None, debounce_ms: int = 150
 ) -> AsyncIterator[str]:
+    noisy = logging.getLogger("watchfiles")
+    if noisy.level == logging.NOTSET:  # it reports every saved setting at INFO; an app may still choose a level
+        noisy.setLevel(logging.WARNING)
+
     def current() -> str:
         try:
             store.absorb()  # keep the app's own file level with a synced preset

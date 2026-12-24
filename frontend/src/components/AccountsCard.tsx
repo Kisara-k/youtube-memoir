@@ -11,7 +11,7 @@ import { api } from '../api/client'
 import type { Account, AccountColor, Overview, Settings } from '../api/types'
 import { fmtDay, fmtNumber, plural, seriesColor } from '../lib/format'
 import { useAccounts, useSettings } from '../state/queries'
-import { ColorPalette, ColorSwatch } from './CustomColorPicker'
+import { ColorPalette, ColorSwatch } from '../theme-kit/ui/ColorPicker'
 import { ErrorBox, Ph } from './ui'
 
 const PALETTE = ['Sky', 'Tangerine', 'Peacock', 'Gold', 'Flamingo', 'Basil', 'Lavender', 'Tomato']

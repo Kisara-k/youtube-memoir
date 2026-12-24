@@ -7,7 +7,7 @@ import { ListVideo } from '../components/VideoCell'
 import { clipStart, fmtDate, fmtDuration, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
-import { ToggleBar } from '../ui-kit/ToggleBar'
+import { ToggleBar } from '../theme-kit/ui/ToggleBar'
 
 const VIEWS = [
   { kind: 'clip', label: 'Clips', noun: 'clip', sort: 'time', desc: true },

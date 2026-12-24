@@ -3,7 +3,7 @@ import type { HeatCell, SeriesPoint } from '../api/types'
 import { axisTicks, labelWidth, weekRange } from '../lib/axisTicks'
 import { fmtCompact, fmtNumber } from '../lib/format'
 import { useAccounts } from '../state/queries'
-import { ToggleBar } from '../ui-kit/ToggleBar'
+import { ToggleBar } from '../theme-kit/ui/ToggleBar'
 
 export type Granularity = 'day' | 'week' | 'month' | 'year'
 
@@ -288,7 +288,7 @@ export function Heatmap({ cells, unit = 'watches' }: { cells: HeatCell[] | undef
             <span className="hl" role="rowheader">{d}</span>
             {Array.from({ length: 24 }, (_, h) => {
               const n = grid.get(`${wd}-${h}`) ?? 0
-              const color = `var(--ui-seq-${step(n)})`
+              const color = `var(--app-seq-${step(n)})`
               return <span key={h} role="cell" className="cell" data-tooltip={`${d} ${String(h).padStart(2, '0')}:00, ${fmtNumber(n)} ${unit}`}
                 data-tooltip-color={color} aria-label={`${d} ${h}:00, ${n} ${unit}`} style={{ background: color }} />
             })}
@@ -297,7 +297,7 @@ export function Heatmap({ cells, unit = 'watches' }: { cells: HeatCell[] | undef
       </div>
       <div className="legend" style={{ marginTop: 'var(--ui-space-md)', alignItems: 'center' }}>
         <span>Fewer</span>
-        {[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ width: 16, height: 10, borderRadius: 'var(--ui-chart-cell-radius)', background: `var(--ui-seq-${s})` }} />)}
+        {[1, 2, 3, 4, 5].map((s) => <span key={s} style={{ width: 16, height: 10, borderRadius: 'var(--app-chart-cell-radius)', background: `var(--app-seq-${s})` }} />)}
         <span>{!cells ? 'More' : list.length ? `More (peak ${fmtNumber(max)})` : 'More (no activity in this selection)'}</span>
       </div>
     </div>

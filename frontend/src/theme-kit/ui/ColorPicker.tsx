@@ -1,11 +1,13 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { HexColorPicker } from 'react-colorful'
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { forgetColor, rememberColor, useAppearance } from '../lib/appearance'
-import { isHexColor, normalizeHex, type HexColor } from '../lib/colors'
+import type { HexColor } from '../appearance'
+import { isHexColor, normalizeHex } from './colors'
+import { useAppearance } from './useAppearance'
 
 function ColorEditor({ initial, onApply, onCancel }: { initial: HexColor; onApply: (color: HexColor) => void; onCancel: () => void }) {
-  const { palette } = useAppearance()
+  const { state, rememberColor } = useAppearance()
+  const palette = state?.palette ?? []
   const [color, setColor] = useState(initial)
   const [text, setText] = useState<string>(initial)
   const [added, setAdded] = useState<HexColor>()
@@ -35,7 +37,7 @@ function ColorEditor({ initial, onApply, onCancel }: { initial: HexColor; onAppl
       </div>
       <div className="color-editor-actions">
         <button type="button" className="btn color-add" disabled={!hex || palette.includes(hex)}
-          onClick={() => { if (hex) { rememberColor(hex); setAdded(hex) } }}>Add color</button>
+          onClick={() => { if (hex) { void rememberColor(hex); setAdded(hex) } }}>Add color</button>
         <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
         <button type="submit" className="btn primary" disabled={!hex}>Save</button>
       </div>
@@ -70,7 +72,7 @@ function ColorPopover({ label, color, seed, children, controlRef }: {
         }} onToggle={(event) => {
           if (event.target !== event.currentTarget) return
           if (event.newState === 'open') {
-            const value = cssToken ? getComputedStyle(document.documentElement).getPropertyValue(seed) : seed
+            const value = cssToken ? getComputedStyle(event.currentTarget).getPropertyValue(seed) : seed
             setInitial(normalizeHex(value) ?? '#426778')
           } else {
             setInitial(undefined)
@@ -104,6 +106,7 @@ function AddColor({ seed, onSelect, controlRef }: {
 function SavedSwatch({ hex, selected, onSelect, onDelete }: {
   hex: HexColor; selected: boolean; onSelect: () => void; onDelete: () => void
 }) {
+  const { forgetColor } = useAppearance()
   const id = useId()
   const anchor = `--swatch-${id.replace(/[^\w-]/g, '')}`
   const trigger = useRef<HTMLButtonElement>(null)
@@ -131,7 +134,7 @@ function SavedSwatch({ hex, selected, onSelect, onDelete }: {
       }}>
       <button ref={remove} type="button" className="menu-item danger" role="menuitem" onClick={() => {
         menu.current?.hidePopover()
-        forgetColor(hex)
+        void forgetColor(hex)
         onDelete()
       }}><Trash2 aria-hidden="true" />Delete color</button>
     </div>
@@ -141,7 +144,7 @@ function SavedSwatch({ hex, selected, onSelect, onDelete }: {
 export function ColorPalette({ seed, selected, onSelect, children }: {
   seed: string; selected?: HexColor; onSelect: (color: HexColor) => void; children?: ReactNode
 }) {
-  const { palette } = useAppearance()
+  const palette = useAppearance().state?.palette ?? []
   const addButton = useRef<HTMLButtonElement>(null)
   const selectedHex = selected && normalizeHex(selected)
   return <div className="palette-row">
@@ -166,7 +169,7 @@ export function SavedColorMenu({ label, seed, selection, onSelect }: {
 function SavedColorContent({ initial, selected, close, onSelect }: {
   initial: HexColor; selected?: HexColor; close: () => void; onSelect: (color: HexColor) => void
 }) {
-  const { palette } = useAppearance()
+  const palette = useAppearance().state?.palette ?? []
   const [showPalette] = useState(() => palette.length > 0)
   const apply = (color: HexColor) => { close(); onSelect(color) }
   return showPalette ? <ColorPalette seed={initial} selected={selected} onSelect={apply} />

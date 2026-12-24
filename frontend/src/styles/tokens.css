@@ -1,0 +1,33 @@
+/* Values only this app uses. Shared ones are theme-kit's (src/theme-kit/ui/tokens.css). */
+@layer app {
+  :root {
+    --app-text-3xs: calc(10px * var(--ui-text-scale)); /* label on a thumbnail */
+    --app-drag-opacity: 0.4;
+    --app-page-width: 1440px;
+    --app-page-width-wide: 1520px;
+    --app-sidebar-width: 216px;
+    --app-tag-height: 22px;
+    --app-dropzone-border: 1.5px dashed var(--t-control-border); /* drop files here */
+    --app-group-bg: color-mix(in srgb, var(--t-raised) 45%, transparent); /* a box inside a panel */
+    --app-group-bg-nested: color-mix(in srgb, var(--t-raised) 70%, transparent);
+    --app-avatar-size: 22px;
+    --app-media-label-bg: rgb(0 0 0 / 0.72); /* text on a picture, the same in both modes */
+    --app-media-label-text: #fff;
+    --app-bar-bg: var(--t-bar); /* the proportional fill behind a ranked row */
+    --app-bar-height: 6px;
+    --app-bar-radius: 3px;
+    --app-chart-cell-radius: 2px;
+    /* Series 1 to 8 are the chart and default account colors; seq is the one-hue ramp for amounts. */
+    --app-series-1: #4fc3f7; --app-series-2: #ff8a65; --app-series-3: #46bdc6; --app-series-4: #f6bf26;
+    --app-series-5: #f6aea9; --app-series-6: #33b679; --app-series-7: #b39ddb; --app-series-8: #e85e58;
+    --app-series-lightness-min: 0.65; --app-series-lightness-max: 0.88; /* bounds for a custom account color */
+    --app-seq-0: #1f2733; --app-seq-1: #184f95; --app-seq-2: #256abf; --app-seq-3: #3987e5; --app-seq-4: #6da7ec; --app-seq-5: #b7d3f6;
+  }
+
+  :root[data-theme="light"] {
+    --app-series-1: #027eb9; --app-series-2: #d54a1d; --app-series-3: #00796b; --app-series-4: #a77900;
+    --app-series-5: #cb6862; --app-series-6: #0b8043; --app-series-7: #8164b3; --app-series-8: #d50000;
+    --app-series-lightness-min: 0.39; --app-series-lightness-max: 0.58;
+    --app-seq-0: #eef3fa; --app-seq-1: #cde2fb; --app-seq-2: #9ec5f4; --app-seq-3: #5598e7; --app-seq-4: #2a78d6; --app-seq-5: #184f95;
+  }
+}

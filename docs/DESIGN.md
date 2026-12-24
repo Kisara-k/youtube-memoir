@@ -4,11 +4,12 @@ Visual direction and tokens for the web interface. Reference-grounded: derived f
 analytics dashboards (KPI strip plus chart card, ranked lists with proportional bars, sidebar
 navigation). Since 2026-12-12 the surfaces follow the owner's franziska-studio glass look (owner's
 reference): green-tinted charcoal, a soft accent glow on the page, translucent panels with a faint
-tinted hairline. Color roles come from the workspace's theme-kit 3 (`src/youtube_memoir/web/theme_kit/`
+tinted hairline. Color roles come from the workspace's theme-kit 4 (`src/youtube_memoir/web/theme_kit/`
 and `frontend/src/theme-kit/`, vendored from the workspace library `Libraries/theme-kit`, whose DESIGN.md
-and research/ give the reasons; never edit the copies). Every repeatable
-styling value lives in `frontend/src/ui-kit/tokens.css`; stylesheets and components use only those
-variables.
+and research/ give the reasons; never edit the copies). Every
+styling value apps share is in the kit's `ui/tokens.css`; values only this app uses (charts, account
+colors, sidebar and page widths) are in `frontend/src/styles/tokens.css` as `--app-...`. Stylesheets
+and components use only those variables.
 
 ## Layout
 - Left sidebar 216 px (navigation grouped: Insights, Library, Archive), content area max 1440 px with
@@ -82,10 +83,8 @@ variables.
   comments as a compact message list) only when the video is on a list.
 
 ## Color roles
-The app's appearance settings are its own: accent color, background color, corner
-radius, outline, mode and contrast, in its `appearance.toml`; animations, transparency and control shape
-are in `controls.toml`. A preset is a named set of those
-settings (built in: Glass Green, which a new install starts from; Tempo; Graphite). The backend
+The app's appearance settings are its own, all in its `appearance.toml`. A preset is a named set of all
+those settings (built in: Glass Green, which a new install starts from; Tempo; Graphite). The backend
 resolves every role and serves the result as `/api/theme.css`. Each role is measured against every
 background it is used on and adjusted in lightness until it passes WCAG 2.2: 4.5:1 for text, 3:1 for
 control borders, focus and the accent fill. Under more contrast the targets are 7:1 and 4.5:1. So
@@ -97,7 +96,7 @@ resolved colors.
 | `--ui-page-bg`, `--ui-page-glow` | `--t-bg`, `--t-glow-1`, `--t-glow-2` | the glow gradient is composed in the token file (accent top left, surface top right) |
 | `--ui-panel-bg`, `--ui-panel-bg-solid` | `--t-panel`, `--t-panel-solid` | glass panel alpha is solved per theme (Glass Green dark: 0.87) |
 | `--ui-popover-bg`, `--ui-popover-bg-solid` | `--t-overlay`, `--t-overlay-solid` | popovers, dialogs and the sticky filter bar; near-opaque so text passes over any content |
-| `--ui-panel-border-color` | `--t-outline` | panel edge from the Outlines setting (none, subtle, strong) |
+| `--ui-panel-border-color` | `--t-outline` | panel edge, from Border strength, Panels |
 | `--ui-line-color` | `--t-line` | dividers, gridlines, empty bar tracks |
 | `--ui-focus-color` | `--t-focus` | one color for every focus style |
 
@@ -108,7 +107,7 @@ Glass: panels are translucent over the page glow and carry a 1 px inset outline.
 where content passes beneath: the filter bar, popovers and dialogs. The Transparency effects setting
 decides: System is glass unless Windows (its "Transparency effects" switch, which the backend also
 reads) or the browser asks for reduced transparency; On is glass even then; Off is solid. More contrast
-and forced colors are always solid. A preset's `material` is not used in this app.
+and forced colors are always solid.
 
 Customization (Settings, Appearance):
 - Preset: a list with "No preset" first. Choosing a preset applies it: its settings are copied into
@@ -120,8 +119,7 @@ Customization (Settings, Appearance):
   settings are only its own. It is disabled, with the reason, until a preset is chosen.
 - Mode: match system, light or dark.
 - Animations and, below it, Transparency effects: system, on or off. System follows the Windows setting
-  of the same kind, and a line beside it says so when Windows has it off. Neither is part of a preset,
-  and Reset keeps both.
+  of the same kind, and a line beside it says so when Windows has it off.
 - Increase contrast, as a switch.
 - Every control starts on the same left edge. The ring of a chosen color is drawn inside its circle, so it
   does not stick out past that edge, and a toggle bar's highlight reaches the bar's edge.
@@ -140,11 +138,11 @@ Customization (Settings, Appearance):
 - The word "theme" is not used on screen: the sidebar button says Light mode or Dark mode.
 - A note appears when the accent had to move noticeably to stay readable. Problems in the settings
   or preset files are listed under the card.
-- Field and button corner rounding and the three border strengths are this app's own for now, kept in
-  `controls.toml` beside its `appearance.toml`; the card does not say so. A field border under 100%
-  is below 3:1 edge contrast, and Increase contrast restores the full border; the card does not
-  explain that either. They are not part of presets yet. "Reset to <preset>" clears these too.
-- Settings follows `frontend/src/ui-kit/README.md`, "Settings pages": wording from shipping apps,
+- Everything on the card is part of a preset, so applying one can change every setting, mode included.
+  The card is the kit's `AppearanceSettings`, the same in every app.
+- A field border under 100% is below 3:1 edge contrast, and Increase contrast restores the full border;
+  the card does not explain that.
+- Settings follows `frontend/src/theme-kit/ui/README.md`, "Settings pages": wording from shipping apps,
   everything applies at once (Preferences has no Save button), units inside number fields.
 - The time zone is a searchable dropdown (`Combobox`). The API key card says only that the key stays
   on this computer; when the key comes from an environment variable the field is replaced by that
@@ -153,11 +151,11 @@ Customization (Settings, Appearance):
 ## Controls
 Consistency comes first: a change to how one control looks or behaves is made to every control with the
 same trait, in the shared rule, in the same commit. Feedback that points at one screen is read as a general
-rule: it goes into `ui-kit` once and every screen uses it, never into that screen's own code.
+rule: it goes into the kit (`Libraries/theme-kit`, `web/ui`) once and every screen of every app uses it, never into that screen's own code.
 
-Every control comes from `frontend/src/ui-kit/` (its README has the convention, the control list and
+Every control comes from `frontend/src/theme-kit/ui/` (its README has the convention, the control list and
 the sources). No control is drawn by the browser: dropdowns are `Select`, or `Combobox`
-when the list is long enough to search, never a `<select>`; number fields are `NumberField`, the date popup is `Calendar`,
+when the list is long enough to search, never a `<select>`; number fields are `NumberField`, dates are `DateField`,
 checkboxes and radios are restyled, hover text goes through `Tooltips`, and confirmations of a save
 are toasts. Component tokens are `--ui-<part>-<property>[-<state>]`, defined from the kit's `--t-*`
 roles. Styles are in cascade layers `ui-kit, app, theme, user`; the last two are reserved for theme

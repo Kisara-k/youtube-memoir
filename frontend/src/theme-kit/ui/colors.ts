@@ -1,4 +1,4 @@
-export type HexColor = `#${string}`
+import type { HexColor } from '../appearance'
 
 export function isHexColor(value: unknown): value is HexColor {
   return typeof value === 'string' && value.length === 7 && /^#[\da-f]{6}$/i.test(value)

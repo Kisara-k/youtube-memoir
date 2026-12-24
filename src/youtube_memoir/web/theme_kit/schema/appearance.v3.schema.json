@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "theme-kit/appearance.v2.schema.json",
+  "$id": "theme-kit/appearance.v3.schema.json",
   "title": "theme-kit app appearance",
   "description": "One app's own appearance settings, and the preset it applied or keeps in sync with.",
   "type": "object",
@@ -59,6 +59,24 @@
           "default": "standard",
           "description": "more raises every contrast target (7:1 text) and uses solid surfaces."
         },
+        "animations": {
+          "enum": [
+            "system",
+            "on",
+            "off"
+          ],
+          "default": "system",
+          "description": "system follows the operating system's animation setting."
+        },
+        "transparency": {
+          "enum": [
+            "system",
+            "on",
+            "off"
+          ],
+          "default": "system",
+          "description": "Translucent panels. system follows the operating system's transparency setting."
+        },
         "accent": {
           "$ref": "#/$defs/color",
           "description": "Accent color: buttons, links, selection, focus."
@@ -67,29 +85,75 @@
           "$ref": "#/$defs/color",
           "description": "Background color. Only its hue and a little of its saturation are used."
         },
-        "material": {
-          "enum": [
-            "glass",
-            "solid"
-          ],
-          "default": "glass",
-          "description": "glass: translucent panels over the app's backdrop; solid: opaque."
-        },
         "radius": {
           "type": "integer",
           "minimum": 0,
           "maximum": 20,
           "default": 8,
-          "description": "Corner radius in pixels."
+          "description": "Panel corner radius in pixels."
         },
-        "outline": {
-          "enum": [
-            "none",
-            "subtle",
-            "strong"
+        "field_corners": {
+          "anyOf": [
+            {
+              "const": "linked"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            }
           ],
-          "default": "subtle",
-          "description": "Decorative panel edges."
+          "default": "linked",
+          "description": "Field corner radius in pixels; linked follows panels."
+        },
+        "button_corners": {
+          "anyOf": [
+            {
+              "const": "linked"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            }
+          ],
+          "default": "linked",
+          "description": "Button corner radius in pixels; linked follows fields."
+        },
+        "panel_border": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 22,
+          "description": "Panel border strength, percent of the full control border."
+        },
+        "field_border": {
+          "anyOf": [
+            {
+              "const": "linked"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          ],
+          "default": "linked",
+          "description": "Field border strength in percent; linked follows panels."
+        },
+        "button_border": {
+          "anyOf": [
+            {
+              "const": "linked"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          ],
+          "default": "linked",
+          "description": "Button border strength in percent; linked follows fields."
         },
         "light": {
           "$ref": "#/$defs/mode"
@@ -102,7 +166,7 @@
   },
   "properties": {
     "schema": {
-      "const": 2
+      "const": 3
     },
     "preset": {
       "type": "string",

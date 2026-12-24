@@ -1,11 +1,11 @@
 import { BarChart3, Bookmark, Download, FileInput, GitMerge, ListOrdered, ListVideo, MessageSquare, Moon, Search, Settings, Sun, Tv, UserCheck } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
-import { updateAppearance, useResolvedTheme } from '../lib/appearance'
 import { accountSelection, useFilters, useSidebarSearch } from '../state/filters'
 import { useAccounts, useJobs, useStatus } from '../state/queries'
-import { DateField } from './DateField'
-import { ToggleBar } from '../ui-kit/ToggleBar'
+import { DateField } from '../theme-kit/ui/DateField'
+import { ToggleBar } from '../theme-kit/ui/ToggleBar'
+import { useAppearance } from '../theme-kit/ui/useAppearance'
 
 /** A running download's percentage, visible from every page. */
 function DownloadBadge() {
@@ -33,8 +33,8 @@ export function Shell() {
     if (previousPath.current !== pathname && navigation !== 'POP') window.scrollTo(0, 0)
     previousPath.current = pathname
   }, [pathname, navigation])
-  const theme = useResolvedTheme()
-  const toggle = () => void updateAppearance({ settings: { mode: theme === 'dark' ? 'light' : 'dark' } })
+  const { mode: theme, patch } = useAppearance()
+  const toggle = () => void patch({ mode: theme === 'dark' ? 'light' : 'dark' })
   const status = useStatus()
   useEffect(() => {
     if (status.data?.timezone) document.documentElement.dataset.tz = status.data.timezone

@@ -8,7 +8,7 @@ import { ListVideo } from '../components/VideoCell'
 import { fmtDate, fmtDateTime, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
-import { ToggleBar } from '../ui-kit/ToggleBar'
+import { ToggleBar } from '../theme-kit/ui/ToggleBar'
 
 const KINDS = [['comment', 'Comments', 'comment'], ['live_chat', 'Live chat', 'live chat message']] as const
 

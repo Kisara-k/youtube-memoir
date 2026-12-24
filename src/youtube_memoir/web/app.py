@@ -139,7 +139,7 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
     staging_dir = library.root / "staging"
     staging_dir.mkdir(exist_ok=True)
     app.state.library, app.state.jobs = library, jobs
-    app.state.theme = theme.install(app, library, theme_stop)
+    app.state.theme = theme.install(app, theme_stop)
 
     @app.middleware("http")
     async def require_app_header(request: Request, call_next):

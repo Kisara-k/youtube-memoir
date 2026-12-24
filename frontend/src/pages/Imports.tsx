@@ -9,7 +9,7 @@ import { AccountDot, ErrorBox, LoadingRows, SortHeader, Warning } from '../compo
 import { useSort } from '../state/filters'
 import { useAccounts, useStatus } from '../state/queries'
 import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
-import { Select } from '../ui-kit/Combobox'
+import { Select } from '../theme-kit/ui/Combobox'
 
 interface Choice { label: string; account_id: number | null }
 

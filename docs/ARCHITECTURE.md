@@ -128,19 +128,15 @@ set, 2026-11-26: overview 136 ms (music) and 174 ms (YouTube) against 78 ms unfi
 **Display preferences.** Account order and colors are library settings (`account_order`,
 `account_colors` in the settings table), so they follow the library and its backups. Color values
 accept a numeric palette slot or a validated `#rrggbb` seed. Appearance is not a library setting:
-`web/theme.py` wires the vendored theme-kit 3 (`web/theme_kit/`) to `/api/theme` (state; PUT
-changes settings), `/api/theme/preset` (apply a preset, or none), `/api/theme/sync`,
-`/api/theme/presets` (save the current look; PATCH renames, DELETE deletes), `/api/theme/reveal`,
-`/api/theme.css` (ETag, no-cache) and `/api/theme/events` (SSE version stream from a `watchfiles`
-watcher). Files: this app's own settings in `%APPDATA%\youtube-memoir\appearance.toml`
-(`MEMOIR_CONFIG_DIR`); presets in `%APPDATA%\Agentic\presets\` (`AGENTIC_PRESETS_DIR`). The app's
-look comes from its own file; only while it syncs with a preset do the preset's settings win, and
-then the watcher also copies them into the app's file. No process runs between apps: the preset file
-is the shared state. At start `migrate_v2` turns a theme-kit 2 setup (theme, overrides, a followed
-shared appearance) into own settings and presets (history 2026-12-15-presets). `index.html`
+`web/theme.py` opens the store named in `theme-kit.json` and mounts the vendored theme-kit's routes
+(`web/theme_kit/routes.py`): `/api/theme` (GET state, POST one operation), `/api/theme.css` (ETag,
+no-cache) and `/api/theme/events` (SSE version stream). The operations and files are in the library's
+README. This app's own settings are in `%APPDATA%\youtube-memoir\appearance.toml` (`MEMOIR_CONFIG_DIR`),
+presets in `%APPDATA%\Agentic\presets\` (`AGENTIC_PRESETS_DIR`). At start an old `controls.toml` is
+taken over once and renamed `controls.v2.toml`. `index.html`
 links the stylesheet render-blocking and sets `data-theme` from its `--t-mode` before first paint;
-`lib/appearance.ts` keeps Settings state and saves each change at once. The saved color swatches live in the
-appearance file too. Leftover 1.0.0 `appearance_*` settings rows are deleted at start. An
+`lib/appearance.ts` connects the kit's Appearance panel to these routes. The saved color swatches live in the
+appearance file too. An
 empty account selection is sent as `accounts=none` and matches nothing. Table column order is per
 browser too (`memoir-columns-<table>`, `lib/columns.ts`).
 

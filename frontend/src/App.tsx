@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
 import { Shell } from './components/layout'
-import { Toasts } from './ui-kit/Toasts'
-import { Tooltips } from './ui-kit/Tooltips'
+import { Toasts } from './theme-kit/ui/Toasts'
+import { Tooltips } from './theme-kit/ui/Tooltips'
+import { AppearanceProvider } from './theme-kit/ui/AppearanceProvider'
 import { Empty } from './components/ui'
+import { appearance } from './lib/appearance'
 import { DownloadsPage } from './pages/Downloads'
 import { ChannelDetail, Channels } from './pages/Channels'
 import { Comments } from './pages/Comments'
@@ -22,6 +24,7 @@ const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000,
 
 export default function App() {
   return (
+    <AppearanceProvider appearance={appearance}>
     <QueryClientProvider client={client}>
       <BrowserRouter>
         <Tooltips />
@@ -49,5 +52,6 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
+    </AppearanceProvider>
   )
 }

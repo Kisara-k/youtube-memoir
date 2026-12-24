@@ -32,7 +32,6 @@ import tomlkit
 
 from .model import (
     DEFAULTS,
-    LOOK_KEYS,
     MODES,
     PRESET_ID,
     SCHEMA_VERSION,
@@ -46,10 +45,13 @@ from .model import (
     Values,
     check_schema,
     look_of,
+    outdated,
     overlay,
     parse_appearance,
     parse_preset,
+    parse_settings,
     setting_value,
+    upgrade_settings,
 )
 from .render import Rendered, render
 from .resolve import ROLES
@@ -185,7 +187,7 @@ class State:
     appearance: Appearance  # the app's own file
     preset: Preset | None  # the preset the app applied or syncs with, when it still exists
     synced: bool  # the preset's settings win, and the app's changes go to the preset too
-    modified: bool  # the app's settings differ from that preset's (only when not synced)
+    modified: bool  # not synced, and the settings differ from that preset's (without one, from the app's defaults)
     values: Values  # what is in effect: every setting has a value
     look: Look
     presets: dict[str, Preset]
@@ -205,13 +207,16 @@ class Store:
         presets_dir: Path | None = None,
         *,
         default_preset: str | None = DEFAULT_PRESET_ID,
+        defaults: dict[str, Any] | None = None,
         bundled_dir: Path = BUNDLED_PRESETS,
     ):
-        """`default_preset` is applied (not synced) the first time, while the app has no file yet."""
+        """The app's first look, while it has no file yet: `defaults`, a `[settings]` table with the
+        app's own look, or else `default_preset`, applied and not synced."""
         self.app_dir = Path(app_dir)
         self.presets_dir = Path(presets_dir) if presets_dir else presets_root()
         self.bundled_dir = bundled_dir
-        self.default_preset = default_preset
+        self.defaults: Settings = parse_settings(defaults, "app defaults", [], set(ROLES))
+        self.default_preset = None if defaults else default_preset
         self._last_good: dict[Path, _Cached] = {}
         self._lock = threading.RLock()
 
@@ -316,14 +321,20 @@ class Store:
         merged = overlay(mine, (preset.values, preset.modes)) if preset else mine
         synced = bool(preset and own.sync)
         values, modes = merged if synced else mine
-        modified = bool(preset) and not synced and _full(merged) != _full(mine)
-        full = {**DEFAULTS, **values}
-        return State(own, preset, synced, modified, full, look_of(full, modes), presets, warnings)
+        full = self._full((values, modes))
+        modified = not synced and full != self._full(merged if preset else ({}, {}))
+        return State(own, preset, synced, modified, full[0], look_of(*full), presets, warnings)
+
+    def _full(self, settings: Settings) -> Settings:
+        """The settings with the app's defaults under them, so every one has a value."""
+        return overlay(({**DEFAULTS, **self.defaults[0]}, self.defaults[1]), settings)
 
     def render(self, *, transparency: bool = True, state: State | None = None) -> tuple[Rendered, str, State]:
         st = state or self.state()
-        out = render(st.look, mode=st.values["mode"], contrast=st.values["contrast"], transparency=transparency)
-        return out, _digest(out.css.encode()), st
+        out = render(st.values, st.look.modes, transparency=transparency)
+        # The version also covers what the stylesheet does not show, so open pages update their settings too.
+        link = (st.values, st.preset, st.synced, st.appearance.palette, [(p.id, p.name) for p in st.presets.values()])
+        return out, _digest((out.css + repr(link)).encode()), st
 
     # Writing -------------------------------------------------------------------------------------
     def _head(self, kind: str) -> str:
@@ -342,10 +353,13 @@ class Store:
                 raw = path.read_bytes()
             except FileNotFoundError:
                 raw = b""
-            text = raw.decode("utf-8-sig")
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError as e:
+                raise WriteRefused(f"{path} is not UTF-8 text; fix or delete it first") from e
             if raw:
                 try:
-                    doc = tomlkit.parse(text)
+                    doc = tomlkit.parse(re.sub(r"^(#:schema .*)\.v[12]\.schema", rf"\1.v{SCHEMA_VERSION}.schema", text))
                     check_schema(doc.unwrap(), path.name, [])
                 except SchemaTooNew as e:
                     raise WriteRefused(str(e)) from e
@@ -353,6 +367,12 @@ class Store:
                     raise WriteRefused(f"{path} is not valid TOML ({e}); fix or delete it first") from e
             else:
                 doc = tomlkit.parse(self._head(kind))
+            if not isinstance(doc.get("settings", {}), dict):
+                raise WriteRefused(f"{path}: settings must be a table; fix or delete it first")
+            if outdated(doc):
+                if "settings" in doc:
+                    upgrade_settings(doc["settings"])
+                doc["schema"] = SCHEMA_VERSION
             edit(doc)
             new_text = tomlkit.dumps(doc)
             if text.endswith("\n") and not text.endswith("\n\n"):
@@ -477,6 +497,16 @@ class Store:
                 self.absorb()
                 self._patch_file(self.app_file, kind="appearance", edit=lambda doc: doc.pop("sync", None))
 
+    def reset(self) -> None:
+        """Back to the preset the app has, or without one to the app's defaults."""
+        with self._lock:
+            self.ensure_dirs()
+            st = self.state()
+            if st.preset:
+                self._apply(st.preset.id, sync=st.synced)
+            elif self.app_file.exists():
+                self._patch_file(self.app_file, kind="appearance", edit=lambda doc: doc.pop("settings", None))
+
     def absorb(self) -> bool:
         """While synced, copy the preset's current settings into the app's own file, so the app keeps
         its look if the preset is deleted or the sync is stopped. Returns True if the file changed.
@@ -500,14 +530,13 @@ class Store:
 
     # Presets -------------------------------------------------------------------------------------
     def create_preset(self, name: str, values: Values | None = None, *, select: bool = True) -> str:
-        """Write a new preset and return its id. Without `values` it takes the app's current look
-        (colors, transparency, corners, outline; not mode or contrast). With `select` the app is
-        linked to it, not synced."""
+        """Write a new preset and return its id. Without `values` it takes every setting the app has
+        now. With `select` the app is linked to it, not synced."""
         with self._lock:
             self.ensure_dirs()
             st = self.state()
             if values is None:
-                chosen: Values = {k: st.values[k] for k in LOOK_KEYS}
+                chosen: Values = dict(st.values)
                 modes = st.look.modes
             else:
                 chosen, modes = _checked(values, allow_none=False), {}
@@ -561,102 +590,3 @@ class Store:
             if preset is None:
                 raise ValueError(f"no preset {preset_id!r}")
             self._patch_preset(preset, lambda doc: _set_values(doc, changes))
-
-    # Migration from theme-kit 2 -------------------------------------------------------------------
-    def migrate_v2(self, old_shared: Path | None = None) -> bool:
-        """Move a theme-kit 2 setup to presets, once. `old_shared` is the old shared folder
-        (`%APPDATA%\\Agentic\\theme`): its user themes become presets, and the app's file, which named
-        a theme and its changes (or followed the shared appearance), becomes the app's own settings
-        with that theme applied as a preset. Old files are left in place. Returns True if the app's
-        file was rewritten."""
-        with self._lock:
-            self.ensure_dirs()
-            old_themes = old_shared / "themes" if old_shared else None
-            if old_themes and old_themes.is_dir():
-                for path in sorted(old_themes.glob("*.toml")):
-                    preset_id = path.stem.lower()
-                    data = _raw(path)
-                    if data is None or not PRESET_ID.match(preset_id) or self.preset_file(preset_id).exists():
-                        continue
-                    values, modes = _v1_theme(data)
-                    name = data.get("name") if isinstance(data.get("name"), str) else preset_id
-                    desc = data.get("description") if isinstance(data.get("description"), str) else ""
-                    write_atomic(self.preset_file(preset_id), self._preset_text(name, desc, values, modes))
-            own = _raw(self.app_file)
-            if own is None or own.get("schema") != 1:
-                return False
-            source = own
-            if own.get("follow", "shared") != "app" and old_shared:
-                source = _raw(old_shared / APPEARANCE) or {}
-            presets = self.presets()
-            theme_id = source.get("theme") if isinstance(source.get("theme"), str) else DEFAULT_PRESET_ID
-            preset = presets.get(theme_id) or presets.get(DEFAULT_PRESET_ID)
-            settings: Settings = (dict(preset.values), dict(preset.modes)) if preset else ({}, {})
-            changed: Values = {}
-            overrides = source.get("overrides")
-            table = overrides.get(theme_id) if isinstance(overrides, dict) else None
-            for key, value in table.items() if isinstance(table, dict) else ():
-                if key in LOOK_KEYS and (v := setting_value(key, value, key, [])) is not None:
-                    changed[key] = v
-            for key in ("mode", "contrast"):
-                if key in source and (v := setting_value(key, source[key], key, [])) is not None:
-                    changed[key] = v
-            values, modes = overlay(settings, (changed, {}))
-            doc = tomlkit.parse(self._head("appearance"))
-            if preset:
-                doc["preset"] = preset.id
-            palette = [
-                c.lower()
-                for c in source.get("palette", [])
-                if isinstance(c, str) and setting_value("accent", c, "", [])
-            ]
-            if palette:
-                arr = tomlkit.array()
-                arr.extend(list(dict.fromkeys(palette)))
-                doc["palette"] = arr
-            _set_values(doc, {k: values[k] for k in SETTING_KEYS if k in values})
-            if modes:
-                _set_modes(doc, modes)
-            backup = self.app_file.with_name("appearance.v1.toml")
-            if not backup.exists():
-                shutil.copyfile(self.app_file, backup)
-            write_atomic(self.app_file, tomlkit.dumps(doc))
-            return True
-
-
-def _full(settings: Settings) -> Settings:
-    return {**DEFAULTS, **settings[0]}, settings[1]
-
-
-def _raw(path: Path) -> dict[str, Any] | None:
-    try:
-        return tomllib.loads(path.read_bytes().decode("utf-8-sig"))
-    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
-        return None
-
-
-def _v1_theme(data: dict[str, Any]) -> Settings:
-    """A theme-kit 2 theme file ([seeds], [style], [light], [dark]) as preset settings."""
-    flat = {
-        **(data.get("seeds") if isinstance(data.get("seeds"), dict) else {}),
-        **(data.get("style") if isinstance(data.get("style"), dict) else {}),
-    }
-    values = {k: v for k in LOOK_KEYS if k in flat and (v := setting_value(k, flat[k], k, [])) is not None}
-    modes: dict[str, ModeBlock] = {}
-    for mode in MODES:
-        block = data.get(mode)
-        if not isinstance(block, dict):
-            continue
-        seeds = {
-            k: v.lower()
-            for k, v in (block.get("seeds") or {}).items()
-            if k in SEED_KEYS and setting_value(k, v, k, []) is not None
-        }
-        roles = {
-            k: v.lower()
-            for k, v in (block.get("roles") or {}).items()
-            if k in ROLES and setting_value("accent", v, k, []) is not None
-        }
-        if seeds or roles:
-            modes[mode] = ModeBlock(seeds, roles)
-    return values, modes

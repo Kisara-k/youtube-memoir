@@ -7,7 +7,7 @@ import { Availability, Avatar, Changed, CountSplit, Ph } from '../components/ui'
 import { blobUrl, fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
-import { ToggleBar } from '../ui-kit/ToggleBar'
+import { ToggleBar } from '../theme-kit/ui/ToggleBar'
 
 const SHOW = [['all', 'All'], ['watched', 'Watched'], ['unwatched', 'Never watched']] as const
 

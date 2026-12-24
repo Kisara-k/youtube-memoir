@@ -1,6 +1,6 @@
 import { CalendarDays } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
-import { Calendar } from '../ui-kit/Calendar'
+import { Calendar } from './Calendar'
 
 type Boundary = 'start' | 'end'
 
@@ -21,6 +21,7 @@ function parseDay(input: string, boundary?: Boundary) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? day : undefined
 }
 
+/** A day as "YYYY-MM-DD" with a calendar (ui-kit README, "Date field"). `boundary` lets a year or month stand for its first or last day. */
 export function DateField({ label, value, onChange, boundary }: {
   label: string; value: string; onChange: (day: string) => void; boundary?: Boundary
 }) {

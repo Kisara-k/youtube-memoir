@@ -15,27 +15,43 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MODES = ("light", "dark")
-MATERIALS = ("glass", "solid")
-OUTLINES = ("none", "subtle", "strong")
-CONTRASTS = ("standard", "more")
-MODE_PREFS = ("system", "light", "dark")
+LINKED = "linked"  # fields follow panels, buttons follow fields
 SEED_KEYS = ("accent", "surface")
-STYLE_KEYS = ("material", "radius", "outline")
-LOOK_KEYS = SEED_KEYS + STYLE_KEYS
-SETTING_KEYS = ("mode", "contrast") + LOOK_KEYS
+# Settings with fixed choices, and settings that are whole numbers: (highest, may be linked, unit).
+CHOICES: dict[str, tuple[str, ...]] = {
+    "mode": ("system", "light", "dark"),
+    "contrast": ("standard", "more"),
+    "animations": ("system", "on", "off"),
+    "transparency": ("system", "on", "off"),
+}
+NUMBERS: dict[str, tuple[int, bool, str]] = {
+    "radius": (20, False, "pixels"),
+    "field_corners": (20, True, "pixels"),
+    "button_corners": (20, True, "pixels"),
+    "panel_border": (100, False, "percent"),
+    "field_border": (100, True, "percent"),
+    "button_border": (100, True, "percent"),
+}
+SETTING_KEYS = (*CHOICES, *SEED_KEYS, *NUMBERS)
 DEFAULTS: dict[str, Any] = {
     "mode": "system",
     "contrast": "standard",
+    "animations": "system",
+    "transparency": "system",
     "accent": "#5fe0a8",
     "surface": "#2f6f5a",
-    "material": "glass",
     "radius": 8,
-    "outline": "subtle",
+    "field_corners": LINKED,
+    "button_corners": LINKED,
+    "panel_border": 22,
+    "field_border": LINKED,
+    "button_border": LINKED,
 }
-PRESET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
-HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+OUTLINE_SHARE = {"none": 0, "subtle": 22, "strong": 40}  # schema 2 outline, as a panel border
+PRESET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}\Z")
+HEX = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 
 Mode = Literal["light", "dark"]
 Values = dict[str, Any]  # a partial set of settings: an absent key means "none"
@@ -52,13 +68,6 @@ class Seeds:
 
 
 @dataclass(frozen=True)
-class Style:
-    material: str = DEFAULTS["material"]
-    radius: int = DEFAULTS["radius"]
-    outline: str = DEFAULTS["outline"]
-
-
-@dataclass(frozen=True)
 class ModeBlock:
     """Per-mode extras, written by hand in a file: seeds for one mode, and exact role colors."""
 
@@ -68,10 +77,9 @@ class ModeBlock:
 
 @dataclass(frozen=True)
 class Look:
-    """What the resolver turns into colors: every look setting has a value."""
+    """What the resolver turns into colors: a color for each mode."""
 
     seeds: Seeds = Seeds()
-    style: Style = Style()
     modes: dict[str, ModeBlock] = field(default_factory=dict)
 
     def seeds_for(self, mode: str) -> Seeds:
@@ -112,16 +120,20 @@ def _hex(value: Any, where: str, warnings: Warnings) -> str | None:
 
 
 def _choice(value: Any, allowed: tuple[str, ...], where: str, warnings: Warnings) -> str | None:
-    if value in allowed:
+    if isinstance(value, str) and value in allowed:
         return value
     warnings.append(f"{where}: expected one of {', '.join(allowed)}, got {value!r}")
     return None
 
 
-def _radius(value: Any, where: str, warnings: Warnings) -> int | None:
-    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 20:
+def _number(key: str, value: Any, where: str, warnings: Warnings) -> int | str | None:
+    highest, linkable, unit = NUMBERS[key]
+    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= highest:
         return value
-    warnings.append(f"{where}: expected a whole number of pixels from 0 to 20, got {value!r}")
+    if linkable and value == LINKED:
+        return LINKED
+    also = ', or "linked"' if linkable else ""
+    warnings.append(f"{where}: expected a whole number of {unit} from 0 to {highest}{also}, got {value!r}")
     return None
 
 
@@ -143,20 +155,38 @@ def _unknown(data: dict[str, Any], known: set[str], where: str, warnings: Warnin
 
 def setting_value(key: str, value: Any, where: str, warnings: Warnings) -> Any:
     """One setting, checked. None (with a warning) when it is not a valid value for that setting."""
-    if key == "mode":
-        return _choice(value, MODE_PREFS, where, warnings)
-    if key == "contrast":
-        return _choice(value, CONTRASTS, where, warnings)
-    if key == "material":
-        return _choice(value, MATERIALS, where, warnings)
-    if key == "outline":
-        return _choice(value, OUTLINES, where, warnings)
-    if key == "radius":
-        return _radius(value, where, warnings)
+    if key in CHOICES:
+        return _choice(value, CHOICES[key], where, warnings)
+    if key in NUMBERS:
+        return _number(key, value, where, warnings)
     if key in SEED_KEYS:
         return _hex(value, where, warnings)
     warnings.append(f"{where}: unknown setting ignored")
     return None
+
+
+def upgrade_settings(table: Any) -> None:
+    """Rename the settings of a schema 2 `[settings]` table in place: material became transparency,
+    outline became the panel border."""
+    material, outline = table.pop("material", None), table.pop("outline", None)
+    if material in ("glass", "solid") and "transparency" not in table:
+        table["transparency"] = "off" if material == "solid" else "system"
+    if isinstance(outline, str) and outline in OUTLINE_SHARE and "panel_border" not in table:
+        table["panel_border"] = OUTLINE_SHARE[outline]
+
+
+def outdated(data: Any) -> bool:
+    """Written before schema 3 (or without a version, which is read as current)."""
+    version = data.get("schema")
+    return isinstance(version, int) and not isinstance(version, bool) and version < SCHEMA_VERSION
+
+
+def _current(data: dict[str, Any]) -> dict[str, Any]:
+    if not outdated(data) or not isinstance(data.get("settings"), dict):
+        return data
+    settings = dict(data["settings"])
+    upgrade_settings(settings)
+    return {**data, "settings": settings}
 
 
 def parse_settings(
@@ -207,6 +237,7 @@ def parse_preset(
 ) -> tuple[Preset, Warnings]:
     warnings: Warnings = []
     where = f"preset {preset_id}"
+    data = _current(data)
     check_schema(data, where, warnings)
     _unknown(data, {"schema", "name", "description", "settings"}, where, warnings)
     values, modes = parse_settings(data.get("settings"), f"{where} [settings]", warnings, role_names)
@@ -217,6 +248,7 @@ def parse_preset(
 
 def parse_appearance(data: dict[str, Any], where: str, role_names: set[str]) -> tuple[Appearance, Warnings]:
     warnings: Warnings = []
+    data = _current(data)
     check_schema(data, where, warnings)
     _unknown(data, {"schema", "preset", "sync", "palette", "settings"}, where, warnings)
     values, modes = parse_settings(data.get("settings"), f"{where} [settings]", warnings, role_names)
@@ -262,5 +294,15 @@ def overlay(
 
 
 def look_of(values: Values, modes: dict[str, ModeBlock]) -> Look:
-    full = {**DEFAULTS, **values}
-    return Look(Seeds(full["accent"], full["surface"]), Style(full["material"], full["radius"], full["outline"]), modes)
+    return Look(Seeds(values["accent"], values["surface"]), modes)
+
+
+def effective(values: Values) -> dict[str, int]:
+    """What each corner and border setting comes to with its links followed."""
+    out: dict[str, int] = {}
+    for group in (("radius", "field_corners", "button_corners"), ("panel_border", "field_border", "button_border")):
+        above = 0
+        for key in group:
+            above = above if values[key] == LINKED else values[key]
+            out[key] = above
+    return out

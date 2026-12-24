@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Account, Job, Settings, Status } from '../api/types'
-import { isHexColor } from '../lib/colors'
+import { isHexColor } from '../theme-kit/ui/colors'
 import { seriesColor } from '../lib/format'
 
 export function useSettings() {
@@ -40,7 +40,7 @@ export function useAccounts() {
   const colorFor = (id: number) => {
     const color = settingFor(id)
     return typeof color === 'number' ? seriesColor(color - 1)
-      : `oklch(from ${color} clamp(var(--ui-series-lightness-min), l, var(--ui-series-lightness-max)) c h)`
+      : `oklch(from ${color} clamp(var(--app-series-lightness-min), l, var(--app-series-lightness-max)) c h)`
   }
   const labelFor = (id: number) => list.find((a) => a.id === id)?.label ?? `Account ${id}`
   /** Sort key for showing several accounts in the chosen order. */

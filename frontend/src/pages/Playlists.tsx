@@ -13,7 +13,7 @@ import { fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
 import { useAccounts } from '../state/queries'
-import { ToggleBar } from '../ui-kit/ToggleBar'
+import { ToggleBar } from '../theme-kit/ui/ToggleBar'
 
 /** How much of a playlist was watched, as a count and a thin proportional bar. */
 function WatchedShare({ watched, total }: { watched: number; total: number }) {

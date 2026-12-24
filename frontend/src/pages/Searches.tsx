@@ -10,7 +10,7 @@ import { fmtDate, fmtDateTime, fmtNumber } from '../lib/format'
 import { useFilters, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
 import { useAccounts } from '../state/queries'
-import { ToggleBar } from '../ui-kit/ToggleBar'
+import { ToggleBar } from '../theme-kit/ui/ToggleBar'
 
 interface ActivityRow { id: number; account_id: number; item_key: string; time_s: number; time_ms: number | null }
 

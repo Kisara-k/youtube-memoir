@@ -43,7 +43,6 @@ ROLES = (
     "accent-subtle",
     *[f"{s}{suffix}" for s in STATUS_HUES for suffix in ("", "-subtle")],
     "line",
-    "outline",
     "control-border",
     "focus",
 )
@@ -201,11 +200,6 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
     # 6. Lines.
     line_L, line_c = (0.9, 0.04) if dark else (0.3, 0.05)
     line = surface(line_L, line_c, 0.09 if dark else 0.10)
-    outline = {
-        "none": Rgba(0, 0, 0, 0.0),
-        "subtle": line,
-        "strong": surface(line_L, line_c, 0.16 if dark else 0.20),
-    }[look.style.outline]
     border_bgs = backdrop + [panel_solid, over(input_, panel_solid), overlay_solid]
     alpha = 0.16
     control_border = surface(line_L, line_c, alpha)
@@ -224,7 +218,7 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
     )
     if not met:
         warnings.append(f"focus: could not reach {t_ui}:1")
-    roles.update({"line": line, "outline": outline, "control-border": control_border, "focus": focus})
+    roles.update({"line": line, "control-border": control_border, "focus": focus})
 
     roles.update(
         {
