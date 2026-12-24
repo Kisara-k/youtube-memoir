@@ -53,7 +53,7 @@ documents as Foundations and Components.
 | Tier | Name | Set by | Example |
 |---|---|---|---|
 | 1 System | `--t-<role>` | theme-kit, from the app's appearance settings | `--t-accent`, `--t-control-border`, `--t-control-radius` |
-| 2 Token | `--ui-<part>-<property>[-<state>]` | `tokens.css`, from tier 1. Themes and snippets may set these | `--ui-field-border-color-focus`, `--ui-button-bg-hover` |
+| 2 Token | `--ui-<part>-<property>[-<state>]` | `tokens.css`, from tier 1. Themes and snippets may set these | `--ui-menu-item-bg-hover`, `--ui-button-bg-hover` |
 | 3 Class | `.btn`, `.input`, `.select` ... | `ui-kit.css`, reading tiers 1 (colors) and 2 | |
 
 - **Names** follow `--<prefix>-<component>-<property>[-<state>]`, the pattern shared by Shoelace
@@ -74,9 +74,9 @@ documents as Foundations and Components.
 - **Masters move a whole group:** `--ui-text-scale`, `--ui-space-unit`, `--ui-motion-scale` and
   `--ui-border-width`. Obsidian spaces everything on a 4 px grid, Radix Themes has one `scaling`
   value, and Minimal has an animation speed.
-- **One focus style, three placements.** `--ui-focus-color`, `-width` and `-offset` feed the ring
-  around a control, the inset ring where a parent would clip it, and a field's own border
-  (no ring around it, which reads as a double border).
+- **Focus is one line on every control**, from `--ui-focus-color`, `-width` and `-offset`. A control
+  with a border recolors that border, one without gets the line on its edge, and one filled with the
+  accent, or bare text, gets it 2 px outside. Never a line beside a border: it reads as a double border.
 - **Motion answers the pointer, then gets out of the way.** A highlight appears at once and fades out;
   a press shrinks the control within 0.1 s; what opens starts at 96% and closes at once; what is chosen
   glides. Nothing is over 0.3 s, and moving through a list is never animated. Under

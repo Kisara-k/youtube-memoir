@@ -50,14 +50,11 @@
     --ui-space-2xl: calc(12 * var(--ui-space-unit)); /* 24px */
     --ui-space-3xl: calc(16 * var(--ui-space-unit)); /* 32px */
 
-    /* Focus: one color, width and offset; the forms below only place it ---------------------------- */
+    /* Focus: always one line, never a second one beside a border (ui-kit.css, "Focus") ------------- */
     --ui-focus-color: var(--t-focus);
-    --ui-focus-width: 2px;
-    --ui-focus-offset: 2px;
-    --ui-focus-ring: 0 0 0 var(--ui-focus-offset) var(--t-bg),
-      0 0 0 calc(var(--ui-focus-offset) + var(--ui-focus-width)) var(--ui-focus-color); /* around a control */
-    --ui-focus-ring-inset: inset 0 0 0 var(--ui-focus-width) var(--ui-focus-color); /* where a parent would clip it */
-    --ui-field-border-color-focus: var(--ui-focus-color); /* a field only recolors its border */
+    --ui-focus-width: var(--ui-border-width);
+    --ui-focus-line: var(--ui-focus-width) solid var(--ui-focus-color);
+    --ui-focus-offset: 2px; /* gap where the line sits outside: accent-filled controls and bare text */
 
     /* Motion --------------------------------------------------------------------------------------- */
     /* A highlight appears at once and fades out; a press answers in 0.1s; what enters eases out from
@@ -88,6 +85,7 @@
     /* Selection: the chosen picture, swatch or drop position. */
     --ui-selected-width: 2px;
     --ui-selected-ring: 0 0 0 var(--ui-selected-width) var(--t-accent-text);
+    --ui-swatch-ring-focus: 0 0 0 1px var(--ui-panel-bg-solid), 0 0 0 calc(1px + var(--ui-selected-width)) var(--ui-focus-color);
     --ui-swatch-ring: 0 0 0 1px var(--ui-panel-bg-solid), 0 0 0 calc(1px + var(--ui-selected-width)) var(--t-text-2);
 
     /* Layers: what covers what. Order inside one component stays with that component. ----------------- */

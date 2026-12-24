@@ -28,6 +28,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Browser-checked in Chromium, dark on the owner's library and light on `.library`: gliding highlights,
   dropdown by mouse, arrows, typing and Escape, stepper, switch, tooltips, toast, calendar popover.
   [not tested] Firefox and Safari, screen readers, how the motion feels (the test pane paints few frames).
+- [verified] One focus line on every control, all twelve pages (same record, which has a before/now/why table).
 - [open] Motion plays although Windows has animation effects off; the owner has not accepted that risk.
 - [open] The owner picks which tokens become settings (text size, density, motion, focus ring first).
 - [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the

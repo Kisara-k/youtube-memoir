@@ -145,6 +145,9 @@ Customization (Settings, Appearance):
   reason. The Fields border slider shows "Set by Increase contrast" while that switch is on.
 
 ## Controls
+Consistency comes first: a change to how one control looks or behaves is made to every control with the
+same trait, in the shared rule, in the same commit.
+
 Every control comes from `frontend/src/ui-kit/` (its README has the convention, the control list and
 the sources). No control is drawn by the browser: dropdowns are `Select`, or `Combobox`
 when the list is long enough to search, never a `<select>`; number fields are `NumberField`, the date popup is `Calendar`,
@@ -164,8 +167,9 @@ hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch
 Motion answers the user; it never makes them wait. Values are the `--ui-duration-*`, `--ui-ease-*` and
 `--ui-*-scale` tokens.
 - Text boxes, number fields and dropdowns do not change on hover; focus marks them.
-- Every other control answers twice: the highlight is there the moment the pointer is and fades out in
-  0.15 s, then a press shrinks it slightly within 0.1 s.
+- Everything else that can be clicked answers twice: the highlight is there the moment the pointer is and
+  fades out in 0.15 s, then a press shrinks it within 0.1 s. Bare text (links, table headers) only fades.
+  Two controls answer a press in their own way: a switch thumb stretches, a step arrow nudges.
 - What is chosen glides from the old choice to the new one in 0.25 s: toggle bars, the sidebar page and
   the charted figure on Overview. A switch thumb slides and stretches while held, a tick grows in, a
   held slider thumb gets a halo, a step arrow nudges the way the number goes.
@@ -186,7 +190,8 @@ Motion answers the user; it never makes them wait. Values are the `--ui-duration
   Chips, badges and tags use three times the control radius, so they are pills unless corners are tight.
 - Controls 30 px high; table rows 34 px; inputs have a shaded fill and one muted border.
 - Buttons: primary filled accent; secondary shaded (`raised`) with hover one step lighter; ghost for
-  utility actions. Focus: 2 px accent ring with 2 px offset; a field turns its own border accent instead.
+  utility actions. Focus is one accent line on every control, never a line beside a border
+  (ui-kit README).
 
 ## Charts
 - Columns at most 24 px thick with a 2 px surface gap between stacked account segments; 4 px rounded
