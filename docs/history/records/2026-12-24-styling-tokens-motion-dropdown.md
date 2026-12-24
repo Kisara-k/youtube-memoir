@@ -30,26 +30,29 @@ How to do each was left to the agent.
   every transition, and the owner's Windows has animation effects off, so no motion would ever show.
 
 ## What changed on screen
-"Before" is what the owner saw: Windows animation effects are off there, so nothing in the app moved.
+"Before" is what the owner saw: Windows animation effects are off there, so almost nothing in the app moved.
 
 | What | Before | Now | Why |
 |---|---|---|---|
 | Pressing something clickable | Buttons moved down 1 px; most other things did nothing | It shrinks: 3% for buttons, toggles, chips, menu and list items, 10% for small things such as checkboxes and color circles | Shows the press registered before the result appears |
 | Mouse over color circles, link icons and slider handles | Circles got brighter, link icons did nothing, handles grew 15% | All grow 10%; circles and link icons also get brighter | They have no background to highlight, so size shows they can be clicked |
 | Mouse leaving a highlighted item | Highlight vanished at once | Highlight fades out in 0.15 s | Moving across a list no longer flickers |
-| Mouse over a sidebar link | Same shade as the current page | Lighter shade than the current page | The current page stays recognizable |
+| Mouse over a sidebar link | Same shade as the current page | Fainter shade than the current page | The current page stays recognizable |
 | Picking a toggle option, sidebar page or Overview figure | Highlight jumped | Highlight slides there in 0.25 s | Shows what changed, from where to where |
 | Chosen toggle option's text | Bolder than the others | Same weight as the others | The text no longer shifts when chosen |
-| Switches, checkboxes, radio buttons | Changed at once | The knob slides and the mark grows in, with a slight bounce | Shows which way the setting went |
+| Switches, checkboxes, radio buttons | The knob slid and the mark grew in | The same with a slight bounce, and a switch's knob stretches while held | Shows the press registered |
 | Dragging a slider | Handle 15% bigger | Handle 20% bigger with a pale circle around it | Shows the handle is held |
 | Pressing a number field's arrow | The button changed color | The arrow also moves 2 px up or down | Shows which way the number went |
-| Menus, dropdowns, calendar, dialogs, tooltips, notifications | Appeared at once | Fade in while growing slightly, under 0.2 s; notifications also slide out | Shows where they came from |
+| Menus, dropdowns, calendar, tooltips, notifications | Appeared at once | Fade in while growing slightly, under 0.2 s; notifications also slide out | Shows where they came from |
 | Moving from one tooltip to the next | Waited 0.35 s each time | The next shows at once | Reading several in a row has no waiting |
 | Dropdowns | Drawn by the browser | The app's own; the playlist one can be searched | The owner asked for one custom dropdown everywhere |
 | Bars behind the Overview lists | Changed length at once | Change length over 0.3 s | Shows how the ranking moved |
 | Keyboard or text focus | A ring beside the control's own border, which looked like two borders | One line on every control | The owner saw a double border; the same problem was on buttons, checkboxes, switches and color circles |
 | Preferences number fields | Uneven widths, columns not lined up | Same width, two columns | The owner asked for aligned columns |
-| Download options | Radio button slightly off its text | Centered on the first line | Alignment |
+
+Corrected the same day, after comparing screenshots of both versions: switches, checkboxes and radio
+buttons were already animated; a "Download options" row was removed because the two versions are
+pixel-identical; dialogs are styled but the app opens none.
 
 Tried and removed the same day: text fields that brightened under the mouse. The owner rejected it.
 
