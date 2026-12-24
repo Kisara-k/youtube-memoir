@@ -13,6 +13,7 @@ import { fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
 import { useAccounts } from '../state/queries'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 /** How much of a playlist was watched, as a count and a thin proportional bar. */
 function WatchedShare({ watched, total }: { watched: number; total: number }) {
@@ -56,10 +57,8 @@ type View = 'videos' | 'playlists'
 
 function ViewSwitch({ view, setView }: { view: View; setView: (v: View) => void }) {
   return (
-    <div className="seg" role="group" aria-label="View">
-      <button aria-pressed={view === 'videos'} onClick={() => setView('videos')}>Videos</button>
-      <button aria-pressed={view === 'playlists'} onClick={() => setView('playlists')}>Playlists</button>
-    </div>
+    <ToggleBar aria-label="View" value={view} onChange={setView}
+      options={[{ value: 'videos', label: 'Videos' }, { value: 'playlists', label: 'Playlists' }]} />
   )
 }
 
@@ -177,7 +176,7 @@ function PlaylistPicker({ all, chosen, setChosen }: { all: PlaylistRow[]; chosen
             <div key={g.account} role="group" aria-label={labelFor(g.account)}>
               <div className="picker-group"><AccountMarks ids={[g.account]} names /></div>
               {g.items.map((p) => (
-                <label key={p.playlist_id} className="check picker-item">
+                <label key={p.playlist_id} className="check pressable picker-item">
                   <input type="checkbox" checked={picked.has(p.playlist_id)} onChange={() => toggle(p.playlist_id)} />
                   <span className="name">{p.title ?? 'Untitled playlist'}</span>
                   <span className="muted num">{fmtNumber(p.videos)}</span>
@@ -204,7 +203,7 @@ function PlaylistTags({ playlists, search }: { playlists: UnionPlaylist[]; searc
   return (
     <span className="tag-row">
       {tags.slice(0, 2).map((p) => (
-        <Link key={p.playlist_id} to={`/playlists/${encodeURIComponent(p.playlist_id)}${search}`} className="tag" data-tooltip={describe(p)}>
+        <Link key={p.playlist_id} to={`/playlists/${encodeURIComponent(p.playlist_id)}${search}`} className="pressable tag" data-tooltip={describe(p)}>
           <AccountDot id={p.account_id} /><span>{p.title ?? 'Untitled'}</span>
         </Link>
       ))}

@@ -7,6 +7,7 @@ import { Availability, Avatar, Changed, CountSplit, Ph } from '../components/ui'
 import { blobUrl, fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 const SHOW = [['all', 'All'], ['watched', 'Watched'], ['unwatched', 'Never watched']] as const
 
@@ -44,9 +45,7 @@ export function Subscriptions() {
         emptyTitle={only === 'unwatched' ? 'Every subscribed channel was watched' : 'No subscriptions match'}
         emptyText="Subscriptions come from Takeout archives that include them, as of each account's newest export."
         toolbar={<>
-          <div className="seg" role="group" aria-label="Show">
-            {SHOW.map(([value, label]) => <button key={value} aria-pressed={only === value} onClick={() => setOnly(value)}>{label}</button>)}
-          </div>
+          <ToggleBar aria-label="Show" value={only} onChange={setOnly} options={SHOW.map(([value, label]) => ({ value, label }))} />
           <LibrarySearch label="Search subscriptions" placeholder="Search channel names" />
         </>} />
     </div>

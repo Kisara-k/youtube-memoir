@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Link2, Link2Off, MoreHorizontal } from 'lucide-react'
+import { KeyRound, MoreHorizontal } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
@@ -11,13 +11,15 @@ import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import {
   applyPreset, changeSettings, deletePreset, edgeColor, previewVars, renamePreset, revealPresetsFolder, savePreset, setPresetSync,
-  updateAppearance, useAppearance, useReducedMotion, type AppearanceState, type ControlKey, type ControlValues, type Mode, type PresetSummary,
+  updateAppearance, useAppearance, useReducedMotion, type AppearanceState, type ControlValues, type Mode, type PresetSummary,
   type SystemSwitch, type SystemSwitches,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 import { Combobox, Select } from '../ui-kit/Combobox'
+import { FieldRow } from '../ui-kit/FieldRow'
+import { LinkedSliders } from '../ui-kit/LinkedSliders'
 import { NumberField } from '../ui-kit/NumberField'
-import { Slider } from '../ui-kit/Slider'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 import { toast } from '../ui-kit/toast'
 
 function ApiKeyCard({ settings }: { settings: Settings }) {
@@ -156,17 +158,15 @@ function PresetRows({ state }: { state: AppearanceState }) {
   const preset = state.presets.find((p) => p.id === state.preset) ?? null
   return (
     <>
-      <div className="field-row">
-        <label className="field-label" htmlFor="ap-preset">Preset</label>
+      <FieldRow label="Preset" htmlFor="ap-preset">
         <div className="row">
           <Select id="ap-preset" value={preset?.id ?? ''} onChange={(id) => void applyPreset(id || null, state.synced)}
             options={[{ value: '', label: 'No preset' }, ...state.presets.map((p) => ({ value: p.id, label: p.name }))]} />
           <PresetMenu preset={preset} folder={state.paths.presets} />
           {preset && (state.modified || state.controls.customized) && <span className="muted">Changed</span>}
         </div>
-      </div>
-      <div className="field-row">
-        <label className="field-label" htmlFor="ap-sync">Sync with preset</label>
+      </FieldRow>
+      <FieldRow label="Sync with preset" htmlFor="ap-sync">
         <input id="ap-sync" type="checkbox" role="switch" className="switch" checked={state.synced} disabled={!preset}
           aria-describedby="ap-sync-note" onChange={(e) => void setPresetSync(e.target.checked)} />
         <span className="muted" id="ap-sync-note">
@@ -174,38 +174,8 @@ function PresetRows({ state }: { state: AppearanceState }) {
             : state.synced ? `Changes here and in ${preset.name} stay the same`
               : `${preset.name} was applied once`}
         </span>
-      </div>
+      </FieldRow>
     </>
-  )
-}
-
-/**
- * A Fields or Buttons row: the slider, then a link toggle. Linked (the default), the value follows
- * the row above and the slider only shows it; unlinking keeps the value it has and frees the slider. `above` is what the
- * row above shows, also while it is dragged, and `onDrag` tells the row below about this one.
- */
-function LinkedSlider({ controls, name, label, what, follows, above, max, unit, preview, onDrag, locked }: {
-  controls: AppearanceState['controls']; name: Exclude<ControlKey, 'panel_border'>; label: string; what: string; follows: string
-  above: number; max: number; unit: string; preview: (value: number) => Record<string, string>; onDrag?: (value: number) => void; locked?: string
-}) {
-  const linked = controls[name] === null
-  const value = locked && name === 'field_border' ? 100 : linked ? above : controls.effective[name]
-  const save = (next: number | null) => void updateAppearance({ controls: { [name]: next } })
-  const subject = label.toLowerCase()
-  return (
-    <div className="field-row">
-      <span className="field-label">{label}</span>
-      <Slider aria-label={`${label.slice(0, -1)} ${what}`} min={0} max={max} unit={unit} value={value} disabled={linked || !!locked}
-        onPreview={(next) => { previewVars(preview(next)); onDrag?.(next) }} onChange={save} />
-      <button type="button" className="link-toggle" aria-pressed={linked}
-        aria-label={`Link ${subject} ${what} to ${follows}`}
-        data-tooltip={linked ? `Linked: ${subject} use the same ${what} as ${follows}. Click to set it separately.`
-          : `Not linked. Click to make ${subject} use the same ${what} as ${follows}.`}
-        onClick={() => save(linked ? controls.effective[name] : null)}>
-        {linked ? <Link2 aria-hidden="true" /> : <Link2Off aria-hidden="true" />}
-      </button>
-      {locked && <span className="muted field-note">{locked}</span>}
-    </div>
   )
 }
 
@@ -231,15 +201,10 @@ function AppearancePreview() {
 /** System, On, Off for something Windows also has a switch for. */
 function SystemSwitchRow({ name, label, value, systemOff }: { name: keyof SystemSwitches; label: string; value: SystemSwitch; systemOff: boolean }) {
   return (
-    <div className="field-row">
-      <span className="field-label" id={`ap-${name}`}>{label}</span>
-      <div className="seg" role="group" aria-labelledby={`ap-${name}`}>
-        {SYSTEM_SWITCH.map((o) => (
-          <button key={o.value} aria-pressed={value === o.value} onClick={() => void updateAppearance({ controls: { [name]: o.value } })}>{o.label}</button>
-        ))}
-      </div>
-      {value === 'system' && systemOff && <span className="muted">Turned off in Windows settings</span>}
-    </div>
+    <FieldRow label={label} id={`ap-${name}`} note={value === 'system' && systemOff && 'Turned off in Windows settings'}>
+      <ToggleBar aria-labelledby={`ap-${name}`} value={value} options={SYSTEM_SWITCH}
+        onChange={(next) => void updateAppearance({ controls: { [name]: next } })} />
+    </FieldRow>
   )
 }
 
@@ -247,10 +212,6 @@ function AppearanceCard() {
   const { state, error } = useAppearance()
   const [name, setName] = useState('')
   const reducedMotion = useReducedMotion()
-  // Values being dragged, so linked rows move along; the saved state replaces them on release.
-  const [dragged, setDragged] = useState<Partial<Record<'panel_corners' | 'field_corners' | 'panel_border' | 'field_border', number>>>({})
-  const [seen, setSeen] = useState(state)
-  if (state !== seen) { setSeen(state); setDragged({}) }
   if (!state) return <section className="card" aria-label="Appearance"><div className="card-head"><h2>Appearance</h2></div><LoadingRows rows={3} /></section>
   const v = state.settings
   const c = state.controls
@@ -259,33 +220,23 @@ function AppearanceCard() {
   const set = changeSettings
   const setControl = (changes: Partial<ControlValues>) => void updateAppearance({ controls: changes })
   const moreContrast = v.contrast === 'more'
-  const drag = (changes: typeof dragged) => setDragged((d) => ({ ...d, ...changes }))
-  const panelCorners = dragged.panel_corners ?? v.radius
-  const fieldCorners = dragged.field_corners ?? (c.field_corners === null ? panelCorners : c.effective.field_corners)
-  const panelBorder = dragged.panel_border ?? c.effective.panel_border
-  const fieldBorder = dragged.field_border ?? (c.field_border === null ? panelBorder : c.effective.field_border)
   return (
     <section className="card" aria-label="Appearance">
       <div className="card-head"><h2>Appearance</h2></div>
       <div className="stack">
         <PresetRows state={state} />
-        <div className="field-row">
-          <span className="field-label" id="ap-mode">Mode</span>
-          <div className="seg" role="group" aria-labelledby="ap-mode">
-            {MODES.map((m) => <button key={m.value} aria-pressed={v.mode === m.value} onClick={() => set({ mode: m.value })}>{m.label}</button>)}
-          </div>
-        </div>
+        <FieldRow label="Mode" id="ap-mode">
+          <ToggleBar aria-labelledby="ap-mode" value={v.mode} onChange={(mode) => set({ mode })} options={MODES} />
+        </FieldRow>
         <SystemSwitchRow name="animations" label="Animations" value={c.animations} systemOff={reducedMotion} />
         <SystemSwitchRow name="transparency" label="Transparency effects" value={c.transparency} systemOff={!state.transparency_available} />
-        <div className="field-row">
-          <label className="field-label" htmlFor="ap-contrast">Increase contrast</label>
+        <FieldRow label="Increase contrast" htmlFor="ap-contrast">
           <input id="ap-contrast" type="checkbox" role="switch" className="switch" checked={moreContrast}
             onChange={(e) => set({ contrast: e.target.checked ? 'more' : 'standard' })} />
-        </div>
+        </FieldRow>
 
         <h3 className="subhead">Colors</h3>
-        <div className="field-row">
-          <span className="field-label" id="ap-accent">Accent color</span>
+        <FieldRow label="Accent color" id="ap-accent">
           <div className="swatches" role="group" aria-labelledby="ap-accent">
             {ACCENT_PRESETS.map((x) => (
               <ColorSwatch key={x.value} label={x.label} color={x.value} selected={v.accent === x.value} onSelect={() => set({ accent: x.value })} />
@@ -293,9 +244,8 @@ function AppearanceCard() {
             <SavedColorMenu label="Custom accent color" selection={ACCENT_PRESETS.some((x) => x.value === v.accent) ? '' : v.accent}
               seed={v.accent} onSelect={(accent) => set({ accent })} />
           </div>
-        </div>
-        <div className="field-row">
-          <span className="field-label" id="ap-background">Background color</span>
+        </FieldRow>
+        <FieldRow label="Background color" id="ap-background">
           <div className="swatches" role="group" aria-labelledby="ap-background">
             {BACKGROUND_PRESETS.map((x) => (
               <ColorSwatch key={x.value} label={x.label} color={x.value} selected={v.surface === x.value} onSelect={() => set({ surface: x.value })} />
@@ -303,34 +253,28 @@ function AppearanceCard() {
             <SavedColorMenu label="Custom background color" selection={BACKGROUND_PRESETS.some((x) => x.value === v.surface) ? '' : v.surface}
               seed={v.surface} onSelect={(surface) => set({ surface })} />
           </div>
-        </div>
+        </FieldRow>
 
         <h3 className="subhead">Corner rounding</h3>
-        <div className="field-row">
-          <span className="field-label">Panels</span>
-          <Slider aria-label="Panel corner rounding" min={0} max={20} unit="px" value={v.radius}
-            onPreview={(r) => {
-              previewVars({ '--t-radius': `${r}px`, '--t-radius-lg': `${r * 1.5}px`, '--t-radius-sm': `${r * 0.625}px`, '--t-radius-xs': `${r * 0.5}px` })
-              drag({ panel_corners: r })
-            }}
-            onChange={(radius) => set({ radius })} />
-        </div>
-        <LinkedSlider controls={c} name="field_corners" label="Fields" what="corner rounding" follows="panels" max={20} unit="px"
-          above={panelCorners} preview={(r) => ({ '--t-field-radius': `${r}px` })} onDrag={(field_corners) => drag({ field_corners })} />
-        <LinkedSlider controls={c} name="button_corners" label="Buttons" what="corner rounding" follows="fields" max={20} unit="px"
-          above={fieldCorners} preview={(r) => ({ '--t-button-radius': `${r}px` })} />
+        <LinkedSliders what="corner rounding" min={0} max={20} unit="px" rows={[
+          { label: 'Panels', value: v.radius, onChange: (radius) => set({ radius: radius! }),
+            onPreview: (r) => previewVars({ '--t-radius': `${r}px`, '--t-radius-lg': `${r * 1.5}px`, '--t-radius-sm': `${r * 0.625}px`, '--t-radius-xs': `${r * 0.5}px` }) },
+          { label: 'Fields', value: c.effective.field_corners, linked: c.field_corners === null, onChange: (field_corners) => setControl({ field_corners }),
+            onPreview: (r) => previewVars({ '--t-field-radius': `${r}px` }) },
+          { label: 'Buttons', value: c.effective.button_corners, linked: c.button_corners === null, onChange: (button_corners) => setControl({ button_corners }),
+            onPreview: (r) => previewVars({ '--t-button-radius': `${r}px` }) },
+        ]} />
 
         <h3 className="subhead">Border strength</h3>
-        <div className="field-row">
-          <span className="field-label">Panels</span>
-          <Slider aria-label="Panel border strength" min={0} max={100} unit="%" value={c.effective.panel_border}
-            onPreview={(n) => { previewVars({ '--t-outline': edgeColor(n) }); drag({ panel_border: n }) }} onChange={(panel_border) => setControl({ panel_border })} />
-        </div>
-        <LinkedSlider controls={c} name="field_border" label="Fields" what="border strength" follows="panels" max={100} unit="%"
-          above={panelBorder} preview={(n) => ({ '--t-field-border-color': edgeColor(n) })} onDrag={(field_border) => drag({ field_border })}
-          locked={moreContrast ? 'Set by Increase contrast' : undefined} />
-        <LinkedSlider controls={c} name="button_border" label="Buttons" what="border strength" follows="fields" max={100} unit="%"
-          above={fieldBorder} preview={(n) => ({ '--t-button-border-color': edgeColor(n) })} />
+        <LinkedSliders what="border strength" min={0} max={100} unit="%" rows={[
+          { label: 'Panels', value: c.effective.panel_border, onChange: (panel_border) => setControl({ panel_border }),
+            onPreview: (n) => previewVars({ '--t-outline': edgeColor(n) }) },
+          { label: 'Fields', value: c.effective.field_border, linked: c.field_border === null, onChange: (field_border) => setControl({ field_border }),
+            onPreview: (n) => previewVars({ '--t-field-border-color': edgeColor(n) }),
+            fixed: moreContrast ? { value: 100, note: 'Set by Increase contrast' } : undefined },
+          { label: 'Buttons', value: c.effective.button_border, linked: c.button_border === null, onChange: (button_border) => setControl({ button_border }),
+            onPreview: (n) => previewVars({ '--t-button-border-color': edgeColor(n) }) },
+        ]} />
 
         <h3 className="subhead">Preview</h3>
         <AppearancePreview />

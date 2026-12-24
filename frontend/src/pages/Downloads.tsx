@@ -12,6 +12,7 @@ import { ErrorBox, LoadingRows, Warning } from '../components/ui'
 import { fmtBytes, fmtNumber, fmtSpan, plural } from '../lib/format'
 import { useDebounced, useJobs } from '../state/queries'
 import { NumberField } from '../ui-kit/NumberField'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 const KINDS: { kind: DownloadKind; label: string }[] = [
   { kind: 'details', label: 'Video and channel details' },
@@ -101,7 +102,7 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
             <div className="card-head"><h2>Which items</h2>{dirty && <span className="hint">Changed, saved when you start</span>}</div>
             <div className="dl-scopes" role="radiogroup" aria-label="Which of the selected items to download">
               {scopes(kind).map((s) => (
-                <label key={s.value} className={`dl-scope${draft.scope === s.value ? ' on' : ''}`}>
+                <label key={s.value} className={`pressable dl-scope${draft.scope === s.value ? ' on' : ''}`}>
                   <input type="radio" name={`scope-${kind}`} checked={draft.scope === s.value} onChange={() => setDraft({ ...draft, scope: s.value })} />
                   <span>
                     <span className="dl-scope-label">{s.label}
@@ -161,12 +162,8 @@ export function DownloadsPage() {
     <div className="page">
       <PageHead title="Downloads" sub="Nothing is downloaded automatically. Choose what to download, check the estimate, then start." />
       <div className="row">
-        <div className="seg" role="tablist" aria-label="Download type">
-          {KINDS.map((k) => (
-            <button key={k.kind} role="tab" aria-selected={kind === k.kind} aria-pressed={kind === k.kind}
-              onClick={() => setParams(k.kind === 'details' ? {} : { kind: k.kind }, { replace: true })}>{k.label}</button>
-          ))}
-        </div>
+        <ToggleBar aria-label="Download type" value={kind} options={KINDS.map((k) => ({ value: k.kind, label: k.label }))}
+          onChange={(next) => setParams(next === 'details' ? {} : { kind: next }, { replace: true })} />
         <span className="secondary dl-intro">{INTRO[kind]}</span>
       </div>
       {state.error && <ErrorBox error={state.error} />}

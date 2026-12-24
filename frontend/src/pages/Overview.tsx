@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { api, qs } from '../api/client'
 import type { ChannelRow, HeatCell, Overview as OverviewData, SearchRow, SeriesPoint, VideoRow } from '../api/types'
 import { AccountsCard } from '../components/AccountsCard'
-import { ActivityChart, Heatmap, type Granularity } from '../components/charts'
+import { ActivityChart, GranularityToggle, Heatmap, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { ScrollMore } from '../components/ScrollMore'
 import { AccountSplit, Avatar, Empty, ErrorBox, Ph, Skeleton, Thumb } from '../components/ui'
@@ -101,7 +101,7 @@ export function Overview() {
         <div className={`kpis glide${overview.isPlaceholderData ? ' stale' : ''}`}>
           {kpis.map((k) => (
             k.metric ? (
-              <button key={k.key} className={`kpi${metric === k.metric ? ' on' : ''}`} onClick={() => setMetric(k.metric!)} aria-pressed={metric === k.metric}
+              <button key={k.key} className={`pressable kpi${metric === k.metric ? ' on' : ''}`} onClick={() => setMetric(k.metric!)} aria-pressed={metric === k.metric}
                 title={`Chart ${k.label.toLowerCase()}`}>{tile(k)}</button>
             ) : (
               <div key={k.key} className="kpi">{tile(k)}</div>
@@ -110,11 +110,7 @@ export function Overview() {
         </div>
         <div className="card-head">
           <h2>{metric === 'watch' ? 'Watches' : 'Searches'} over time</h2>
-          <div className="seg" role="group" aria-label="Granularity">
-            {(['day', 'week', 'month', 'year'] as Granularity[]).map((g) => (
-              <button key={g} aria-pressed={granularity === g} onClick={() => setGranularity(g)}>{g[0].toUpperCase() + g.slice(1)}</button>
-            ))}
-          </div>
+          <GranularityToggle value={granularity} onChange={setGranularity} />
         </div>
         <div className={series.isPlaceholderData ? 'stale' : undefined}>
           <ActivityChart data={series.data} granularity={granularity} unit={metric === 'watch' ? 'watches' : 'searches'} />
@@ -126,7 +122,7 @@ export function Overview() {
           <div className="card-head"><h2>Most watched videos</h2><Link className="hint" to={`/videos${search}`}>All videos</Link></div>
           <RankList label="Most watched videos" head="Video" value="Watches" paging={topVideos} emptyText="No watches in this selection.">
             {tv?.map((v) => (
-              <Link key={v.video_id} to={`/videos/${v.video_id}${search}`} className="rank-row">
+              <Link key={v.video_id} to={`/videos/${v.video_id}${search}`} className="pressable rank-row">
                 <span className="fill" style={{ width: `${(v.watches / tv[0].watches) * 100}%` }} />
                 <Thumb videoId={v.video_id} archived={v.archived} className="thumb-xs" />
                 <span className="label" title={v.title ?? v.video_id}>{v.title ?? v.video_id}</span>
@@ -140,7 +136,7 @@ export function Overview() {
           <div className="card-head"><h2>Most watched channels</h2><Link className="hint" to={`/channels${search}`}>All channels</Link></div>
           <RankList label="Most watched channels" head="Channel" value="Watches" paging={topChannels} emptyText="No channel information in this selection.">
             {tc?.map((c) => (
-              <Link key={c.channel_id} to={`/channels/${c.channel_id}${search}`} className="rank-row">
+              <Link key={c.channel_id} to={`/channels/${c.channel_id}${search}`} className="pressable rank-row">
                 <span className="fill" style={{ width: `${(c.watches / tc[0].watches) * 100}%` }} />
                 <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
                 <span className="label" title={c.name ?? c.channel_id}>{c.name ?? c.channel_id}</span>
@@ -155,7 +151,7 @@ export function Overview() {
           <div className="card-head"><h2>Top searches</h2><Link className="hint" to={`/searches${search}`}>All searches</Link></div>
           <RankList label="Top searches" head="Search term" value="Times" paging={topSearches} emptyText="No searches in this selection.">
             {ts?.map((s) => (
-              <Link key={s.term} to={`/searches?q=${encodeURIComponent(s.term)}`} className="rank-row">
+              <Link key={s.term} to={`/searches?q=${encodeURIComponent(s.term)}`} className="pressable rank-row">
                 <span className="fill" style={{ width: `${(s.count / ts[0].count) * 100}%` }} />
                 <span className="label" title={s.term}>{s.term}</span>
                 <span className="value">{fmtNumber(s.count)}</span>

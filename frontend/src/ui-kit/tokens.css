@@ -135,6 +135,7 @@
     /* Control shape. Fields and buttons each have a radius (--t-field-radius, --t-button-radius, from
        the Corner rounding settings). The fallbacks are the kit's small radius, so the kit also works
        on a theme-kit that does not send them yet. */
+    --ui-label-width: 132px; /* the label in a label and control row, so controls share a left edge */
     --ui-control-height: 30px;
     --ui-control-height-sm: 26px;
     --ui-control-font-size: var(--ui-text-md); /* one text size for every single-line control */

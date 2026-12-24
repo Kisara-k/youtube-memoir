@@ -7,6 +7,7 @@ import { ListVideo } from '../components/VideoCell'
 import { clipStart, fmtDate, fmtDuration, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 const VIEWS = [
   { kind: 'clip', label: 'Clips', noun: 'clip', sort: 'time', desc: true },
@@ -69,9 +70,7 @@ export function Saved() {
         rowKey={(r) => r.item_id} emptyTitle={q ? 'Nothing matches' : `No ${view.noun}s`}
         emptyText="These lists come from Takeout archives that include them."
         toolbar={<>
-          <div className="seg" role="group" aria-label="List">
-            {VIEWS.map((v) => <button key={v.kind} aria-pressed={view.kind === v.kind} onClick={() => setKind(v.kind)}>{v.label}</button>)}
-          </div>
+          <ToggleBar aria-label="List" value={view.kind} onChange={setKind} options={VIEWS.map((v) => ({ value: v.kind, label: v.label }))} />
           <LibrarySearch label={`Search ${view.label.toLowerCase()}`} placeholder="Search titles" />
         </>} />
     </div>

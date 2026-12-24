@@ -17,13 +17,9 @@ body {
 }
 a { color: inherit; text-decoration: none; }
 a:hover { color: var(--t-accent-text); }
-/* The kit's answer to the pointer, for the app's own clickable things: a highlight is there at once and
-   fades out, and whatever has a highlight of its own shrinks when pressed. Bare text only fades. */
-a:not(.btn), .picker-item, .dl-scope, .account-row, button.kpi, table.data tbody td { transition: var(--ui-fade), var(--ui-press); }
-:is(a:not(.btn), .picker-item, .dl-scope, .account-row, button.kpi, table.data th button):hover, table.data tbody tr:hover td {
-  transition-duration: 0s, 0s, 0s, var(--ui-duration-press);
-}
-:is(.nav-link, a.tag, a.rank-row, button.kpi, .picker-item, .dl-scope:not(:has(.stepper:active))):active { scale: var(--ui-press-scale); }
+/* Rows and cells that light up without being pressed. */
+.account-row, table.data tbody td { transition: var(--ui-fade); }
+:is(.account-row, table.data th button):hover, table.data tbody tr:hover td { transition-duration: 0s; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--t-text-3); }
 .secondary { color: var(--t-text-2); }
@@ -58,8 +54,6 @@ a:not(.btn), .picker-item, .dl-scope, .account-row, button.kpi, table.data tbody
 .nav-link svg { width: var(--ui-icon-lg); height: var(--ui-icon-lg); flex: none; }
 .nav-link:hover { background: var(--ui-hover-bg-soft); color: var(--t-text); }
 .nav-link.active { background: var(--t-raised); color: var(--t-text); }
-/* The chosen page, and the chosen figure on Overview, share the kit's gliding highlight. */
-@supports (anchor-scope: all) { :is(.nav-link.active, button.kpi.on, button.kpi.on:hover) { anchor-name: --glide; background: transparent; } }
 .nav-link .badge { margin-left: auto; }
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--ui-space-sm); padding: 0 var(--ui-space-sm); }
 .main { min-width: 0; padding: var(--ui-space-2xl) var(--ui-space-2xl) var(--ui-space-3xl); }
@@ -90,10 +84,6 @@ a:not(.btn), .picker-item, .dl-scope, .account-row, button.kpi, table.data tbody
 .input.date { width: 136px; }
 .num-5 { width: 84px; }
 .input.search { width: 260px; }
-/* Fields side by side share their columns, so every row lines up; one column when two do not fit. */
-.field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, max-content)); max-width: 420px; gap: var(--ui-space-lg) var(--ui-space-2xl); }
-.field-grid .stepper { width: 130px; }
-label.field { display: flex; flex-direction: column; gap: var(--ui-space-2xs); font-size: var(--ui-text-sm); color: var(--t-text-2); font-weight: var(--ui-weight-medium); }
 .dot { width: var(--ui-dot-size); height: var(--ui-dot-size); border-radius: 50%; flex: none; display: inline-block; }
 
 /* Filter bar ------------------------------------------------------------------------------- */
@@ -173,8 +163,8 @@ table.data th {
 table.data th.r, table.data td.r { text-align: right; }
 table.data th button { all: unset; transition: var(--ui-fade), var(--ui-press); cursor: pointer; display: inline-flex; align-items: center; gap: var(--ui-space-2xs); }
 table.data th button:hover { color: var(--t-text); }
-/* Bare text has no edge of its own, so its focus line keeps a gap. */
-:is(a:not([class]), a.cell-video, a.hint, a.mention, a.secondary, table.data th button):focus-visible {
+/* Bare text, as links are in the kit. */
+table.data th button:focus-visible {
   outline: var(--ui-focus-line); outline-offset: var(--ui-focus-offset); border-radius: var(--ui-row-radius);
 }
 table.data th svg { width: var(--ui-icon-xs); height: var(--ui-icon-xs); }
@@ -320,25 +310,6 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .job { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2xs) var(--ui-space-lg); padding: var(--ui-space-md) 0; border-bottom: var(--ui-line); }
 .job:last-child { border-bottom: 0; }
 /* Settings: appearance and accounts ---------------------------------------------------------- */
-.field-row { display: flex; align-items: center; gap: var(--ui-space-lg); flex-wrap: wrap; }
-.field-note { flex-basis: 100%; margin: calc(-1 * var(--ui-space-xs)) 0 0 calc(132px + var(--ui-space-lg)); font-size: var(--ui-text-sm); }
-.field-label { width: 132px; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--t-text-2); }
-.swatches { display: flex; align-items: center; gap: var(--ui-space-xs); flex-wrap: wrap; }
-.swatch {
-  width: var(--ui-swatch-size); height: var(--ui-swatch-size); flex: none; border-radius: 50%; border: 0; padding: 0; cursor: pointer; color: var(--t-text-2);
-  display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--ui-swatch-edge);
-}
-.swatch { transition: scale var(--ui-duration-md) var(--ui-ease-spring), box-shadow var(--ui-duration) ease-out; }
-.swatch:hover { scale: var(--ui-hover-scale); }
-.swatch:active { scale: var(--ui-press-scale-sm); }
-.swatch svg { width: var(--ui-icon-sm); height: var(--ui-icon-sm); }
-.swatch:is([aria-pressed="true"], .swatch-current) { box-shadow: var(--ui-swatch-ring); }
-/* The color shrinks to make room for the ring; !important because the color is an inline background. */
-.swatch:is([aria-pressed="true"], .swatch-current, :focus-visible):not(.swatch-add) { padding: calc(var(--ui-selected-width) + var(--ui-swatch-gap)); background-clip: content-box !important; }
-.swatch-add { background: var(--t-raised); box-shadow: inset 0 0 0 var(--ui-border-width) var(--t-control-border); }
-.swatch-add:hover { background: var(--t-raised-hover); color: var(--t-text); }
-.swatch:not(.swatch-add):hover { filter: brightness(1.13); }
-.swatch:focus-visible { outline: none; box-shadow: var(--ui-swatch-ring-focus); } /* in place of the selected ring */
 .preset-menu { width: 280px; }
 .preset-menu form { padding: var(--ui-space-3xs) var(--ui-space-3xs) var(--ui-space-xs); flex-wrap: nowrap; }
 .preset-menu form .input { flex: 1; }

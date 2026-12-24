@@ -3,8 +3,14 @@ import type { HeatCell, SeriesPoint } from '../api/types'
 import { axisTicks, labelWidth, weekRange } from '../lib/axisTicks'
 import { fmtCompact, fmtNumber } from '../lib/format'
 import { useAccounts } from '../state/queries'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 export type Granularity = 'day' | 'week' | 'month' | 'year'
+
+export function GranularityToggle(props: { value: Granularity; onChange: (value: Granularity) => void }) {
+  return <ToggleBar aria-label="Granularity" {...props}
+    options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} />
+}
 
 /** Width of an element, tracked with a ResizeObserver. Pass the returned callback as `ref`. */
 function useWidth(): [number, (el: HTMLDivElement | null) => void] {

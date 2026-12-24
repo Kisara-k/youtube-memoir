@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, qs } from '../api/client'
 import type { SearchRow, SeriesPoint } from '../api/types'
-import { ActivityChart, type Granularity } from '../components/charts'
+import { ActivityChart, GranularityToggle, type Granularity } from '../components/charts'
 import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
 import { AccountDot, AccountSplit, Ph } from '../components/ui'
@@ -10,6 +10,7 @@ import { fmtDate, fmtDateTime, fmtNumber } from '../lib/format'
 import { useFilters, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
 import { useAccounts } from '../state/queries'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 interface ActivityRow { id: number; account_id: number; item_key: string; time_s: number; time_ms: number | null }
 
@@ -48,10 +49,8 @@ export function Searches() {
     { id: 'account', label: 'Account', width: 23, cell: (r) => <span className="account-marks"><AccountDot id={r.account_id} />{labelFor(r.account_id)}</span> },
   ]
   const toolbar = <>
-    <div className="seg" role="group" aria-label="View">
-      <button aria-pressed={showTerms} onClick={() => setView('terms')}>Top terms</button>
-      <button aria-pressed={!showTerms} onClick={() => setView('list')}>Every search</button>
-    </div>
+    <ToggleBar aria-label="View" value={showTerms ? 'terms' : 'list'} onChange={setView}
+      options={[{ value: 'terms', label: 'Top terms' }, { value: 'list', label: 'Every search' }]} />
     <LibrarySearch label="Filter search terms" placeholder="Filter search terms" />
   </>
 
@@ -61,11 +60,7 @@ export function Searches() {
     <section className="card" aria-label="Searches over time">
       <div className="card-head">
         <h2>Searches over time</h2>
-        <div className="seg" role="group" aria-label="Granularity">
-          {(['day', 'week', 'month', 'year'] as Granularity[]).map((g) => (
-            <button key={g} aria-pressed={granularity === g} onClick={() => setGranularity(g)}>{g[0].toUpperCase() + g.slice(1)}</button>
-          ))}
-        </div>
+        <GranularityToggle value={granularity} onChange={setGranularity} />
       </div>
       <div className={series.isPlaceholderData ? 'stale' : undefined}>
         <ActivityChart data={series.data} granularity={granularity} height={180} unit="searches" />

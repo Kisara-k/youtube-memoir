@@ -1,11 +1,11 @@
 import { BarChart3, Bookmark, Download, FileInput, GitMerge, ListOrdered, ListVideo, MessageSquare, Moon, Search, Settings, Sun, Tv, UserCheck } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
-import type { Platform } from '../api/types'
 import { updateAppearance, useResolvedTheme } from '../lib/appearance'
 import { accountSelection, useFilters, useSidebarSearch } from '../state/filters'
 import { useAccounts, useJobs, useStatus } from '../state/queries'
 import { DateField } from './DateField'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 /** A running download's percentage, visible from every page. */
 function DownloadBadge() {
@@ -18,7 +18,7 @@ function DownloadBadge() {
 
 function NavItem({ to, search, icon, children, badge }: { to: string; search: string; icon: ReactNode; children: ReactNode; badge?: ReactNode }) {
   return (
-    <NavLink to={{ pathname: to, search }} end={to === '/'} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+    <NavLink to={{ pathname: to, search }} end={to === '/'} className={({ isActive }) => `pressable nav-link${isActive ? ' active' : ''}`}>
       {icon}<span>{children}</span>{badge}
     </NavLink>
   )
@@ -151,21 +151,15 @@ export function FilterBar({ showPlatform = true, showPeriod = true, showAds = tr
       </div>
       {showPlatform && (
         <div className="group" role="group" aria-label="Platform">
-          <div className="seg">
-            {(['all', 'youtube', 'music'] as Platform[]).map((p) => (
-              <button key={p} aria-pressed={filters.platform === p} onClick={() => update({ platform: p })}>
-                {p === 'all' ? 'All' : p === 'youtube' ? 'YouTube' : 'Music'}
-              </button>
-            ))}
-          </div>
+          <ToggleBar value={filters.platform} onChange={(platform) => update({ platform })}
+            options={[{ value: 'all', label: 'All' }, { value: 'youtube', label: 'YouTube' }, { value: 'music', label: 'Music' }]} />
         </div>
       )}
       {showPeriod && (
         <div className="group" role="group" aria-label="Period">
           <span className="label">Period</span>
-          <div className="seg">
-            {PRESETS.map((p) => <button key={p.label} aria-pressed={presetActive(p.days)} onClick={() => applyPreset(p.days)}>{p.label}</button>)}
-          </div>
+          <ToggleBar value={PRESETS.find((p) => presetActive(p.days))?.label} options={PRESETS.map((p) => ({ value: p.label, label: p.label }))}
+            onChange={(label) => applyPreset(PRESETS.find((p) => p.label === label)!.days)} />
           <span className="date-range">
             <DateField label="From" boundary="start" value={filters.start ?? ''} onChange={(day) => update({ start: day || null })} />
             <span className="muted" aria-hidden="true">to</span>

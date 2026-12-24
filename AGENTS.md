@@ -14,6 +14,7 @@ From the repository root.
 ## Rules
 - Requirements only in `docs/SPEC.md`, design only in `docs/ARCHITECTURE.md`; link, don't restate.
 - Meaningful change: follow `docs/DEVELOPMENT.md`. Over 3 substantive files: plan first.
+- UI feedback about one screen is a general rule: change it once in `frontend/src/ui-kit/`, for every screen.
 - Done means the check ran; report command and result.
 - Commit locally without asking. With a remote, push finished, verified work (ordinary pushes only); force, delete or mirror pushes need approval.
 - Record decisions in `docs/history/`; update `docs/HANDOFF.md` before stopping.

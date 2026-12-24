@@ -152,7 +152,8 @@ Customization (Settings, Appearance):
 
 ## Controls
 Consistency comes first: a change to how one control looks or behaves is made to every control with the
-same trait, in the shared rule, in the same commit.
+same trait, in the shared rule, in the same commit. Feedback that points at one screen is read as a general
+rule: it goes into `ui-kit` once and every screen uses it, never into that screen's own code.
 
 Every control comes from `frontend/src/ui-kit/` (its README has the convention, the control list and
 the sources). No control is drawn by the browser: dropdowns are `Select`, or `Combobox`

@@ -26,14 +26,19 @@
     outline-offset: var(--ui-focus-offset);
   }
 
-  /* A highlight is there the moment the pointer is, and fades once it leaves. */
-  :is(.btn, .chip, .menu-item, .calendar-day, .stepper-buttons button, .seg button, .link-toggle,
-    input:is([type="checkbox"], [type="radio"])):hover {
-    transition-duration: 0s, 0s, 0s, var(--ui-duration-press);
-  }
+  /* A link without a surface of its own is bare text, so its line keeps a gap. */
+  a:not(.btn, .pressable):focus-visible { outline-offset: var(--ui-focus-offset); border-radius: var(--ui-row-radius); }
+
+  /* Answer to the pointer, for everything that can be clicked, by what it is and not by name: a highlight
+     is there the moment the pointer is and fades once it leaves; a button shrinks while pressed. Anything
+     else with a surface of its own (a link or label that is a row, tile or tag) takes .pressable. The
+     zero specificity of :where lets one control answer in its own way. */
+  :where(a, button, .pressable, .menu-item, input:is([type="checkbox"], [type="radio"])) { transition: var(--ui-fade), var(--ui-press); }
+  :where(a, button, .pressable, .menu-item, input:is([type="checkbox"], [type="radio"])):where(:hover) { transition-duration: 0s, 0s, 0s, var(--ui-duration-press); }
+  :where(button:enabled:not(.input), a.btn, .pressable, .menu-item):where(:active):where(:not(:has(:is(button, .input):active))) { scale: var(--ui-press-scale); }
 
   /* Glide: one highlight that moves to whichever item is chosen. The host has .glide (.seg is one);
-     its chosen item sets anchor-name: --glide. Without anchor positioning the item keeps its own fill. */
+     its chosen item is the one with aria-pressed or aria-current. Without anchor positioning the item keeps its own fill. */
   @supports (anchor-scope: all) {
     :is(.seg, .glide) { position: relative; isolation: isolate; anchor-scope: --glide; }
     :is(.seg, .glide)::before {
@@ -46,7 +51,9 @@
     .seg { --glide-radius: var(--ui-button-radius); --glide-bg: var(--ui-button-bg-hover); }
     .seg::before { box-sizing: border-box; border: var(--ui-border-width) solid var(--ui-field-border-color); }
     .seg:not(:has([aria-pressed="true"]))::before { display: none; }
-    .seg button[aria-pressed="true"] { anchor-name: --glide; }
+    .seg button[aria-pressed="true"], .glide :is([aria-pressed="true"], [aria-current="page"]) {
+      anchor-name: --glide; background: transparent !important; /* the highlight is the fill, also over an app's own rule */
+    }
   }
 
   /* Button ----------------------------------------------------------------------------------- */
@@ -55,10 +62,8 @@
     padding: 0 var(--ui-space-lg); border: var(--ui-border-width) solid var(--ui-button-border-color); border-radius: var(--ui-button-radius);
     background: var(--ui-button-bg); color: var(--ui-button-text);
     font-size: var(--ui-control-font-size); font-weight: var(--ui-weight-medium); cursor: pointer; white-space: nowrap;
-    transition: var(--ui-fade), var(--ui-press);
   }
   .btn:hover { background: var(--ui-button-bg-hover); }
-  .btn:active { scale: var(--ui-press-scale); }
   .btn svg { width: var(--ui-icon-md); height: var(--ui-icon-md); }
   .btn.primary { background: var(--ui-button-primary-bg); color: var(--ui-button-primary-text); border-color: transparent; }
   .btn.primary:hover { background: var(--ui-button-primary-bg-hover); }
@@ -125,10 +130,9 @@
   }
   .stepper-buttons button {
     display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--t-text-3); cursor: pointer;
-    transition: var(--ui-fade);
   }
   .stepper-buttons button:hover { background: var(--ui-button-bg-hover); color: var(--t-text); }
-  .stepper-buttons button:active { background: var(--t-accent-subtle); color: var(--t-accent-text); }
+  .stepper-buttons button:active { scale: none; background: var(--t-accent-subtle); color: var(--t-accent-text); }
   .stepper-buttons button:disabled { opacity: var(--ui-disabled-opacity); pointer-events: none; }
   /* Each arrow hangs from the field's own edge, one from the top and one from the bottom, so both keep the
      same distance to it. Centered in their halves, pixel rounding put one a pixel closer. The height is a
@@ -142,13 +146,21 @@
   .stepper-buttons button:active svg { translate: 0 calc(-1 * var(--ui-press-nudge)); } /* the arrow goes the way the number does */
   .stepper-buttons button:last-child:active svg { translate: 0 var(--ui-press-nudge); }
 
+  /* Label and control row (FieldRow.tsx), and fields with the label above --------------------------- */
+  .field-row { display: flex; align-items: center; gap: var(--ui-space-lg); flex-wrap: wrap; }
+  .field-note { flex-basis: 100%; margin: calc(-1 * var(--ui-space-xs)) 0 0 calc(var(--ui-label-width) + var(--ui-space-lg)); font-size: var(--ui-text-sm); }
+  .field-label { width: var(--ui-label-width); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--t-text-2); }
+  /* Fields side by side share their columns, so every row lines up; one column when two do not fit. */
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, max-content)); max-width: 420px; gap: var(--ui-space-lg) var(--ui-space-2xl); }
+  .field-grid .stepper { width: 130px; }
+  label.field { display: flex; flex-direction: column; gap: var(--ui-space-2xs); font-size: var(--ui-text-sm); color: var(--t-text-2); font-weight: var(--ui-weight-medium); }
+
   /* Checkbox and radio: every one in the app, no class needed ----------------------------------- */
   input:is([type="checkbox"], [type="radio"]) {
     appearance: none; flex: none; display: inline-grid; place-content: center; margin: 0;
     width: var(--ui-check-size); height: var(--ui-check-size); vertical-align: middle; cursor: pointer;
     background: var(--ui-check-bg); border: var(--ui-border-width) solid var(--ui-check-border-color);
     border-radius: var(--ui-mark-radius);
-    transition: var(--ui-fade), var(--ui-press);
   }
   input[type="radio"] { border-radius: 50%; }
   input:is([type="checkbox"], [type="radio"])::before {
@@ -190,9 +202,9 @@
      the one above it. Only the icon: muted when off, the accent when linked. */
   .link-toggle {
     display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: none;
-    color: var(--t-text-3); cursor: pointer; border-radius: var(--ui-box-radius); transition: var(--ui-fade), var(--ui-press);
+    color: var(--t-text-3); cursor: pointer; border-radius: var(--ui-box-radius);
   }
-  .link-toggle:hover { color: var(--t-text); scale: var(--ui-hover-scale); }
+  .link-toggle:hover { color: var(--t-text); }
   .link-toggle:active { scale: var(--ui-press-scale-sm); }
   .link-toggle svg { width: var(--ui-icon-lg); height: var(--ui-icon-lg); }
   .link-toggle[aria-pressed="true"] { color: var(--t-accent-text); }
@@ -212,8 +224,6 @@
     width: var(--ui-slider-thumb-size); height: var(--ui-slider-thumb-size); border-radius: 50%; border: 0;
     background: var(--t-text); box-shadow: var(--ui-slider-thumb-shadow);
   }
-  .slider:enabled:is(:hover, :active)::-webkit-slider-thumb { scale: var(--ui-hover-scale); }
-  .slider:enabled:is(:hover, :active)::-moz-range-thumb { scale: var(--ui-hover-scale); }
   .slider:enabled:active::-webkit-slider-thumb { box-shadow: var(--ui-slider-halo); }
   .slider:enabled:active::-moz-range-thumb { box-shadow: var(--ui-slider-halo); }
   .slider:focus-visible { outline: none; }
@@ -222,7 +232,29 @@
   .slider:disabled { opacity: var(--ui-disabled-opacity); cursor: default; }
   .slider-value.stepper { width: 66px; }
 
-  /* Toggle bar (segmented control) ------------------------------------------------------------- */
+  /* Color circles: <button class="swatch" aria-pressed style="background: ..."> in .swatches ---------- */
+  .swatches { display: flex; align-items: center; gap: var(--ui-space-xs); flex-wrap: wrap; }
+  .swatch {
+    width: var(--ui-swatch-size); height: var(--ui-swatch-size); flex: none; border-radius: 50%; border: 0; padding: 0; cursor: pointer; color: var(--t-text-2);
+    display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--ui-swatch-edge);
+  }
+  .swatch { transition: scale var(--ui-duration-md) var(--ui-ease-spring), box-shadow var(--ui-duration) ease-out; }
+  .swatch:active { scale: var(--ui-press-scale-sm); }
+  .swatch svg { width: var(--ui-icon-sm); height: var(--ui-icon-sm); }
+  .swatch:is([aria-pressed="true"], .swatch-current) { box-shadow: var(--ui-swatch-ring); }
+  /* The color shrinks to make room for the ring; !important because the color is an inline background. */
+  .swatch:is([aria-pressed="true"], .swatch-current, :focus-visible):not(.swatch-add) { padding: calc(var(--ui-selected-width) + var(--ui-swatch-gap)); background-clip: content-box !important; }
+  .swatch-add { background: var(--t-raised); box-shadow: inset 0 0 0 var(--ui-border-width) var(--t-control-border); }
+  .swatch-add:hover { background: var(--t-raised-hover); color: var(--t-text); }
+  .swatch:not(.swatch-add):hover { filter: brightness(1.13); }
+  .swatch:focus-visible { outline: none; box-shadow: var(--ui-swatch-ring-focus); } /* in place of the selected ring */
+
+  /* Small controls with no surface to light up grow under the pointer instead. */
+  :is(.swatch, .link-toggle):hover:not(:active) { scale: var(--ui-hover-scale); }
+  .slider:enabled:is(:hover, :active)::-webkit-slider-thumb { scale: var(--ui-hover-scale); }
+  .slider:enabled:is(:hover, :active)::-moz-range-thumb { scale: var(--ui-hover-scale); }
+
+  /* Toggle bar (ToggleBar.tsx) ------------------------------------------------------------- */
   /* The highlight covers the bar's own edge. Inset, it would start right of the controls above and below,
      since it is far easier to see than the bar. */
   .seg {
@@ -233,12 +265,10 @@
     height: var(--ui-control-height); margin-block: calc(-1 * var(--ui-border-width)); padding: 0 var(--ui-space-lg); border: 0;
     border-radius: var(--ui-button-radius); background: transparent; color: var(--t-text-2); cursor: pointer; font-size: var(--ui-control-font-size);
     font-weight: var(--ui-weight-medium); /* the same chosen or not, so nothing shifts */
-    transition: var(--ui-fade), var(--ui-press);
   }
   .seg button:first-child { margin-inline-start: calc(-1 * var(--ui-border-width)); }
   .seg button:last-child { margin-inline-end: calc(-1 * var(--ui-border-width)); }
   .seg button:hover { color: var(--t-text); }
-  .seg button:active { scale: var(--ui-press-scale); }
   .seg button[aria-pressed="true"] { color: var(--t-text); }
   @supports not (anchor-scope: all) { .seg button[aria-pressed="true"] { background: var(--ui-button-bg-hover); } }
 
@@ -247,9 +277,7 @@
     display: inline-flex; align-items: center; gap: var(--ui-space-xs); height: var(--ui-control-height-sm); padding: 0 var(--ui-space-md);
     border: var(--ui-border-width) solid var(--ui-button-border-color); border-radius: var(--ui-pill-radius);
     background: var(--ui-button-bg); color: var(--t-text-2); cursor: pointer; font-size: var(--ui-control-font-size);
-    transition: var(--ui-fade), var(--ui-press);
   }
-  button.chip:active { scale: var(--ui-press-scale); }
   .chip:hover { background: var(--ui-button-bg-hover); color: var(--t-text); }
   .chip[aria-pressed="true"] { background: var(--ui-chip-bg-selected); color: var(--t-text); }
   .badge {
@@ -285,9 +313,8 @@
   .menu-item {
     display: flex; align-items: center; gap: var(--ui-space-sm); min-height: var(--ui-menu-item-height); padding: 3px var(--ui-space-sm); border: 0; background: transparent;
     border-radius: var(--ui-menu-item-radius); color: var(--t-text-2); cursor: pointer; text-align: start;
-    transition: var(--ui-fade), var(--ui-press);
   }
-  .menu-item:active { background: var(--t-accent-subtle); scale: var(--ui-press-scale); }
+  .menu-item:active { background: var(--t-accent-subtle); }
   .menu-item:is(:hover, :focus-visible) { background: var(--ui-menu-item-bg-hover); color: var(--t-text); outline: none; }
   .menu-item.danger { color: var(--t-danger); }
   .menu-item svg { width: var(--ui-icon-md); height: var(--ui-icon-md); flex: none; }
@@ -301,7 +328,6 @@
   .calendar-day {
     height: var(--ui-control-height); padding: 0; border: 0; background: transparent; color: var(--t-text); cursor: pointer;
     border-radius: var(--ui-control-radius); font-size: var(--ui-text-md); font-variant-numeric: tabular-nums;
-    transition: var(--ui-fade), var(--ui-press);
   }
   .calendar-day:active { scale: var(--ui-press-scale-sm); }
   .calendar-day[data-outside] { color: var(--t-text-3); }

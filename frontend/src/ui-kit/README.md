@@ -7,6 +7,10 @@ restyle. A pilot in youtube-memoir; it moves into `Libraries/theme-kit` once the
 **Rule for apps:** no control the browser draws. Use these instead of a bare `<select>`,
 `<input type="number">`, `<input type="date">`, the `title` tooltip, `alert()` or `confirm()`.
 
+**Rule for changes:** feedback about one screen is a rule for everything of the same kind. Make it once
+here, as a token, a class or a component, and let every screen use it. Rules select by what a thing is
+(a button, a link, `aria-pressed`), not by an app's class names. A page never repeats kit markup.
+
 ## Files
 
 | File | What it is |
@@ -15,6 +19,9 @@ restyle. A pilot in youtube-memoir; it moves into `Libraries/theme-kit` once the
 | `ui-kit.css` | Every control class |
 | `NumberField.tsx` | Number field with step buttons and an optional unit (replaces `type="number"`) |
 | `Slider.tsx` | Slider with its value in an editable field |
+| `LinkedSliders.tsx` | Slider rows that can follow the one above |
+| `FieldRow.tsx` | Label with its control to the right, on a shared left edge |
+| `ToggleBar.tsx` | One of a few choices, all visible |
 | `Combobox.tsx` | Both dropdowns: `Select`, and `Combobox` with search for long lists |
 | `Calendar.tsx` | Month grid for a date popover (replaces the `type="date"` popup) |
 | `toast.ts`, `Toasts.tsx` | Notifications: `toast('Saved')`, one `<Toasts />` at the root |
@@ -34,8 +41,12 @@ Needs: theme-kit's stylesheet (`--t-*`), React 19, `lucide-react` for icons.
 | Slider | `<Slider value onChange onPreview min max unit="px">` | `onPreview` runs while dragging and saves nothing; `onChange` runs once on release or after typing |
 | Switch | `<input type="checkbox" role="switch" class="switch">` | For a setting that takes effect at once. A checkbox is for options sent with a button |
 | Checkbox, radio | plain `<input type="checkbox">`, `<input type="radio">` | Styled without a class; `<label class="check">` for the text |
-| Toggle bar | `<div class="seg" role="group">` of `<button aria-pressed>` | The highlight glides to the chosen button |
-| Gliding highlight | `.glide` on any other group; its chosen item sets `anchor-name: --glide` | Color and corners: `--glide-bg`, `--glide-radius`. Without CSS anchor scopes the item keeps its own fill |
+| Linked sliders | `<LinkedSliders what="corner rounding" min max unit rows={[{ label, value, linked, onChange, onPreview }]}>` | Linked rows move along while one is dragged. `onChange(null)` links a row again |
+| Label and control row | `<FieldRow label id htmlFor note>` | Every control starts on one left edge, `--ui-label-width` in |
+| Toggle bar | `<ToggleBar value onChange options={[{ value, label }]}>` | The highlight glides to the chosen button and reaches the bar's edge |
+| Color circle | `<button class="swatch" aria-pressed>` in `.swatches` | The ring of the chosen one is inside the circle |
+| Row, tile or tag that is a link or label | add `.pressable` | Shrinks when pressed; buttons do without it |
+| Gliding highlight | `.glide` on any other group; the chosen item has `aria-pressed` or `aria-current="page"` | Color and corners: `--glide-bg`, `--glide-radius`. Without CSS anchor scopes the item keeps its own fill |
 | Chip, badge | `.chip`, `.badge` (`accent`, `good`, `warn`, `danger`, `mini`) | |
 | Popover | `<div popover="auto" class="popover">` anchored with `anchor-name` / `position-anchor` | The Popover API gives light dismiss, Escape and the top layer |
 | Menu | `.menu` of `.menu-item` inside a popover | |

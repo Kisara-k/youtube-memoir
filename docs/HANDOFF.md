@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-24
 branch: main
-history: [2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-24-general-rules-not-screens, 2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -32,6 +32,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
 - [verified] Animations setting (System, On, Off) and mirrored number field arrows (history 2026-12-24-animations-setting).
 - [verified] The controls in the Appearance preview work (press, type, choose); nothing in it is saved.
 - [verified] Transparency effects is System, On, Off below Animations (history 2026-12-24-transparency-setting).
+- [verified] UI rules and parts are shared in `ui-kit`, none tied to one screen (history 2026-12-24-general-rules-not-screens).
 - [open] The owner picks which tokens become settings (text size, density, focus line first).
 - [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the
   control classes, component tokens, `NumberField`, `Slider`, `Calendar`, toasts and tooltips; Settings has

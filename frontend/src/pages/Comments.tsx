@@ -8,6 +8,7 @@ import { ListVideo } from '../components/VideoCell'
 import { fmtDate, fmtDateTime, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 const KINDS = [['comment', 'Comments', 'comment'], ['live_chat', 'Live chat', 'live chat message']] as const
 
@@ -58,9 +59,7 @@ export function Comments() {
         rowKey={(m) => `${m.kind}-${m.item_id}`} emptyTitle={q ? 'Nothing matches' : `No ${noun}s`}
         emptyText="Comments and live chat come from Takeout archives that include them."
         toolbar={<>
-          <div className="seg" role="group" aria-label="Kind">
-            {KINDS.map(([value, text]) => <button key={value} aria-pressed={kind === value} onClick={() => setKind(value)}>{text}</button>)}
-          </div>
+          <ToggleBar aria-label="Kind" value={kind} onChange={setKind} options={KINDS.map(([value, label]) => ({ value, label }))} />
           <LibrarySearch label="Search comments" placeholder="Search text and video titles" />
         </>} />
     </div>

@@ -6,6 +6,7 @@ import { useAccounts } from '../state/queries'
 import { DateField } from './DateField'
 import { Combobox, Select } from '../ui-kit/Combobox'
 import { NumberField } from '../ui-kit/NumberField'
+import { ToggleBar } from '../ui-kit/ToggleBar'
 
 export type Target = 'videos' | 'channels'
 
@@ -128,10 +129,8 @@ export function RuleEditor({ node, target, onChange, onRemove, depth = 0 }: { no
       <div className="rule-group">
         <div className="rule-line">
           <span className="secondary">Match</span>
-          <div className="seg">
-            <button aria-pressed={group.op === 'any'} onClick={() => onChange({ ...group, op: 'any' })}>Any</button>
-            <button aria-pressed={group.op === 'all'} onClick={() => onChange({ ...group, op: 'all' })}>All</button>
-          </div>
+          <ToggleBar aria-label="Match" value={group.op} onChange={(op) => onChange({ ...group, op })}
+            options={[{ value: 'any', label: 'Any' }, { value: 'all', label: 'All' }]} />
           <span className="secondary">of these</span>
           <span className="spacer" />
           {onRemove && <button className="btn ghost icon small" onClick={onRemove} aria-label="Remove group"><Trash2 /></button>}
