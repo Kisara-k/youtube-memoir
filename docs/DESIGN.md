@@ -173,6 +173,7 @@ Motion answers the user; it never makes them wait. Values are the `--ui-duration
 - Everything else that can be clicked answers twice: the highlight is there the moment the pointer is and
   fades out in 0.15 s, then a press shrinks it within 0.1 s. Bare text (links, table headers) only fades.
   Two controls answer a press in their own way: a switch thumb stretches, a step arrow nudges.
+- Nothing grows under the pointer or while held: color circles and link icons only get brighter.
 - What is chosen glides from the old choice to the new one in 0.25 s: toggle bars, the sidebar page and
   the charted figure on Overview. A switch thumb slides and stretches while held, a tick grows in, a
   held slider thumb gets a halo, a step arrow nudges the way the number goes.

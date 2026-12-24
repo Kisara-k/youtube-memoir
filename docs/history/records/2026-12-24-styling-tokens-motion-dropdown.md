@@ -54,7 +54,11 @@ Corrected the same day, after comparing screenshots of both versions: switches, 
 buttons were already animated; a "Download options" row was removed because the two versions are
 pixel-identical; dialogs are styled but the app opens none.
 
-Tried and removed the same day: text fields that brightened under the mouse. The owner rejected it.
+Tried and removed the same day, both rejected by the owner:
+- Text fields that brightened under the mouse.
+- Growing: color circles, link icons and slider handles by 10% under the mouse, slider handles by 20%
+  while dragged. "There should be no growing of any of this." Circles and link icons still get brighter,
+  and a dragged handle still has its pale circle.
 
 ## Owner's review (same day)
 "Consistency above all else. When applying a change, like the same change should happen to everywhere,

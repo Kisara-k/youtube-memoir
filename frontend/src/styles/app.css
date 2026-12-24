@@ -329,7 +329,6 @@ table.library-table td.title-cell { width: auto; max-width: none; }
   display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--ui-swatch-edge);
 }
 .swatch { transition: scale var(--ui-duration-md) var(--ui-ease-spring), box-shadow var(--ui-duration) ease-out; }
-.swatch:hover { scale: var(--ui-hover-scale); }
 .swatch:active { scale: var(--ui-press-scale-sm); }
 .swatch svg { width: var(--ui-icon-sm); height: var(--ui-icon-sm); }
 .swatch:is([aria-pressed="true"], .swatch-current) { box-shadow: var(--ui-swatch-ring); }

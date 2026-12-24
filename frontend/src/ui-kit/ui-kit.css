@@ -191,7 +191,7 @@
     display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: none;
     color: var(--t-text-3); cursor: pointer; border-radius: var(--ui-box-radius); transition: var(--ui-fade), var(--ui-press);
   }
-  .link-toggle:hover { color: var(--t-text); scale: var(--ui-hover-scale); }
+  .link-toggle:hover { color: var(--t-text); }
   .link-toggle:active { scale: var(--ui-press-scale-sm); }
   .link-toggle svg { width: var(--ui-icon-lg); height: var(--ui-icon-lg); }
   .link-toggle[aria-pressed="true"] { color: var(--t-accent-text); }
@@ -204,17 +204,15 @@
   .slider::-webkit-slider-thumb {
     appearance: none; width: var(--ui-slider-thumb-size); height: var(--ui-slider-thumb-size); margin-top: calc((var(--ui-slider-track-height) - var(--ui-slider-thumb-size)) / 2); border-radius: 50%; border: 0;
     background: var(--t-text); box-shadow: var(--ui-slider-thumb-shadow);
-    transition: scale var(--ui-duration-md) var(--ui-ease-spring), box-shadow var(--ui-duration) ease-out;
+    transition: box-shadow var(--ui-duration) ease-out;
   }
   .slider::-moz-range-thumb {
-    transition: scale var(--ui-duration-md) var(--ui-ease-spring), box-shadow var(--ui-duration) ease-out;
+    transition: box-shadow var(--ui-duration) ease-out;
     width: var(--ui-slider-thumb-size); height: var(--ui-slider-thumb-size); border-radius: 50%; border: 0;
     background: var(--t-text); box-shadow: var(--ui-slider-thumb-shadow);
   }
-  .slider:enabled:hover::-webkit-slider-thumb { scale: var(--ui-hover-scale); }
-  .slider:enabled:hover::-moz-range-thumb { scale: var(--ui-hover-scale); }
-  .slider:enabled:active::-webkit-slider-thumb { scale: var(--ui-hold-scale); box-shadow: var(--ui-slider-halo); }
-  .slider:enabled:active::-moz-range-thumb { scale: var(--ui-hold-scale); box-shadow: var(--ui-slider-halo); }
+  .slider:enabled:active::-webkit-slider-thumb { box-shadow: var(--ui-slider-halo); }
+  .slider:enabled:active::-moz-range-thumb { box-shadow: var(--ui-slider-halo); }
   .slider:focus-visible { outline: none; }
   .slider:focus-visible::-webkit-slider-thumb { outline: var(--ui-focus-line); outline-offset: var(--ui-focus-offset); }
   .slider:focus-visible::-moz-range-thumb { outline: var(--ui-focus-line); outline-offset: var(--ui-focus-offset); }
