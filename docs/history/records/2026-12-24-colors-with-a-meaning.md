@@ -1,11 +1,12 @@
 ---
+id: 2026-12-24-colors-with-a-meaning
 title: Colors with a meaning are one value each, in the library
 date: 2026-12-24
 kind: decision
 summary: Error, warning, success and information colors are values in theme-kit's tokens.css, named by what they say; charts and accounts keep their own colors
 tags: [ui, design]
 decided-by: owner
-owner-words: "Don't call it red. Instead, call it like what it's used for. ... I should be able to tell you to just change the value in the that one CSS, and it's you no longer see that red thing anywhere." (2026-12-24)
+owner-words: "Don't call it red. Instead, call it like what it's used for." (2026-12-24)
 related: [2026-12-24-appearance-from-theme-kit-4]
 ---
 
