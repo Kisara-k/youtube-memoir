@@ -129,9 +129,17 @@
   .stepper-buttons button:hover { background: var(--ui-button-bg-hover); color: var(--t-text); }
   .stepper-buttons button:active { background: var(--t-accent-subtle); color: var(--t-accent-text); }
   .stepper-buttons button:disabled { opacity: var(--ui-disabled-opacity); pointer-events: none; }
-  .stepper-buttons svg { width: 11px; height: 11px; stroke-width: 2.5; transition: translate var(--ui-duration-press) var(--ui-ease); }
-  .stepper-buttons button:active svg { translate: 0 -2px; } /* the arrow goes the way the number does */
-  .stepper-buttons button:last-child:active svg { translate: 0 2px; }
+  /* Each arrow hangs from the field's own edge, one from the top and one from the bottom, so both keep the
+     same distance to it. Centered in their halves, pixel rounding put one a pixel closer. The height is a
+     multiple of 4px, which is whole pixels at 125, 150 and 175% scaling. */
+  .stepper-buttons svg {
+    position: absolute; top: calc(-1 * var(--ui-border-width)); inset-inline: 0; width: 100%; height: var(--stepper-arrow, 16px);
+    pointer-events: none; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round;
+    transition: translate var(--ui-duration-press) var(--ui-ease);
+  }
+  .stepper-buttons button:last-child svg { top: auto; bottom: calc(-1 * var(--ui-border-width)); }
+  .stepper-buttons button:active svg { translate: 0 calc(-1 * var(--ui-press-nudge)); } /* the arrow goes the way the number does */
+  .stepper-buttons button:last-child:active svg { translate: 0 var(--ui-press-nudge); }
 
   /* Checkbox and radio: every one in the app, no class needed ----------------------------------- */
   input:is([type="checkbox"], [type="radio"]) {
@@ -170,8 +178,8 @@
   input[type="checkbox"].switch:checked::before { translate: calc(var(--ui-switch-width) - var(--ui-switch-height)) 0; background: var(--ui-check-mark); }
   /* Held, the thumb stretches toward where it will go. */
   input[type="checkbox"].switch:enabled:hover { border-color: var(--t-text-2); }
-  input[type="checkbox"].switch:enabled:active::before { width: calc(var(--ui-switch-thumb-size) + 3px); }
-  input[type="checkbox"].switch:enabled:checked:active::before { translate: calc(var(--ui-switch-width) - var(--ui-switch-height) - 3px) 0; }
+  input[type="checkbox"].switch:enabled:active::before { width: calc(var(--ui-switch-thumb-size) + var(--ui-press-stretch)); }
+  input[type="checkbox"].switch:enabled:checked:active::before { translate: calc(var(--ui-switch-width) - var(--ui-switch-height) - var(--ui-press-stretch)) 0; }
   input[type="checkbox"].switch:focus-visible { border-radius: calc(var(--ui-switch-height) / 2); }
 
   /* Slider (Slider.tsx): a range input with its value in a number field ------------------------- */
@@ -205,8 +213,8 @@
   }
   .slider:enabled:hover::-webkit-slider-thumb { scale: var(--ui-hover-scale); }
   .slider:enabled:hover::-moz-range-thumb { scale: var(--ui-hover-scale); }
-  .slider:enabled:active::-webkit-slider-thumb { scale: 1.2; box-shadow: var(--ui-slider-halo); }
-  .slider:enabled:active::-moz-range-thumb { scale: 1.2; box-shadow: var(--ui-slider-halo); }
+  .slider:enabled:active::-webkit-slider-thumb { scale: var(--ui-hold-scale); box-shadow: var(--ui-slider-halo); }
+  .slider:enabled:active::-moz-range-thumb { scale: var(--ui-hold-scale); box-shadow: var(--ui-slider-halo); }
   .slider:focus-visible { outline: none; }
   .slider:focus-visible::-webkit-slider-thumb { outline: var(--ui-focus-line); outline-offset: var(--ui-focus-offset); }
   .slider:focus-visible::-moz-range-thumb { outline: var(--ui-focus-line); outline-offset: var(--ui-focus-offset); }
@@ -309,7 +317,7 @@
     background: var(--ui-tooltip-bg); color: var(--t-text); box-shadow: var(--ui-popover-shadow);
     animation: ui-toast-in var(--ui-duration-md) var(--ui-ease);
   }
-  .toast[data-leaving] { animation: ui-toast-out 0.15s ease-out forwards; } /* as long as LEAVE in toast.ts */
+  .toast[data-leaving] { animation: ui-toast-out var(--ui-duration) ease-out forwards; } /* as long as LEAVE in toast.ts */
   .toast-icon { flex: none; width: var(--ui-icon-lg); height: var(--ui-icon-lg); color: var(--t-info); }
   .toast[data-kind="success"] .toast-icon { color: var(--t-success); }
   .toast[data-kind="error"] .toast-icon { color: var(--t-danger); }

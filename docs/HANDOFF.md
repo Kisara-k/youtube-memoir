@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-24
 branch: main
-history: [2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -29,8 +29,8 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   dropdown by mouse, arrows, typing and Escape, stepper, switch, tooltips, toast, calendar popover.
   [not tested] Firefox and Safari, screen readers, how the motion feels (the test pane paints few frames).
 - [verified] One focus line on every control, all twelve pages (same record, which has a before/now/why table).
-- [open] Motion plays although Windows has animation effects off; the owner has not accepted that risk.
-- [open] The owner picks which tokens become settings (text size, density, motion, focus ring first).
+- [verified] Animations setting (System, On, Off) and mirrored number field arrows (history 2026-12-24-animations-setting).
+- [open] The owner picks which tokens become settings (text size, density, focus line first).
 - [verified] Themed controls pilot (history 2026-12-15-ui-kit-controls): `frontend/src/ui-kit/` holds the
   control classes, component tokens, `NumberField`, `Slider`, `Calendar`, toasts and tooltips; Settings has
   sliders for corner rounding and border strength (`web/controls.py`, `controls.toml`), switches for

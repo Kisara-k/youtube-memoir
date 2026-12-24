@@ -11,7 +11,7 @@ import { PageHead } from '../components/layout'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import {
   applyPreset, changeSettings, deletePreset, edgeColor, previewVars, renamePreset, revealPresetsFolder, savePreset, setPresetSync,
-  updateAppearance, useAppearance, type AppearanceState, type ControlKey, type ControlValues, type Mode, type PresetSummary,
+  updateAppearance, useAppearance, useReducedMotion, type Animations, type AppearanceState, type ControlKey, type ControlValues, type Mode, type PresetSummary,
 } from '../lib/appearance'
 import { fmtBytes, fmtNumber } from '../lib/format'
 import { Combobox, Select } from '../ui-kit/Combobox'
@@ -115,6 +115,7 @@ const BACKGROUND_PRESETS = [
   { label: 'Green', value: '#2f6f5a' }, { label: 'Neutral', value: '#5f6368' }, { label: 'Blue', value: '#3d5a80' }, { label: 'Plum', value: '#6a4c7a' },
 ]
 const MODES: { label: string; value: Mode }[] = [{ label: 'System', value: 'system' }, { label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }]
+const ANIMATIONS: { label: string; value: Animations }[] = [{ label: 'System', value: 'system' }, { label: 'On', value: 'on' }, { label: 'Off', value: 'off' }]
 /** Rename, delete and the folder for the chosen preset, in a popover beside the preset list. */
 function PresetMenu({ preset, folder }: { preset: PresetSummary | null; folder: string }) {
   const id = useId()
@@ -209,6 +210,7 @@ function LinkedSlider({ controls, name, label, what, follows, max, unit, preview
 function AppearanceCard() {
   const { state, error } = useAppearance()
   const [name, setName] = useState('')
+  const reducedMotion = useReducedMotion()
   if (!state) return <section className="card" aria-label="Appearance"><div className="card-head"><h2>Appearance</h2></div><LoadingRows rows={3} /></section>
   const v = state.settings
   const c = state.controls
@@ -227,6 +229,15 @@ function AppearanceCard() {
           <div className="seg" role="group" aria-labelledby="ap-mode">
             {MODES.map((m) => <button key={m.value} aria-pressed={v.mode === m.value} onClick={() => set({ mode: m.value })}>{m.label}</button>)}
           </div>
+        </div>
+        <div className="field-row">
+          <span className="field-label" id="ap-animations">Animations</span>
+          <div className="seg" role="group" aria-labelledby="ap-animations">
+            {ANIMATIONS.map((a) => (
+              <button key={a.value} aria-pressed={c.animations === a.value} onClick={() => void updateAppearance({ controls: { animations: a.value } })}>{a.label}</button>
+            ))}
+          </div>
+          {c.animations === 'system' && reducedMotion && <span className="muted">Turned off in Windows settings</span>}
         </div>
         <div className="field-row">
           <label className="field-label" htmlFor="ap-contrast">Increase contrast</label>

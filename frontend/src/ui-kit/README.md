@@ -79,8 +79,9 @@ documents as Foundations and Components.
   accent, or bare text, gets it 2 px outside. Never a line beside a border: it reads as a double border.
 - **Motion answers the pointer, then gets out of the way.** A highlight appears at once and fades out;
   a press shrinks the control within 0.1 s; what opens starts at 96% and closes at once; what is chosen
-  glides. Nothing is over 0.3 s, and moving through a list is never animated. Under
-  `prefers-reduced-motion` loops stop and this feedback stays; `--ui-motion-scale: 0` turns it off.
+  glides. Nothing is over 0.3 s, and moving through a list is never animated.
+  `--ui-motion-scale` at 0 turns all of it off, loops and size changes included. It follows
+  `prefers-reduced-motion` unless the app sets `--t-motion` to 1 or 0.
 - **Not exposed as variables:** internal layout and structure. The class names and the `data-*`
   hooks in the table above are the stable contract for anything deeper.
 

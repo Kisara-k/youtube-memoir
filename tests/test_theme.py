@@ -127,7 +127,8 @@ def test_palette_add_and_remove(client):
     assert body["palette"] == ["#00aa00"]
 
 
-LINKED = {"field_corners": None, "button_corners": None, "panel_border": None, "field_border": None, "button_border": None}
+LINKED = {"field_corners": None, "button_corners": None, "panel_border": None, "field_border": None, "button_border": None,
+          "animations": "system"}
 
 
 def test_corners_and_borders_are_linked_by_default(client, isolated_theme):
@@ -164,6 +165,24 @@ def test_unlinking_and_linking_corners_and_borders(client, isolated_theme):
     assert body["controls"]["effective"]["field_corners"] == 8 and body["controls"]["effective"]["button_corners"] == 15
     body = client.put("/api/theme", headers=H, json={"reset_controls": True}).json()
     assert body["controls"]["customized"] is False and not (isolated_theme / "app" / "controls.toml").exists()
+
+
+def test_animations_follow_the_system_until_set_and_survive_reset(client, isolated_theme):
+    assert "--t-motion" not in client.get("/api/theme.css").text
+    for value, motion in (("on", 1), ("off", 0)):
+        body = client.put("/api/theme", headers=H, json={"controls": {"animations": value}}).json()
+        assert body["controls"]["animations"] == value and body["controls"]["customized"] is False
+        assert f"--t-motion: {motion};" in client.get("/api/theme.css").text
+    client.put("/api/theme", headers=H, json={"controls": {"field_corners": 3}})
+    body = client.put("/api/theme", headers=H, json={"reset_controls": True}).json()
+    assert body["controls"]["animations"] == "off" and body["controls"]["field_corners"] is None
+    body = client.put("/api/theme", headers=H, json={"controls": {"animations": "system"}}).json()
+    assert body["controls"]["animations"] == "system" and "--t-motion" not in client.get("/api/theme.css").text
+    for bad in ("fast", None):
+        assert client.put("/api/theme", headers=H, json={"controls": {"animations": bad}}).status_code == 422
+    (isolated_theme / "app" / "controls.toml").write_text('version = 2\nanimations = ["on"]\n', encoding="utf-8")
+    body = client.get("/api/theme").json()
+    assert body["controls"]["animations"] == "system" and any("animations" in w for w in body["warnings"])
 
 
 def test_more_contrast_keeps_the_field_border(client):

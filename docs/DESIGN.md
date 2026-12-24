@@ -118,6 +118,8 @@ Customization (Settings, Appearance):
   appears here; the line beside it says which state it is in. Off, or with no preset, the app's
   settings are only its own. It is disabled, with the reason, until a preset is chosen.
 - Mode: match system, light or dark.
+- Animations: system, on or off. System follows Windows' Animation effects, and a line beside it says so
+  when Windows has them off. It is not part of a preset, and Reset keeps it.
 - Increase contrast and Transparency effects, as switches. Transparency is disabled, with the reason,
   when Windows has it turned off.
 - Colors: accent color and background color, each a row of swatches (five and four presets) plus the
@@ -176,7 +178,10 @@ Motion answers the user; it never makes them wait. Values are the `--ui-duration
 - Popovers, menus, dropdowns and dialogs enter from 96% in 0.18 s and close at once. Moving through a
   list by keyboard or pointer is never animated. After one tooltip, the next opens at once.
 - Transitions name their properties, never `all`.
-- When the system asks for reduced motion, loops (loading shimmer) stop and this short feedback stays.
+- With Animations off (or System, when Windows has them off) nothing moves, fades or changes size: loops
+  stop and every change is immediate. Colors still answer hover and press.
+- A pair of controls is a mirror image: a number field's two arrows keep the same distance to their own
+  edge, at rest and pressed, at every display scaling.
 
 ## Type
 - System sans (`Segoe UI` on Windows). Page title 22 px / 600. Card title 13 px / 600.

@@ -1,4 +1,4 @@
-"""Corner and border settings this app adds to the kit's (docs/DESIGN.md, Controls).
+"""Corner, border and animation settings this app adds to the kit's (docs/DESIGN.md, Controls).
 
 A pilot kept in this app, to move into theme-kit once the owner accepts it. The settings live in
 `controls.toml` beside this app's `appearance.toml` and are rendered as system variables appended to
@@ -8,6 +8,9 @@ Corner rounding and border strength each run panels, fields, buttons. Fields and
 by default: a key left out of the file means "linked", fields to panels and buttons to fields, so
 one slider moves all three until a link is turned off. Reading is tolerant: a bad value falls back
 to linked with a warning, as the kit does for its own files.
+
+Animations is system, on or off. It is how the app behaves, not part of a look, so Reset keeps it and
+it does not count as a change to a preset.
 """
 
 from __future__ import annotations
@@ -33,6 +36,8 @@ LEGACY = {"match": None, "square": 0, "small": 3, "medium": 6, "large": 10, "rou
 # The outline setting as a share of the control border, for a panel border nobody has set.
 OUTLINE_SHARE = {"none": 0, "subtle": 22, "strong": 40}
 
+ANIMATIONS = ("system", "on", "off")
+
 
 @dataclass(frozen=True)
 class Controls:
@@ -44,6 +49,11 @@ class Controls:
     panel_border: int | None = None  # % of the control border color
     field_border: int | None = None
     button_border: int | None = None
+    animations: str = "system"
+
+    @property
+    def customized(self) -> bool:
+        return self != Controls(animations=self.animations)
 
     def effective(self, *, radius: int, outline: str) -> dict[str, int]:
         """The value each slider shows, links followed."""
@@ -70,6 +80,12 @@ def load(folder: Path) -> tuple[Controls, list[str]]:
     old = data.pop("version", None) != VERSION
     values: dict[str, Any] = {}
     for key, value in data.items():
+        if key == "animations":
+            if value in ANIMATIONS:
+                values[key] = value
+            else:
+                warnings.append(f"{FILE}: animations must be one of {', '.join(ANIMATIONS)}, got {value!r}")
+            continue
         key = LEGACY_KEYS.get(key, key) if old else key
         if key not in RANGES:
             warnings.append(f"{FILE}: unknown key {key!r} ignored")
@@ -89,17 +105,20 @@ def load(folder: Path) -> tuple[Controls, list[str]]:
 
 
 def save(folder: Path, controls: Controls) -> None:
-    lines = ["# Corners and borders for youtube-memoir, written by Settings > Appearance. Safe to edit by hand.",
+    lines = ["# Corners, borders and animations for youtube-memoir, written by Settings > Appearance. Safe to edit by hand.",
              "# A key left out is linked: fields to panels, buttons to fields.",
              f"version = {VERSION}"]
     for key, value in asdict(controls).items():
-        if value is not None:
+        if key == "animations":
+            if value != "system":
+                lines.append(f'animations = "{value}"  # {", ".join(ANIMATIONS)}')
+        elif value is not None:
             low, high, unit = RANGES[key]
             lines.append(f"{key} = {value}  # {low} to {high} {unit}")
     write_atomic(folder / FILE, "\n".join(lines) + "\n")
 
 
-def patch(folder: Path, changes: dict[str, int | None]) -> Controls:
+def patch(folder: Path, changes: dict[str, Any]) -> Controls:
     """Set values; None links one again."""
     current, _ = load(folder)
     updated = Controls(**{**asdict(current), **changes})
@@ -109,7 +128,11 @@ def patch(folder: Path, changes: dict[str, int | None]) -> Controls:
 
 
 def reset(folder: Path) -> None:
-    (folder / FILE).unlink(missing_ok=True)
+    kept = Controls(animations=load(folder)[0].animations)
+    if kept == Controls():
+        (folder / FILE).unlink(missing_ok=True)
+    else:
+        save(folder, kept)
 
 
 def _edge(share: int) -> str:
@@ -135,6 +158,8 @@ def css(controls: Controls, *, more_contrast: bool) -> str:
     lines += [f"  --t-field-radius: {field_radius};", f"  --t-button-radius: {button_radius};",
               "  --t-control-radius: var(--t-field-radius);",
               f"  --t-field-border-color: {field};", f"  --t-button-border-color: {button};"]
+    if controls.animations != "system":  # unset, the stylesheet follows the system's reduced motion setting
+        lines.append(f"  --t-motion: {1 if controls.animations == 'on' else 0};")
     out = "/* Corners and borders (youtube-memoir pilot, web/controls.py). */\n:root {\n" + "\n".join(lines) + "\n}\n"
     if field != full:
         out += (

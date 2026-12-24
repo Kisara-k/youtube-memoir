@@ -37,6 +37,7 @@ class ControlsPatch(BaseModel):
     panel_border: Share | None = None
     field_border: Share | None = None
     button_border: Share | None = None
+    animations: Literal[controls.ANIMATIONS] = "system"
 
 
 class SettingsPatch(BaseModel):
@@ -55,7 +56,7 @@ class AppearancePatch(BaseModel):
     settings: SettingsPatch | None = None
     palette_add: list[str] = Field(default=[], max_length=50)
     palette_remove: list[str] = Field(default=[], max_length=50)
-    controls: ControlsPatch | None = None  # this app's corners and borders, kept outside the kit's files
+    controls: ControlsPatch | None = None  # this app's corners, borders and animations, kept outside the kit's files
     reset_controls: bool = False
 
     def body(self) -> dict[str, Any]:
@@ -141,7 +142,7 @@ def install(app: FastAPI, library: Library, stop: asyncio.Event) -> Store:
             "controls": {
                 **asdict(shape),  # null: linked
                 "effective": shape.effective(radius=st.values["radius"], outline=st.values["outline"]),
-                "customized": shape != controls.Controls(),
+                "customized": shape.customized,
             },
             "transparency_available": system.transparency_enabled(),
             "warnings": st.warnings + rendered.warnings,

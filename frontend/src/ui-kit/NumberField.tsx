@@ -1,4 +1,3 @@
-import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 /**
@@ -45,7 +44,7 @@ export function NumberField({ value, onChange, min, max, step = 1, unit, buttons
     <button type="button" tabIndex={-1} aria-label={label} disabled={disabled || atLimit}
       onPointerDown={(event) => { if (event.button === 0) { event.preventDefault(); hold(steps) } }}
       onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}>
-      {steps > 0 ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+      <svg viewBox="0 0 20 16" aria-hidden="true"><path d={steps > 0 ? 'M7.25 9.4 10 6.6l2.75 2.8' : 'M7.25 6.6 10 9.4l2.75-2.8'} /></svg>
     </button>
   )
 

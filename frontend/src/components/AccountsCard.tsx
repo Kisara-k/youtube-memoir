@@ -53,7 +53,7 @@ function AccountRow({ account, setting, color, editable, index, count, onMove, o
 
   return (
     <li ref={setNodeRef} className="rank-row account-row" data-dragging={isDragging || undefined}
-      style={{ transform: translation ?? undefined, transition }}>
+      style={{ transform: translation ?? undefined, transition: transition?.replace(/(\d+)ms/g, 'calc($1ms * var(--ui-motion-scale))') }}>
       {showStats && <span className={`fill${stale ? ' stale' : ''}`} style={{ width: `${watchShare * 100}%` }} aria-hidden="true" />}
       <button type="button" ref={setActivatorNodeRef} className="btn ghost icon account-grip"
         {...attributes} {...listeners} aria-label={`Reorder ${account.label}`}>
