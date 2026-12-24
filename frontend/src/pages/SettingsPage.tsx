@@ -181,21 +181,22 @@ function PresetRows({ state }: { state: AppearanceState }) {
 
 /**
  * A Fields or Buttons row: the slider, then a link toggle. Linked (the default), the value follows
- * the row above and the slider only shows it; unlinking keeps the value it has and frees the slider.
+ * the row above and the slider only shows it; unlinking keeps the value it has and frees the slider. `above` is what the
+ * row above shows, also while it is dragged, and `onDrag` tells the row below about this one.
  */
-function LinkedSlider({ controls, name, label, what, follows, max, unit, preview, locked }: {
+function LinkedSlider({ controls, name, label, what, follows, above, max, unit, preview, onDrag, locked }: {
   controls: AppearanceState['controls']; name: Exclude<ControlKey, 'panel_border'>; label: string; what: string; follows: string
-  max: number; unit: string; preview: (value: number) => Record<string, string>; locked?: string
+  above: number; max: number; unit: string; preview: (value: number) => Record<string, string>; onDrag?: (value: number) => void; locked?: string
 }) {
   const linked = controls[name] === null
-  const value = locked && name === 'field_border' ? 100 : controls.effective[name]
+  const value = locked && name === 'field_border' ? 100 : linked ? above : controls.effective[name]
   const save = (next: number | null) => void updateAppearance({ controls: { [name]: next } })
   const subject = label.toLowerCase()
   return (
     <div className="field-row">
       <span className="field-label">{label}</span>
       <Slider aria-label={`${label.slice(0, -1)} ${what}`} min={0} max={max} unit={unit} value={value} disabled={linked || !!locked}
-        onPreview={(next) => previewVars(preview(next))} onChange={save} />
+        onPreview={(next) => { previewVars(preview(next)); onDrag?.(next) }} onChange={save} />
       <button type="button" className="link-toggle" aria-pressed={linked}
         aria-label={`Link ${subject} ${what} to ${follows}`}
         data-tooltip={linked ? `Linked: ${subject} use the same ${what} as ${follows}. Click to set it separately.`
@@ -246,6 +247,10 @@ function AppearanceCard() {
   const { state, error } = useAppearance()
   const [name, setName] = useState('')
   const reducedMotion = useReducedMotion()
+  // Values being dragged, so linked rows move along; the saved state replaces them on release.
+  const [dragged, setDragged] = useState<Partial<Record<'panel_corners' | 'field_corners' | 'panel_border' | 'field_border', number>>>({})
+  const [seen, setSeen] = useState(state)
+  if (state !== seen) { setSeen(state); setDragged({}) }
   if (!state) return <section className="card" aria-label="Appearance"><div className="card-head"><h2>Appearance</h2></div><LoadingRows rows={3} /></section>
   const v = state.settings
   const c = state.controls
@@ -254,6 +259,11 @@ function AppearanceCard() {
   const set = changeSettings
   const setControl = (changes: Partial<ControlValues>) => void updateAppearance({ controls: changes })
   const moreContrast = v.contrast === 'more'
+  const drag = (changes: typeof dragged) => setDragged((d) => ({ ...d, ...changes }))
+  const panelCorners = dragged.panel_corners ?? v.radius
+  const fieldCorners = dragged.field_corners ?? (c.field_corners === null ? panelCorners : c.effective.field_corners)
+  const panelBorder = dragged.panel_border ?? c.effective.panel_border
+  const fieldBorder = dragged.field_border ?? (c.field_border === null ? panelBorder : c.effective.field_border)
   return (
     <section className="card" aria-label="Appearance">
       <div className="card-head"><h2>Appearance</h2></div>
@@ -299,24 +309,28 @@ function AppearanceCard() {
         <div className="field-row">
           <span className="field-label">Panels</span>
           <Slider aria-label="Panel corner rounding" min={0} max={20} unit="px" value={v.radius}
-            onPreview={(r) => previewVars({ '--t-radius': `${r}px`, '--t-radius-lg': `${r * 1.5}px`, '--t-radius-sm': `${r * 0.625}px`, '--t-radius-xs': `${r * 0.5}px` })}
+            onPreview={(r) => {
+              previewVars({ '--t-radius': `${r}px`, '--t-radius-lg': `${r * 1.5}px`, '--t-radius-sm': `${r * 0.625}px`, '--t-radius-xs': `${r * 0.5}px` })
+              drag({ panel_corners: r })
+            }}
             onChange={(radius) => set({ radius })} />
         </div>
         <LinkedSlider controls={c} name="field_corners" label="Fields" what="corner rounding" follows="panels" max={20} unit="px"
-          preview={(r) => ({ '--t-field-radius': `${r}px` })} />
+          above={panelCorners} preview={(r) => ({ '--t-field-radius': `${r}px` })} onDrag={(field_corners) => drag({ field_corners })} />
         <LinkedSlider controls={c} name="button_corners" label="Buttons" what="corner rounding" follows="fields" max={20} unit="px"
-          preview={(r) => ({ '--t-button-radius': `${r}px` })} />
+          above={fieldCorners} preview={(r) => ({ '--t-button-radius': `${r}px` })} />
 
         <h3 className="subhead">Border strength</h3>
         <div className="field-row">
           <span className="field-label">Panels</span>
           <Slider aria-label="Panel border strength" min={0} max={100} unit="%" value={c.effective.panel_border}
-            onPreview={(n) => previewVars({ '--t-outline': edgeColor(n) })} onChange={(panel_border) => setControl({ panel_border })} />
+            onPreview={(n) => { previewVars({ '--t-outline': edgeColor(n) }); drag({ panel_border: n }) }} onChange={(panel_border) => setControl({ panel_border })} />
         </div>
         <LinkedSlider controls={c} name="field_border" label="Fields" what="border strength" follows="panels" max={100} unit="%"
-          preview={(n) => ({ '--t-field-border-color': edgeColor(n) })} locked={moreContrast ? 'Set by Increase contrast' : undefined} />
+          above={panelBorder} preview={(n) => ({ '--t-field-border-color': edgeColor(n) })} onDrag={(field_border) => drag({ field_border })}
+          locked={moreContrast ? 'Set by Increase contrast' : undefined} />
         <LinkedSlider controls={c} name="button_border" label="Buttons" what="border strength" follows="fields" max={100} unit="%"
-          preview={(n) => ({ '--t-button-border-color': edgeColor(n) })} />
+          above={fieldBorder} preview={(n) => ({ '--t-button-border-color': edgeColor(n) })} />
 
         <h3 className="subhead">Preview</h3>
         <AppearancePreview />

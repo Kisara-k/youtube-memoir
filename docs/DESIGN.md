@@ -131,7 +131,8 @@ Customization (Settings, Appearance):
   off, the accent color when linked. Linked, Fields follow Panels and Buttons follow
   Fields, and the slider only shows the value. Unlinking keeps the value and frees the slider. Every
   link starts on. The tooltip on each toggle says what it links.
-- Sliders restyle the page live while dragged and save once on release.
+- Sliders restyle the page live while dragged and save once on release. Linked sliders move along with
+  the one being dragged.
 - Each change is saved at once and the page restyles. "Save as new preset" writes the current look
   as a preset and selects it. "Reset to <preset>" applies the preset again.
 - The word "theme" is not used on screen: the sidebar button says Light mode or Dark mode.
