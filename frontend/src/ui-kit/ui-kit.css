@@ -17,7 +17,7 @@
   :focus-visible { outline: none; box-shadow: var(--ui-focus-ring); border-radius: var(--ui-control-radius); }
 
   /* A highlight is there the moment the pointer is, and fades once it leaves. */
-  :is(.btn, .input, .chip, .menu-item, .calendar-day, .stepper-buttons button, .seg button, .link-toggle):hover {
+  :is(.btn, .chip, .menu-item, .calendar-day, .stepper-buttons button, .seg button, .link-toggle):hover {
     transition-duration: 0s, 0s, 0s, var(--ui-duration-press);
   }
 
@@ -64,7 +64,6 @@
     border: var(--ui-border-width) solid var(--ui-field-border-color); color: var(--ui-field-text); min-width: 0;
     font-size: var(--ui-control-font-size); transition: var(--ui-fade);
   }
-  .input:enabled:hover { background: var(--ui-field-bg-hover); }
   .input::placeholder { color: var(--ui-field-placeholder); }
   .input:focus-visible {
     border-color: var(--ui-field-border-color-focus); box-shadow: none;

@@ -148,7 +148,6 @@
     /* Fields: text inputs, dropdowns, number fields, toggle bars. */
     --ui-field-bg: var(--t-input);
     --ui-field-border-color: var(--t-field-border-color, var(--t-control-border));
-    --ui-field-bg-hover: color-mix(in srgb, var(--t-raised-hover) 40%, var(--t-input));
     --ui-field-text: var(--t-text);
     --ui-field-placeholder: var(--t-text-3);
 

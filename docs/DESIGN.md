@@ -163,7 +163,8 @@ hour) uses a one-hue blue ramp. Text never takes a series color; a dot or swatch
 ## Motion
 Motion answers the user; it never makes them wait. Values are the `--ui-duration-*`, `--ui-ease-*` and
 `--ui-*-scale` tokens.
-- Every control answers twice: the highlight is there the moment the pointer is and fades out in
+- Text boxes, number fields and dropdowns do not change on hover; focus marks them.
+- Every other control answers twice: the highlight is there the moment the pointer is and fades out in
   0.15 s, then a press shrinks it slightly within 0.1 s.
 - What is chosen glides from the old choice to the new one in 0.25 s: toggle bars, the sidebar page and
   the charted figure on Overview. A switch thumb slides and stretches while held, a tick grows in, a
