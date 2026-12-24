@@ -123,6 +123,8 @@ Customization (Settings, Appearance):
   of the same kind, and a line beside it says so when Windows has it off. Neither is part of a preset,
   and Reset keeps both.
 - Increase contrast, as a switch.
+- Every control starts on the same left edge. The ring of a chosen color is drawn inside its circle, so it
+  does not stick out past that edge.
 - Colors: accent color and background color, each a row of swatches (five and four presets) plus the
   saved-palette control for a custom color.
 - Corner rounding and Border strength have the same three rows: Panels, Fields, Buttons, each a
@@ -174,7 +176,8 @@ Motion answers the user; it never makes them wait. Values are the `--ui-duration
 - Everything else that can be clicked answers twice: the highlight is there the moment the pointer is and
   fades out in 0.15 s, then a press shrinks it within 0.1 s. Bare text (links, table headers) only fades.
   Two controls answer a press in their own way: a switch thumb stretches, a step arrow nudges.
-- Nothing grows under the pointer or while held: color circles and link icons only get brighter.
+- Color circles, link icons and slider handles grow 5% under the pointer (`--ui-hover-scale`), since they
+  have no background to highlight.
 - What is chosen glides from the old choice to the new one in 0.25 s: toggle bars, the sidebar page and
   the charted figure on Overview. A switch thumb slides and stretches while held, a tick grows in, a
   held slider thumb gets a halo, a step arrow nudges the way the number goes.

@@ -329,9 +329,12 @@ table.library-table td.title-cell { width: auto; max-width: none; }
   display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--ui-swatch-edge);
 }
 .swatch { transition: scale var(--ui-duration-md) var(--ui-ease-spring), box-shadow var(--ui-duration) ease-out; }
+.swatch:hover { scale: var(--ui-hover-scale); }
 .swatch:active { scale: var(--ui-press-scale-sm); }
 .swatch svg { width: var(--ui-icon-sm); height: var(--ui-icon-sm); }
 .swatch:is([aria-pressed="true"], .swatch-current) { box-shadow: var(--ui-swatch-ring); }
+/* The color shrinks to make room for the ring; !important because the color is an inline background. */
+.swatch:is([aria-pressed="true"], .swatch-current, :focus-visible):not(.swatch-add) { padding: calc(var(--ui-selected-width) + var(--ui-swatch-gap)); background-clip: content-box !important; }
 .swatch-add { background: var(--t-raised); box-shadow: inset 0 0 0 var(--ui-border-width) var(--t-control-border); }
 .swatch-add:hover { background: var(--t-raised-hover); color: var(--t-text); }
 .swatch:not(.swatch-add):hover { filter: brightness(1.13); }
