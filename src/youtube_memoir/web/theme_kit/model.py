@@ -19,27 +19,35 @@ SCHEMA_VERSION = 3
 MODES = ("light", "dark")
 LINKED = "linked"  # fields follow panels, buttons follow fields
 SEED_KEYS = ("accent", "surface")
-# Settings with fixed choices, and settings that are whole numbers: (highest, may be linked, unit).
+SYSTEM_FONT = "system"  # the kit's own list of Windows fonts
+# Settings with fixed choices, and settings that are whole numbers: (lowest, highest, may be linked, unit).
 CHOICES: dict[str, tuple[str, ...]] = {
     "mode": ("system", "light", "dark"),
     "contrast": ("standard", "more"),
     "animations": ("system", "on", "off"),
     "transparency": ("system", "on", "off"),
+    "density": ("comfortable", "compact"),
 }
-NUMBERS: dict[str, tuple[int, bool, str]] = {
-    "radius": (20, False, "pixels"),
-    "field_corners": (20, True, "pixels"),
-    "button_corners": (20, True, "pixels"),
-    "panel_border": (100, False, "percent"),
-    "field_border": (100, True, "percent"),
-    "button_border": (100, True, "percent"),
+NUMBERS: dict[str, tuple[int, int, bool, str]] = {
+    "text_size": (85, 130, False, "percent"),
+    "zoom": (70, 150, False, "percent"),
+    "radius": (0, 20, False, "pixels"),
+    "field_corners": (0, 20, True, "pixels"),
+    "button_corners": (0, 20, True, "pixels"),
+    "panel_border": (0, 100, False, "percent"),
+    "field_border": (0, 100, True, "percent"),
+    "button_border": (0, 100, True, "percent"),
 }
-SETTING_KEYS = (*CHOICES, *SEED_KEYS, *NUMBERS)
+SETTING_KEYS = (*CHOICES, "font", *SEED_KEYS, *NUMBERS)
 DEFAULTS: dict[str, Any] = {
     "mode": "system",
     "contrast": "standard",
     "animations": "system",
     "transparency": "system",
+    "density": "comfortable",
+    "font": SYSTEM_FONT,
+    "text_size": 100,
+    "zoom": 100,
     "accent": "#5fe0a8",
     "surface": "#2f6f5a",
     "radius": 8,
@@ -51,6 +59,7 @@ DEFAULTS: dict[str, Any] = {
 }
 OUTLINE_SHARE = {"none": 0, "subtle": 22, "strong": 40}  # schema 2 outline, as a panel border
 PRESET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}\Z")
+FONT_MARKS = " ._&+-"  # what a font name may hold besides letters and digits
 HEX = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 
 Mode = Literal["light", "dark"]
@@ -126,14 +135,28 @@ def _choice(value: Any, allowed: tuple[str, ...], where: str, warnings: Warnings
     return None
 
 
+def _font(value: Any, where: str, warnings: Warnings) -> str | None:
+    """A font family by name. Its characters are limited because it is written into the stylesheet."""
+    if (
+        isinstance(value, str)
+        and 1 <= len(value) <= 63
+        and value[0].isalnum()
+        and value[-1] != " "
+        and all(c.isalnum() or c in FONT_MARKS for c in value)
+    ):
+        return value
+    warnings.append(f'{where}: expected a font name such as "Verdana", or "system", got {value!r}')
+    return None
+
+
 def _number(key: str, value: Any, where: str, warnings: Warnings) -> int | str | None:
-    highest, linkable, unit = NUMBERS[key]
-    if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= highest:
+    lowest, highest, linkable, unit = NUMBERS[key]
+    if isinstance(value, int) and not isinstance(value, bool) and lowest <= value <= highest:
         return value
     if linkable and value == LINKED:
         return LINKED
     also = ', or "linked"' if linkable else ""
-    warnings.append(f"{where}: expected a whole number of {unit} from 0 to {highest}{also}, got {value!r}")
+    warnings.append(f"{where}: expected a whole number of {unit} from {lowest} to {highest}{also}, got {value!r}")
     return None
 
 
@@ -161,6 +184,8 @@ def setting_value(key: str, value: Any, where: str, warnings: Warnings) -> Any:
         return _number(key, value, where, warnings)
     if key in SEED_KEYS:
         return _hex(value, where, warnings)
+    if key == "font":
+        return _font(value, where, warnings)
     warnings.append(f"{where}: unknown setting ignored")
     return None
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .model import LINKED, ModeBlock, Values, look_of
+from .model import LINKED, SYSTEM_FONT, ModeBlock, Values, look_of
 from .resolve import BLUR, ROLES, Variant, resolve
 
 FORCED = "(forced-colors: active)"
@@ -41,7 +41,7 @@ def edge(share: int) -> str:
 
 
 def shape(values: Values) -> str:
-    """Corners, borders and motion. A linked value is written as a reference to the one it follows.
+    """Corners, borders, density, text and motion. A linked value is written as a reference to the one it follows.
     More contrast (setting or system) always restores the full field border, since that border
     carries the 3:1 control boundary."""
 
@@ -62,7 +62,10 @@ def shape(values: Values) -> str:
         f"  --t-outline: {edge(values['panel_border'])};",
         f"  --t-field-border-color: {field_border};",
         f"  --t-button-border-color: {border('button_border', '--t-field-border-color')};",
+        f"  --t-compact: {1 if values['density'] == 'compact' else 0}; --t-text-scale: {values['text_size'] / 100:g};",
     ]
+    if values["font"] != SYSTEM_FONT:
+        lines.append(f'  --t-font: "{values["font"]}";')
     if values["animations"] != "system":  # unset, the stylesheet follows the system's reduced motion setting
         lines.append(f"  --t-motion: {1 if values['animations'] == 'on' else 0};")
     lines.append("}")

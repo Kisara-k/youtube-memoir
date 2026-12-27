@@ -208,13 +208,16 @@ class Store:
         *,
         default_preset: str | None = DEFAULT_PRESET_ID,
         defaults: dict[str, Any] | None = None,
+        zoom: bool = False,
         bundled_dir: Path = BUNDLED_PRESETS,
     ):
         """The app's first look, while it has no file yet: `defaults`, a `[settings]` table with the
-        app's own look, or else `default_preset`, applied and not synced."""
+        app's own look, or else `default_preset`, applied and not synced. `zoom`: the app zooms its
+        own windows."""
         self.app_dir = Path(app_dir)
         self.presets_dir = Path(presets_dir) if presets_dir else presets_root()
         self.bundled_dir = bundled_dir
+        self.zoom = zoom
         self.defaults: Settings = parse_settings(defaults, "app defaults", [], set(ROLES))
         self.default_preset = None if defaults else default_preset
         self._last_good: dict[Path, _Cached] = {}

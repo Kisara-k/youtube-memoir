@@ -38,6 +38,7 @@ def state(store: Store) -> dict[str, Any]:
         ],
         "palette": list(st.appearance.palette),
         "transparency_available": available,
+        "zoom_available": store.zoom,
         "warnings": st.warnings + rendered.warnings,
         "version": version,
         "paths": {"settings": str(store.app_file), "presets": str(store.presets_dir)},
