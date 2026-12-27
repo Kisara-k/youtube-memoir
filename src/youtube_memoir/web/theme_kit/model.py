@@ -20,13 +20,23 @@ MODES = ("light", "dark")
 LINKED = "linked"  # fields follow panels, buttons follow fields
 SEED_KEYS = ("accent", "surface")
 SYSTEM_FONT = "system"  # the kit's own list of Windows fonts
+# Density by name, and how far it is from comfortable (0) towards compact (1): --t-compact. Also in model.rs
+# and web/appearance.ts.
+DENSITY: dict[str, float] = {
+    "spacious": -0.5,
+    "comfortable": 0,
+    "cozy": 0.5,
+    "compact": 1,
+    "tight": 1.5,
+    "tightest": 2,
+}
 # Settings with fixed choices, and settings that are whole numbers: (lowest, highest, may be linked, unit).
 CHOICES: dict[str, tuple[str, ...]] = {
     "mode": ("system", "light", "dark"),
     "contrast": ("standard", "more"),
     "animations": ("system", "on", "off"),
     "transparency": ("system", "on", "off"),
-    "density": ("comfortable", "compact"),
+    "density": tuple(DENSITY),
 }
 NUMBERS: dict[str, tuple[int, int, bool, str]] = {
     "text_size": (85, 130, False, "percent"),

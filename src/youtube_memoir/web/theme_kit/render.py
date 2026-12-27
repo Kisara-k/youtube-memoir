@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .model import LINKED, SYSTEM_FONT, ModeBlock, Values, look_of
+from .model import DENSITY, LINKED, SYSTEM_FONT, ModeBlock, Values, look_of
 from .resolve import BLUR, ROLES, Variant, resolve
 
 FORCED = "(forced-colors: active)"
@@ -62,7 +62,7 @@ def shape(values: Values) -> str:
         f"  --t-outline: {edge(values['panel_border'])};",
         f"  --t-field-border-color: {field_border};",
         f"  --t-button-border-color: {border('button_border', '--t-field-border-color')};",
-        f"  --t-compact: {1 if values['density'] == 'compact' else 0}; --t-text-scale: {values['text_size'] / 100:g};",
+        f"  --t-compact: {DENSITY[values['density']]:g}; --t-text-scale: {values['text_size'] / 100:g};",
     ]
     if values["font"] != SYSTEM_FONT:
         lines.append(f'  --t-font: "{values["font"]}";')

@@ -85,7 +85,7 @@ button.kpi:not(.on):hover { background: var(--ui-hover-bg-soft); }
 .rank-row .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-row .value { font-variant-numeric: tabular-nums; font-weight: var(--ui-weight-semibold); flex: none; }
 .rank-row:hover .fill { background: var(--t-raised-hover); transition-duration: var(--ui-duration-lg), 0s; }
-.rank-row .thumb-xs { width: 56px; height: 32px; border-radius: var(--ui-row-radius); flex: none; }
+.rank-row .thumb-xs { width: auto; aspect-ratio: 7 / 4; height: min(32px, var(--overview-row, var(--app-row-height)) - 2px); border-radius: var(--ui-row-radius); flex: none; }
 .rank-row .thumb-xs .ph svg { width: var(--ui-icon-sm); height: var(--ui-icon-sm); }
 .rank-meta { font-size: var(--ui-text-sm); white-space: nowrap; }
 /* Overview lists: a fixed height (ten rows) that scrolls inside the card, header row kept in view. */
