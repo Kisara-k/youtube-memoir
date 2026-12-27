@@ -1,7 +1,7 @@
 ---
 updated: 2026-12-24
 branch: main
-history: [2026-12-24-appearance-from-theme-kit-4, 2026-12-24-general-rules-not-screens, 2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2026-12-27-density-font-text-size, 2026-12-24-appearance-from-theme-kit-4, 2026-12-24-general-rules-not-screens, 2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -24,6 +24,8 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
+- [verified] theme-kit 5.2.0: Density, Font and Text size in Appearance, no Zoom (record 2026-12-27-density-font-text-size, with
+  what stays cut at large text).
 - [verified] Styling tokens, motion, one custom dropdown, aligned Preferences (history 2026-12-24-styling-tokens-motion-dropdown).
   Browser-checked in Chromium, dark on the owner's library and light on `.library`: gliding highlights,
   dropdown by mouse, arrows, typing and Escape, stepper, switch, tooltips, toast, calendar popover.
@@ -33,7 +35,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
 - [verified] The controls in the Appearance preview work (press, type, choose); nothing in it is saved.
 - [verified] Transparency effects is System, On, Off below Animations (history 2026-12-24-transparency-setting).
 - [verified] UI rules and parts are shared, none tied to one screen (history 2026-12-24-general-rules-not-screens).
-- [open] The owner picks which tokens become settings (text size, density, focus line first).
+- [open] The owner picks which further tokens become settings (focus line).
 - [verified] Presets replace themes (history 2026-12-15-presets; `Libraries/theme-kit` 3.0.0, tag
   v3.0.0, vendored here). The app owns its settings; a preset is applied once or kept in sync.
   Browser-checked on the owner's settings, 2026-12-15: the 2.0 setup migrated with the same look

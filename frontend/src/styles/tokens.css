@@ -1,12 +1,23 @@
 /* Values only this app uses. Shared ones are theme-kit's (src/theme-kit/ui/tokens.css). */
 @layer app {
   :root {
-    --app-text-3xs: calc(10px * var(--ui-text-scale)); /* label on a thumbnail */
+    /* Heights of rows and bars: lower in compact. */
+    --app-row-height: calc(40px - 6px * var(--ui-compact)); /* a ranked row */
+    --app-overview-row-height: calc(42px - 6px * var(--ui-compact)); /* a row of the Overview lists */
+    --app-overview-head-height: calc(24px - 4px * var(--ui-compact)); /* their header row */
+    --app-touch-row-height: calc(46px - 4px * var(--ui-compact)); /* for a finger */
+    --app-table-head-height: calc(44px - 6px * var(--ui-compact)); /* a column header on two lines */
+    /* One line of small text, or a badge: it grows with the Text size setting. */
+    --app-text-line-height: max(var(--ui-badge-height-mini), calc(18px * var(--ui-text-scale)));
+    --app-touch-control-height: calc(44px - 4px * var(--ui-compact));
+    --app-action-height: calc(36px - 6px * var(--ui-compact)); /* the Start button of Downloads */
+    --app-scope-line-height: calc(22px * var(--ui-text-scale)); /* first line of a download choice */
+    --app-scope-field-height: calc(24px - 2px * var(--ui-compact)); /* a number field in that line */
     --app-drag-opacity: 0.4;
     --app-page-width: 1440px;
     --app-page-width-wide: 1520px;
-    --app-sidebar-width: 216px;
-    --app-tag-height: 22px;
+    --app-sidebar-width: max(216px, calc(190px * var(--ui-text-scale))); /* the longest entry stays on one line */
+    --app-tag-height: calc(22px - 4px * var(--ui-compact));
     --app-dropzone-border: 1.5px dashed var(--t-control-border); /* drop files here */
     --app-group-bg: color-mix(in srgb, var(--t-raised) 45%, transparent); /* a box inside a panel */
     --app-group-bg-nested: color-mix(in srgb, var(--t-raised) 70%, transparent);

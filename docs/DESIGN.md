@@ -4,7 +4,7 @@ Visual direction and tokens for the web interface. Reference-grounded: derived f
 analytics dashboards (KPI strip plus chart card, ranked lists with proportional bars, sidebar
 navigation). Since 2026-12-12 the surfaces follow the owner's franziska-studio glass look (owner's
 reference): green-tinted charcoal, a soft accent glow on the page, translucent panels with a faint
-tinted hairline. Color roles come from the workspace's theme-kit 4 (`src/youtube_memoir/web/theme_kit/`
+tinted hairline. Color roles come from the workspace's theme-kit (`src/youtube_memoir/web/theme_kit/`
 and `frontend/src/theme-kit/`, vendored from the workspace library `Libraries/theme-kit`, whose DESIGN.md
 and research/ give the reasons; never edit the copies). Every
 styling value apps share is in the kit's `ui/tokens.css`; values only this app uses (charts, account
@@ -12,7 +12,7 @@ colors, sidebar and page widths) are in `frontend/src/styles/tokens.css` as `--a
 and components use only those variables.
 
 ## Layout
-- Left sidebar 216 px (navigation grouped: Insights, Library, Archive), content area max 1440 px with
+- Left sidebar 216 px, wider with large text (navigation grouped: Insights, Library, Archive), content area max 1440 px with
   24 px page padding; a sticky filter bar at the top of insight pages: account chips on a row of their
   own (height reserved before they load), then platform, period and ads. Date fields show `YYYY-MM-DD`.
 - Regions are separated by surface shade and spacing: cards on the page plane, 12 px gaps, no outlines.
@@ -120,6 +120,8 @@ Customization (Settings, Appearance):
   appears here; the line beside it says which state it is in. Off, or with no preset, the app's
   settings are only its own. It is disabled, with the reason, until a preset is chosen.
 - Mode: match system, light or dark.
+- Font, Text size (85 to 130%, text only) and Density (comfortable or compact). No Zoom: the browser's own
+  zoom does it.
 - Animations and, below it, Transparency effects: system, on or off. System follows the Windows setting
   of the same kind, and a line beside it says so when Windows has it off.
 - Increase contrast, as a switch.
@@ -191,16 +193,18 @@ Motion answers the user; it never makes them wait. Values are the `--ui-duration
   edge, at rest and pressed, at every display scaling.
 
 ## Type
-- System sans (`Segoe UI` on Windows). Page title 22 px / 600. Card title 13 px / 600.
+- The Font setting, by default the system sans (`Segoe UI` on Windows); sizes below are at text size 100%.
+  Titles use the kit's roles: page 22, section 17, card 13, group 11 px, all 600.
 - Labels and table headers 12 px / 600, uppercase with 0.02em tracking.
 - KPI values 22 px / 600 (proportional figures); body 14 px; tables 13 px with tabular figures.
 
 ## Shape and spacing
 - Fields side by side share columns (`.field-grid`), so rows line up.
-- Spacing scale 4, 8, 12, 16, 24, 32. Radii follow the Corners setting (base r, default 8 px): cards
+- Spacing is the kit's scale (`--ui-space-*`), smaller in compact; fixed heights are `--app-...-height`
+  tokens that shrink with it. Radii follow the Corners setting (base r, default 8 px): cards
   r, controls 0.625 r unless Control corners says otherwise, list bars and chart data-ends 0.5 r.
   Chips, badges and tags use three times the control radius, so they are pills unless corners are tight.
-- Controls 30 px high; table rows 34 px; inputs have a shaded fill and one muted border.
+- Controls 30 px high (26 in compact); table rows 34 px; inputs have a shaded fill and one muted border.
 - Buttons: primary filled accent; secondary shaded (`raised`) with hover one step lighter; ghost for
   utility actions. Focus is one accent line on every control, never a line beside a border
   (ui-kit README).

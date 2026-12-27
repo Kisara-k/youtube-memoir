@@ -4,6 +4,7 @@ import { axisTicks, labelWidth, weekRange } from '../lib/axisTicks'
 import { fmtCompact, fmtNumber } from '../lib/format'
 import { useAccounts } from '../state/queries'
 import { ToggleBar } from '../theme-kit/ui/ToggleBar'
+import { useAppearance } from '../theme-kit/ui/useAppearance'
 
 export type Granularity = 'day' | 'week' | 'month' | 'year'
 
@@ -122,6 +123,8 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
 }) {
   const { colorFor, labelFor, accounts } = useAccounts()
   const [width, setWrap] = useWidth()
+  // The axis text grows with the Text size setting; the room left for it does too.
+  const textScale = (useAppearance().state?.settings.text_size ?? 100) / 100
   const tooltipId = useId()
   const [hover, setHover] = useState<number | null>(null)
   const dismissedPeriod = useRef<number | null>(null)
@@ -170,8 +173,8 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
   }
 
   const W = Math.max(320, width)
-  const padL = 44
-  const padB = 22
+  const padL = Math.round(44 * textScale)
+  const padB = Math.round(22 * textScale)
   const plotW = W - padL
   const plotH = height - padB
   const ticks = niceTicks(max)
@@ -180,9 +183,9 @@ export function ActivityChart({ data, granularity, height = 240, unit = 'watches
   const barW = Math.max(1, Math.min(24, band * 0.7))
   const y = (v: number) => plotH - (v / top) * plotH
   // Calendar-aligned labels; one that would run past either edge of the chart is left out.
-  const xTicks = axisTicks(periods, granularity, band)
+  const xTicks = axisTicks(periods, granularity, band / textScale)
     .map((t) => ({ ...t, x: padL + band * t.index + band / 2 }))
-    .filter((t) => t.x - labelWidth(t.label) / 2 >= 0 && t.x + labelWidth(t.label) / 2 <= W)
+    .filter((t) => t.x - labelWidth(t.label) * textScale / 2 >= 0 && t.x + labelWidth(t.label) * textScale / 2 <= W)
   const gap = barW >= 6 ? 2 : 0
   // One path per account holds all its segments: the day view has thousands, and an element for each
   // froze the page for over half a second.
