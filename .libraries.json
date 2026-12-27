@@ -1,6 +1,6 @@
 {
   "theme-kit": {
-    "version": "5.2.1",
+    "version": "5.2.2",
     "parts": {
       "python": "src/youtube_memoir/web/theme_kit",
       "web": "frontend/src/theme-kit"

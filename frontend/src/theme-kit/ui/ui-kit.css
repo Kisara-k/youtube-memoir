@@ -398,7 +398,7 @@
     max-width: min(22rem, 70vw); padding: var(--ui-space-2xs) var(--ui-space-sm); border-radius: var(--ui-box-radius);
     background: var(--ui-popover-bg-solid); color: var(--ui-danger); box-shadow: var(--ui-popover-shadow); font-size: var(--ui-text-sm);
   }
-  .input.time { width: 72px; font-variant-numeric: tabular-nums; }
+  .input.time { width: calc(72px * var(--ui-text-room)); font-variant-numeric: tabular-nums; }
 
   /* Color picker (ColorPicker.tsx) and appearance settings (AppearanceSettings.tsx) ---------------- */
   .popover:has(> .color-editor, > .palette-row) { width: 258px; }

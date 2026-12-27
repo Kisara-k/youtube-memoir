@@ -24,7 +24,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] theme-kit 5.2.1: Density, Font and Text size in Appearance, no Zoom (record 2026-12-27-density-font-text-size, with
+- [verified] theme-kit 5.2.2: Density, Font and Text size in Appearance, no Zoom (record 2026-12-27-density-font-text-size, with
   what stays cut at large text).
 - [verified] Styling tokens, motion, one custom dropdown, aligned Preferences (history 2026-12-24-styling-tokens-motion-dropdown).
   Browser-checked in Chromium, dark on the owner's library and light on `.library`: gliding highlights,
