@@ -28,8 +28,10 @@ DENSITY: dict[str, float] = {
     "cozy": 0.5,
     "compact": 1,
     "tight": 1.5,
-    "tightest": 2,
+    "dense": 2,
+    "densest": 2.5,
 }
+RENAMED = {"tightest": "dense"}  # a density of 5.3 and 5.4
 # Settings with fixed choices, and settings that are whole numbers: (lowest, highest, may be linked, unit).
 CHOICES: dict[str, tuple[str, ...]] = {
     "mode": ("system", "light", "dark"),
@@ -40,7 +42,7 @@ CHOICES: dict[str, tuple[str, ...]] = {
 }
 NUMBERS: dict[str, tuple[int, int, bool, str]] = {
     "text_size": (85, 130, False, "percent"),
-    "zoom": (70, 150, False, "percent"),
+    "zoom": (70, 160, False, "percent"),
     "radius": (0, 20, False, "pixels"),
     "field_corners": (0, 20, True, "pixels"),
     "button_corners": (0, 20, True, "pixels"),
@@ -188,6 +190,8 @@ def _unknown(data: dict[str, Any], known: set[str], where: str, warnings: Warnin
 
 def setting_value(key: str, value: Any, where: str, warnings: Warnings) -> Any:
     """One setting, checked. None (with a warning) when it is not a valid value for that setting."""
+    if key == "density" and isinstance(value, str):
+        value = RENAMED.get(value, value)
     if key in CHOICES:
         return _choice(value, CHOICES[key], where, warnings)
     if key in NUMBERS:

@@ -30,7 +30,8 @@ def state(store: Store) -> dict[str, Any]:
             {
                 "id": p.id,
                 "name": p.name,
-                "built_in": p.source == "bundled",
+                "built_in": store.is_built_in(p.id),
+                "edited": p.source == "user" and store.is_built_in(p.id),
                 "accent": p.values.get("accent"),
                 "surface": p.values.get("surface"),
             }
@@ -92,6 +93,10 @@ def handle(store: Store, op: str, args: dict[str, Any] | None = None) -> dict[st
         store.create_preset(_text(args, "name"))
     elif op == "rename_preset":
         store.rename_preset(_text(args, "preset"), _text(args, "name"))
+    elif op == "save_preset":
+        store.save_preset()
+    elif op == "reset_preset":
+        store.reset_preset(_text(args, "preset"))
     elif op == "delete_preset":
         store.delete_preset(_text(args, "preset"))
     elif op == "reveal":

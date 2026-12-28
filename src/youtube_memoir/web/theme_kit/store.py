@@ -66,7 +66,7 @@ Settings = tuple[Values, dict[str, ModeBlock]]
 
 class WriteRefused(Exception):
     """The target file cannot be changed safely (does not parse, newer schema, keeps changing), or
-    the change is not allowed (a built-in preset cannot be renamed or deleted)."""
+    the change is not allowed (a built-in preset cannot be deleted)."""
 
 
 def presets_root() -> Path:
@@ -336,7 +336,13 @@ class Store:
         st = state or self.state()
         out = render(st.values, st.look.modes, transparency=transparency)
         # The version also covers what the stylesheet does not show, so open pages update their settings too.
-        link = (st.values, st.preset, st.synced, st.appearance.palette, [(p.id, p.name) for p in st.presets.values()])
+        link = (
+            st.values,
+            st.preset,
+            st.synced,
+            st.appearance.palette,
+            [(p.id, p.name, p.source) for p in st.presets.values()],
+        )
         return out, _digest((out.css + repr(link)).encode()), st
 
     # Writing -------------------------------------------------------------------------------------
@@ -555,12 +561,13 @@ class Store:
                 self._apply(preset_id, sync=False)
             return preset_id
 
-    def _user_preset(self, preset_id: str, action: str) -> Preset:
+    def is_built_in(self, preset_id: str) -> bool:
+        return (self.bundled_dir / f"{preset_id}.toml").is_file()
+
+    def _existing(self, preset_id: str) -> Preset:
         preset = self.presets().get(preset_id)
         if preset is None:
             raise ValueError(f"no preset {preset_id!r}")
-        if preset.source != "user":
-            raise WriteRefused(f"{preset.name} is built in and cannot be {action}")
         return preset
 
     def rename_preset(self, preset_id: str, name: str) -> None:
@@ -568,20 +575,49 @@ class Store:
         if not name.strip():
             raise ValueError("a preset needs a name")
         with self._lock:
-            self._user_preset(preset_id, "renamed")
-            self._patch_file(
-                self.preset_file(preset_id), kind="preset", edit=lambda doc: doc.__setitem__("name", name.strip())
-            )
+            self.ensure_dirs()
+            self._patch_preset(self._existing(preset_id), lambda doc: doc.__setitem__("name", name.strip()))
+
+    def save_preset(self) -> None:
+        """Write the app's look to the preset it has, for every setting the preset has a value for."""
+        with self._lock:
+            self.ensure_dirs()
+            st = self.state()
+            preset = st.preset
+            if preset is None:
+                raise ValueError("choose a preset before saving to it")
+            if not st.modified:
+                return
+
+            def edit(doc):
+                _set_values(doc, {k: st.values[k] for k in preset.values})
+                _set_modes(doc, st.look.modes)
+
+            self._patch_preset(preset, edit)
+
+    def reset_preset(self, preset_id: str) -> None:
+        """Make a built-in preset the original again. Apps synced with it follow; others keep their look."""
+        with self._lock:
+            preset = self._existing(preset_id)
+            if not self.is_built_in(preset_id):
+                raise WriteRefused(f"{preset.name} is not built in, so it has no original")
+            self._remove_preset_file(preset_id)
+            self.absorb()
 
     def delete_preset(self, preset_id: str) -> None:
         """Delete a preset. Apps that applied or synced it keep their look and lose the link."""
         with self._lock:
-            self._user_preset(preset_id, "deleted")
+            preset = self._existing(preset_id)
+            if self.is_built_in(preset_id):
+                raise WriteRefused(f"{preset.name} is built in and cannot be deleted")
             st = self.state()
             if st.preset and st.preset.id == preset_id:
                 self.absorb()
-            self.preset_file(preset_id).unlink(missing_ok=True)
-            self._last_good.pop(self.preset_file(preset_id), None)
+            self._remove_preset_file(preset_id)
+
+    def _remove_preset_file(self, preset_id: str) -> None:
+        self.preset_file(preset_id).unlink(missing_ok=True)
+        self._last_good.pop(self.preset_file(preset_id), None)
 
     def update_preset(self, preset_id: str, values: Values) -> None:
         """Set a preset's settings; None makes a setting "none" (apps keep their own value).
@@ -589,7 +625,4 @@ class Store:
         changes = _checked(values)
         with self._lock:
             self.ensure_dirs()
-            preset = self.presets().get(preset_id)
-            if preset is None:
-                raise ValueError(f"no preset {preset_id!r}")
-            self._patch_preset(preset, lambda doc: _set_values(doc, changes))
+            self._patch_preset(self._existing(preset_id), lambda doc: _set_values(doc, changes))

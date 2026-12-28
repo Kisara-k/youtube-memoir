@@ -43,7 +43,7 @@ def test_a_change_is_saved_and_changes_the_stylesheet(client, isolated_theme):
 def test_problems_have_a_status_and_a_message(client):
     assert call(client, "patch", settings={"radius": 99}).status_code == 400
     assert call(client, "dance").status_code == 400
-    refused = call(client, "rename_preset", preset="tempo", name="X")
+    refused = call(client, "delete_preset", preset="tempo")
     assert refused.status_code == 409 and "built in" in refused.json()["detail"]
 
 
