@@ -1,12 +1,12 @@
-import { AlertTriangle, ArrowDown, ArrowUp, Film, History, Inbox } from 'lucide-react'
-import { useState, type ReactNode, type ThHTMLAttributes } from 'react'
+import { AlertTriangle, ArrowDown, ArrowUp, CircleAlert, CircleCheck, Film, History, Inbox, Info } from 'lucide-react'
+import { useState, type CSSProperties, type ReactNode, type ThHTMLAttributes } from 'react'
 import type { Archived } from '../api/types'
 import { blobUrl, fmtNumber, ytThumb } from '../lib/format'
 import { useAccounts } from '../state/queries'
 
 export function AccountDot({ id }: { id: number }) {
   const { colorFor } = useAccounts()
-  return <span className="dot" style={{ background: colorFor(id) }} aria-hidden="true" />
+  return <span className="dot" data-mark style={{ background: colorFor(id) }} aria-hidden="true" />
 }
 
 const FRAME_VARIANT = { frame1: '1', frame2: '2', frame3: '3' } as const
@@ -39,15 +39,25 @@ export function Empty({ title, children, icon }: { title: string; children?: Rea
   return (
     <div className="empty">
       {icon ?? <Inbox aria-hidden="true" />}
-      <h3>{title}</h3>
+      <h3 className="empty-title">{title}</h3>
       {children}
     </div>
   )
 }
 
+const NOTICE_ICON = { info: Info, good: CircleCheck, warn: AlertTriangle, danger: CircleAlert } as const
+
+/** A message that stays in the page, with an optional button after it. */
+export function Notice({ kind = 'info', role = 'status', style, action, children }: {
+  kind?: keyof typeof NOTICE_ICON; role?: 'status' | 'alert'; style?: CSSProperties; action?: ReactNode; children: ReactNode
+}) {
+  const Icon = NOTICE_ICON[kind]
+  return <div className={`notice ${kind}`} role={role} style={style}><Icon aria-hidden="true" /><p>{children}</p>{action}</div>
+}
+
 export function ErrorBox({ error }: { error: unknown }) {
   const message = error instanceof Error ? error.message : String(error)
-  return <div className="error-box" role="alert"><strong>Something went wrong.</strong> {message}</div>
+  return <Notice kind="danger" role="alert"><strong>Something went wrong.</strong> {message}</Notice>
 }
 
 export function Skeleton({ height = 16, width = '100%' }: { height?: number; width?: number | string }) {
@@ -80,7 +90,7 @@ export function SortHeader({ label, field, sort, desc, onSort, right = false, ti
     <th {...thProps} className={[right ? 'r' : '', thProps?.className ?? ''].join(' ').trim() || undefined}
       aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'} title={title}>
       <button onClick={() => onSort(field, active ? !desc : firstDesc)}>
-        <span>{label}</span>
+        <span className="truncate">{label}</span>
         {active && (desc ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" />)}
       </button>
       {children}
@@ -132,8 +142,4 @@ export function Availability({ value }: { value: string }) {
 
 export function Changed({ label = 'Changed' }: { label?: string }) {
   return <span className="changed" title="Earlier versions are kept; see the details page"><History aria-hidden="true" />{label}</span>
-}
-
-export function Warning({ children }: { children: ReactNode }) {
-  return <div className="notice warn row"><AlertTriangle size={16} aria-hidden="true" />{children}</div>
 }

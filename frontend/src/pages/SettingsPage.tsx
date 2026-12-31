@@ -7,7 +7,7 @@ import type { Settings, Status } from '../api/types'
 import { AccountsCard } from '../components/AccountsCard'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
-import { ErrorBox, LoadingRows } from '../components/ui'
+import { ErrorBox, LoadingRows, Notice } from '../components/ui'
 import { fmtBytes, fmtNumber } from '../lib/format'
 import { AppearanceSettings } from '../theme-kit/ui/AppearanceSettings'
 import { Combobox } from '../theme-kit/ui/Combobox'
@@ -38,7 +38,7 @@ function ApiKeyCard({ settings }: { settings: Settings }) {
         {settings.api_key === '.env file' && <button className="btn ghost danger" type="button" onClick={() => clear.mutate()}>Remove key</button>}
         {fromEnvironment && <span className="muted">Set by the YOUTUBE_DATA_API_V3_KEY environment variable, so it cannot be changed here.</span>}
       </form>
-      {test.data && <div className={`notice${test.data.ok ? '' : ' warn'}`} style={{ marginTop: 'var(--ui-space-sm)' }} role="status">{test.data.message}</div>}
+      {test.data && <Notice kind={test.data.ok ? 'good' : 'warn'} style={{ marginTop: 'var(--ui-space-sm)' }}>{test.data.message}</Notice>}
       {(save.error || clear.error || test.error) && <div style={{ marginTop: 'var(--ui-space-sm)' }}><ErrorBox error={save.error || clear.error || test.error} /></div>}
       <p className="muted" style={{ marginBottom: 0 }}>Details and images are downloaded only when you start them on the <Link to="/downloads">Downloads</Link> page.</p>
     </section>
@@ -128,7 +128,7 @@ function LibraryCard({ status }: { status: Status }) {
         <button className="btn" onClick={() => backup.mutate()} disabled={backup.isPending}>Create backup</button>
         <button className="btn ghost" onClick={() => rebuild.mutate()} disabled={rebuild.isPending} title="Recompute all events from stored records and decisions">Rebuild history</button>
       </div>
-      {backup.data && <div className="notice" style={{ marginTop: 'var(--ui-space-sm)' }}>Backup saved to {backup.data.folder} ({backup.data.files.map((f) => `${f.file} ${fmtBytes(f.bytes)}`).join(', ')}).</div>}
+      {backup.data && <Notice kind="good" style={{ marginTop: 'var(--ui-space-sm)' }}>Backup saved to {backup.data.folder} ({backup.data.files.map((f) => `${f.file} ${fmtBytes(f.bytes)}`).join(', ')}).</Notice>}
       {(backup.error || rebuild.error) && <div style={{ marginTop: 'var(--ui-space-sm)' }}><ErrorBox error={backup.error || rebuild.error} /></div>}
     </section>
   )

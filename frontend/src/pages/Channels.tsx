@@ -26,7 +26,7 @@ export function Channels() {
     { id: 'channel', label: 'Channel', width: 36, cellClass: 'title-cell', cell: (c) => (
       <Link to={`/channels/${c.channel_id}${search}`} className="cell-video">
         <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
-        <span className="text"><span className="t">{c.name ?? c.channel_id}</span><span className="c">{c.handle ?? c.channel_id}</span></span>
+        <span className="text"><span className="t truncate">{c.name ?? c.channel_id}</span><span className="c"><span className="c-text truncate">{c.handle ?? c.channel_id}</span></span></span>
         <Availability value={c.availability} />
         {c.name_changed && <Changed label="Renamed" />}
         {c.subscribed && <span className="badge mini" data-tooltip="You subscribe to this channel on at least one account">Subscribed</span>}
@@ -121,7 +121,7 @@ export function ChannelDetail() {
                     <td className="title-cell" style={{ width: '70%' }}>
                       <Link to={`/videos/${v.video_id}${search}`} className="cell-video">
                         <Thumb videoId={v.video_id} archived={v.archived} />
-                        <span className="text"><span className="t">{v.title ?? v.video_id}</span></span>
+                        <span className="text"><span className="t truncate">{v.title ?? v.video_id}</span></span>
                       </Link>
                     </td>
                     <td className="r num"><CountSplit n={v.watches} perAccount={v.per_account} /></td>
@@ -138,8 +138,8 @@ export function ChannelDetail() {
           <div className="timeline-list">
             {names.map((n, i) => (
               <div className="item" key={i} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
-                <span>{n.name}<br /><span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{n.source}</span></span>
-                <span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDate(n.first)}{n.last !== n.first ? ` to ${fmtDate(n.last)}` : ''}</span>
+                <span>{n.name}<br /><span className="hint">{n.source}</span></span>
+                <span className="hint">{fmtDate(n.first)}{n.last !== n.first ? ` to ${fmtDate(n.last)}` : ''}</span>
               </div>
             ))}
           </div>

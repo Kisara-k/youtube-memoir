@@ -32,7 +32,7 @@ const pct = (done: number, total: number) => (total ? Math.min(100, (done / tota
 function Bar({ done, total, label }: { done: number; total: number; label: string }) {
   const value = Math.round(pct(done, total))
   return (
-    <div className="progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
+    <div className="progress-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
       <span style={{ width: `${pct(done, total)}%` }} />
     </div>
   )
@@ -75,7 +75,7 @@ export function DownloadProgress({ job }: { job: Job }) {
         <div className="row" style={{ gap: 'var(--ui-space-sm)' }}>
           <h2>{KIND_LABEL[job.kind] ?? job.kind}</h2>
           <span className={`badge ${STATE_BADGE[job.state] ?? ''}`}>{STATE_LABEL[job.state] ?? job.state}</span>
-          <span className="muted num" style={{ fontSize: 'var(--ui-text-sm)' }}>{job.started_at ? `${fmtSpan(elapsed)} ${active ? 'elapsed' : 'in total'}` : 'Waiting for the current job'}</span>
+          <span className="hint num">{job.started_at ? `${fmtSpan(elapsed)} ${active ? 'elapsed' : 'in total'}` : 'Waiting for the current job'}</span>
         </div>
         {active && (
           <button className="btn" onClick={() => cancel.mutate(job.id)} disabled={cancel.isPending} title="Stops after the current item; everything downloaded so far is kept">
@@ -100,7 +100,7 @@ export function DownloadProgress({ job }: { job: Job }) {
           const finished = !waiting && (i < started - 1 || (ph.done >= ph.total && (ph.total > 0 || !active)))
           return (
             <li key={ph.key} className={waiting ? 'waiting' : ''}>
-              <span className="dl-phase-icon" aria-hidden="true">{finished ? <Check /> : <span className="dl-dot" />}</span>
+              <span className="dl-phase-icon" aria-hidden="true">{finished ? <Check /> : <span className="dot" />}</span>
               <span className="dl-phase-label">{ph.label}</span>
               {waiting ? <span className="muted">{active ? 'Next' : 'Not reached'}</span> : <Bar done={ph.done} total={ph.total} label={ph.label} />}
               <span className="muted num dl-phase-count">{waiting ? '' : `${fmtNumber(ph.done)} / ${fmtNumber(ph.total)}`}</span>
@@ -108,7 +108,7 @@ export function DownloadProgress({ job }: { job: Job }) {
           )
         })}
       </ol>
-      {active && p?.current && <div className="dl-current"><span className="muted">Now</span><span className="dl-current-text">{p.current}</span></div>}
+      {active && p?.current && <div className="dl-current"><span className="muted">Now</span><span className="dl-current-text truncate">{p.current}</span></div>}
       {Object.keys(counts).length > 0 && (
         <div className="dl-counts">
           {(COUNTS[job.kind] ?? []).filter((c) => counts[c.key] !== undefined).map((c) => (
@@ -137,13 +137,13 @@ export function JobsPanel({ kinds, limit = 8, skip }: { kinds?: string[]; limit?
               <div className="row" style={{ gap: 'var(--ui-space-sm)' }}>
                 <b style={{ fontSize: 'var(--ui-text-md)' }}>{KIND_LABEL[j.kind] ?? j.kind}</b>
                 <span className={`badge ${STATE_BADGE[j.state] ?? ''}`}>{STATE_LABEL[j.state] ?? j.state}</span>
-                <span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtAgo(j.finished_at ?? j.started_at ?? j.created_at)}{span ? `, took ${span}` : ''}</span>
+                <span className="hint">{fmtAgo(j.finished_at ?? j.started_at ?? j.created_at)}{span ? `, took ${span}` : ''}</span>
               </div>
               {j.message && <div className="secondary" style={{ fontSize: 'var(--ui-text-md)', marginTop: 'var(--ui-space-3xs)', overflowWrap: 'anywhere' }}>{j.message}</div>}
               {active && j.total > 0 && (
                 <div className="row" style={{ marginTop: 'var(--ui-space-xs)' }}>
                   <div style={{ flex: 1 }}><Bar done={j.done} total={j.total} label={`${KIND_LABEL[j.kind] ?? j.kind} progress`} /></div>
-                  <span className="muted num" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtNumber(j.done)} / {fmtNumber(j.total)}</span>
+                  <span className="hint num">{fmtNumber(j.done)} / {fmtNumber(j.total)}</span>
                 </div>
               )}
             </div>

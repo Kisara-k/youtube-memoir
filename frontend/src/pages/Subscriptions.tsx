@@ -24,7 +24,7 @@ export function Subscriptions() {
     { id: 'name', label: 'Channel', width: 40, sort: 'asc', cellClass: 'title-cell', cell: (c) => (
       <Link to={`/channels/${c.channel_id}${search}`} className="cell-video">
         <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
-        <span className="text"><span className="t">{c.name ?? c.channel_id}</span><span className="c">{c.handle ?? c.channel_id}</span></span>
+        <span className="text"><span className="t truncate">{c.name ?? c.channel_id}</span><span className="c"><span className="c-text truncate">{c.handle ?? c.channel_id}</span></span></span>
         <Availability value={c.availability} />
         {c.name_changed && <Changed label="Renamed" />}
       </Link>

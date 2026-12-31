@@ -66,9 +66,9 @@ function PairTable({ pairs, onDecide, busy }: { pairs: NearPair[]; onDecide: (p:
             <tr key={`${p.account_id}-${p.kind}-${p.item_key}-${p.time_a}-${p.time_b}`}>
               <td style={{ maxWidth: 360 }}>
                 {p.kind === 'watch' ? <Link to={`/videos/${p.item_key}`}>{p.title ?? p.item_key}</Link> : p.item_key}
-                <div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{p.kind === 'watch' ? 'Watch' : 'Search'}</div>
+                <div className="hint">{p.kind === 'watch' ? 'Watch' : 'Search'}</div>
               </td>
-              <td><span className="row" style={{ gap: 'var(--ui-space-xs)' }}><AccountDot id={p.account_id} />{p.account_label}</span></td>
+              <td><span className="with-mark"><AccountDot id={p.account_id} />{p.account_label}</span></td>
               <td className="num" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDateTime(p.time_a)}<br />{fmtDateTime(p.time_b)} <span className="muted">({gap(p.distance)})</span></td>
               <td><span className={`badge ${STATUS[p.status].cls}`}>{STATUS[p.status].label}</span></td>
               <td className="r">

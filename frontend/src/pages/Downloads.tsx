@@ -8,7 +8,7 @@ import { DownloadProgress, JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { RuleEditor, type Target } from '../components/rules'
 import { isActive, wrapRule } from '../lib/jobs'
-import { ErrorBox, LoadingRows, Warning } from '../components/ui'
+import { ErrorBox, LoadingRows, Notice } from '../components/ui'
 import { fmtBytes, fmtNumber, fmtSpan, plural } from '../lib/format'
 import { useDebounced, useJobs } from '../state/queries'
 import { NumberField } from '../theme-kit/ui/NumberField'
@@ -60,14 +60,14 @@ function Summary({ kind, plan, error, running, onStart, starting, startError }: 
         </div>
       )}
       {error && <ErrorBox error={error} />}
-      {kind === 'details' && plan && plan.due.channels > 0 && <p className="muted dl-hint">Channels of newly downloaded videos are added when the video step finishes.</p>}
-      {kind === 'images' && !!plan?.channels_without_details && <p className="muted dl-hint">{plural(plan.channels_without_details, 'channel')} without downloaded details will be skipped: their picture addresses come from the details.</p>}
-      {overQuota && <Warning>This needs more quota than is left today. It stops at the limit; start it again after midnight Pacific Time to continue.</Warning>}
-      {noKey && <Warning>Add a YouTube Data API key in <Link to="/settings">Settings</Link> first.</Warning>}
+      {kind === 'details' && plan && plan.due.channels > 0 && <p className="hint dl-hint">Channels of newly downloaded videos are added when the video step finishes.</p>}
+      {kind === 'images' && !!plan?.channels_without_details && <p className="hint dl-hint">{plural(plan.channels_without_details, 'channel')} without downloaded details will be skipped: their picture addresses come from the details.</p>}
+      {overQuota && <Notice kind="warn">This needs more quota than is left today. It stops at the limit; start it again after midnight Pacific Time to continue.</Notice>}
+      {noKey && <Notice kind="warn">Add a YouTube Data API key in <Link to="/settings">Settings</Link> first.</Notice>}
       <button className="btn primary dl-start" onClick={onStart} disabled={!plan || !due || running || starting || !!noKey || !!error}>
         <Download />{running ? 'Download running' : starting ? 'Starting' : due ? `Start download (${fmtNumber(due)})` : 'Nothing to download'}
       </button>
-      <p className="muted dl-hint">Starting saves these filters. Stopping keeps everything downloaded so far; starting again continues with what is left.</p>
+      <p className="hint dl-hint">Starting saves these filters. Stopping keeps everything downloaded so far; starting again continues with what is left.</p>
       {!!startError && <ErrorBox error={startError} />}
     </section>
   )
@@ -110,7 +110,7 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
                         {' '}<NumberField className="num-5" min={0} aria-label="Days" value={draft.days}
                           onChange={(days) => setDraft({ ...draft, scope: 'stale', days })} /> days ago</>}
                     </span>
-                    <span className="muted dl-scope-note">{s.note}</span>
+                    <span className="hint">{s.note}</span>
                   </span>
                 </label>
               ))}
@@ -124,7 +124,7 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
                   <button className="btn small ghost" type="button" onClick={() => setDraft({ ...draft, workers: state.defaults.workers })}>Default ({state.defaults.workers})</button>
                 )}
               </label>
-              <span className="muted dl-scope-note">{kind === 'details'
+              <span className="hint">{kind === 'details'
                 ? 'API calls in flight at once. Quota use is the same at any setting; lower it if YouTube starts limiting requests.'
                 : 'Images downloaded at once. Gains usually stop once your connection is busy; lower it if downloads stall or fail.'}</span>
             </div>

@@ -125,7 +125,7 @@ export function Overview() {
               <Link key={v.video_id} to={`/videos/${v.video_id}${search}`} className="pressable rank-row">
                 <span className="fill" style={{ width: `${(v.watches / tv[0].watches) * 100}%` }} />
                 <Thumb videoId={v.video_id} archived={v.archived} className="thumb-xs" />
-                <span className="label" title={v.title ?? v.video_id}>{v.title ?? v.video_id}</span>
+                <span className="label truncate" title={v.title ?? v.video_id}>{v.title ?? v.video_id}</span>
                 <AccountSplit perAccount={v.per_account} />
                 <span className="value">{fmtNumber(v.watches)}</span>
               </Link>
@@ -139,7 +139,7 @@ export function Overview() {
               <Link key={c.channel_id} to={`/channels/${c.channel_id}${search}`} className="pressable rank-row">
                 <span className="fill" style={{ width: `${(c.watches / tc[0].watches) * 100}%` }} />
                 <Avatar name={c.name} src={c.archived?.avatar ? blobUrl(c.archived.avatar) : c.avatar_url} />
-                <span className="label" title={c.name ?? c.channel_id}>{c.name ?? c.channel_id}</span>
+                <span className="label truncate" title={c.name ?? c.channel_id}>{c.name ?? c.channel_id}</span>
                 <span className="muted num rank-meta">{plural(c.videos, 'video')}</span>
                 <AccountSplit perAccount={c.per_account} />
                 <span className="value">{fmtNumber(c.watches)}</span>
@@ -153,7 +153,7 @@ export function Overview() {
             {ts?.map((s) => (
               <Link key={s.term} to={`/searches?q=${encodeURIComponent(s.term)}`} className="pressable rank-row">
                 <span className="fill" style={{ width: `${(s.count / ts[0].count) * 100}%` }} />
-                <span className="label" title={s.term}>{s.term}</span>
+                <span className="label truncate" title={s.term}>{s.term}</span>
                 <span className="value">{fmtNumber(s.count)}</span>
               </Link>
             ))}

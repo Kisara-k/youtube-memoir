@@ -9,7 +9,7 @@ export function AccountMarks({ ids, names = false }: { ids: number[]; names?: bo
   return (
     <span className="account-marks" data-tooltip={names ? undefined : sorted.map(labelFor).join(', ')}>
       {sorted.map((id) => <AccountDot key={id} id={id} />)}
-      {names && sorted.map(labelFor).join(', ')}
+      {names && <span className="truncate">{sorted.map(labelFor).join(', ')}</span>}
     </span>
   )
 }

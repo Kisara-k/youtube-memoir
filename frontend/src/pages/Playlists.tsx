@@ -8,11 +8,12 @@ import { FilterBar, PageHead } from '../components/layout'
 import { LibrarySearch, LibraryTable, type TableColumn } from '../components/LibraryTable'
 import { AccountMarks } from '../components/lists'
 import { ListVideo } from '../components/VideoCell'
-import { AccountDot, CountSplit, ErrorBox, LoadingRows, Ph, Thumb } from '../components/ui'
+import { AccountDot, CountSplit, ErrorBox, LoadingRows, Notice, Ph, Thumb } from '../components/ui'
 import { fmtDate, fmtNumber, plural } from '../lib/format'
 import { useFilters, useFilterSearch, useParam, useSort } from '../state/filters'
 import { usePagedRows, useStartingPage } from '../state/paging'
 import { useAccounts } from '../state/queries'
+import { SearchField } from '../theme-kit/ui/SearchField'
 import { ToggleBar } from '../theme-kit/ui/ToggleBar'
 
 /** How much of a playlist was watched, as a count and a thin proportional bar. */
@@ -21,7 +22,7 @@ function WatchedShare({ watched, total }: { watched: number; total: number }) {
   return (
     <span className="share" data-tooltip={`${fmtNumber(watched)} of ${plural(total, 'video')} watched`}>
       <span className="num">{fmtNumber(watched)}</span>
-      <span className="share-bar" aria-hidden="true"><span style={{ width: `${Math.round(share * 100)}%` }} /></span>
+      <span className="progress-bar share-bar" aria-hidden="true"><span style={{ width: `${Math.round(share * 100)}%` }} /></span>
     </span>
   )
 }
@@ -108,9 +109,9 @@ function PlaylistTable({ view, setView, chosen, setChosen }: ViewProps) {
     { id: 'title', label: 'Playlist', width: 39, sort: 'asc', cellClass: 'title-cell', cell: (p) => (
       <Link to={`/playlists/${encodeURIComponent(p.playlist_id)}${search}`} className="cell-video">
         <Thumb videoId={p.cover_video_id ?? ''} archived={p.archived} />
-        <span className="text"><span className="t">{p.title ?? 'Untitled playlist'}</span>
+        <span className="text"><span className="t truncate">{p.title ?? 'Untitled playlist'}</span>
           <span className="c">
-            <span className="c-text">{p.from_file_only ? 'Only its video file was in the archive' : p.order === 'Manual' ? 'Manual order' : p.order ?? ''}</span>
+            <span className="c-text truncate">{p.from_file_only ? 'Only its video file was in the archive' : p.order === 'Manual' ? 'Manual order' : p.order ?? ''}</span>
             {visibilityLabel(p.visibility)}
           </span>
         </span>
@@ -167,7 +168,7 @@ function PlaylistPicker({ all, chosen, setChosen }: { all: PlaylistRow[]; chosen
       <div id={`pick-${id}`} popover="auto" className="popover playlist-picker" role="group" aria-label="Playlists to include"
         style={{ positionAnchor: anchor }}>
         <div className="picker-head">
-          <input className="input" type="search" placeholder="Filter playlists" value={text} onChange={(e) => setText(e.target.value)} aria-label="Filter playlists" />
+          <SearchField label="Filter playlists" value={text} onChange={setText} />
           <button className="btn small ghost" type="button" onClick={() => setChosen(null)}>All</button>
           <button className="btn small ghost" type="button" onClick={() => setChosen([])}>None</button>
         </div>
@@ -178,7 +179,7 @@ function PlaylistPicker({ all, chosen, setChosen }: { all: PlaylistRow[]; chosen
               {g.items.map((p) => (
                 <label key={p.playlist_id} className="check pressable picker-item">
                   <input type="checkbox" checked={picked.has(p.playlist_id)} onChange={() => toggle(p.playlist_id)} />
-                  <span className="name">{p.title ?? 'Untitled playlist'}</span>
+                  <span className="name truncate">{p.title ?? 'Untitled playlist'}</span>
                   <span className="muted num">{fmtNumber(p.videos)}</span>
                 </label>
               ))}
@@ -204,7 +205,7 @@ function PlaylistTags({ playlists, search }: { playlists: UnionPlaylist[]; searc
     <span className="tag-row">
       {tags.slice(0, 2).map((p) => (
         <Link key={p.playlist_id} to={`/playlists/${encodeURIComponent(p.playlist_id)}${search}`} className="pressable tag" data-tooltip={describe(p)}>
-          <AccountDot id={p.account_id} /><span>{p.title ?? 'Untitled'}</span>
+          <AccountDot id={p.account_id} /><span className="truncate">{p.title ?? 'Untitled'}</span>
         </Link>
       ))}
       {rest.length > 0 && <span className="tag more" tabIndex={0} data-tooltip={rest.map(describe).join(', ')}>+{rest.length}</span>}
@@ -300,7 +301,7 @@ export function PlaylistDetail() {
           <button className="btn" onClick={() => images.mutate()} disabled={images.isPending}
             data-tooltip="Thumbnails for this playlist's videos not archived yet">Archive images</button>
         </>} />
-      {started && <div className="notice">Download started for this playlist. Progress is on the <Link to={`/downloads${images.isSuccess ? '?kind=images' : ''}`}>Downloads</Link> page.</div>}
+      {started && <Notice>Download started for this playlist. Progress is on the <Link to={`/downloads${images.isSuccess ? '?kind=images' : ''}`}>Downloads</Link> page.</Notice>}
       {(details.error || images.error) && <ErrorBox error={details.error || images.error} />}
       <section className="card">
         {!p ? <LoadingRows rows={2} /> : (

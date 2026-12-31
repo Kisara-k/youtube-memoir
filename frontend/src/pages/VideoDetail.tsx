@@ -5,7 +5,7 @@ import { api, qs } from '../api/client'
 import type { ImageVersion, RuleNode, VideoDetail as Detail, VideoLists } from '../api/types'
 import { FilterBar, PageHead } from '../components/layout'
 import { RichText } from '../components/lists'
-import { AccountDot, Availability, Changed, CountSplit, Empty, ErrorBox, LoadingRows, Thumb } from '../components/ui'
+import { AccountDot, Availability, Changed, CountSplit, Empty, ErrorBox, LoadingRows, Notice, Thumb } from '../components/ui'
 import { keepSameItem, useAccounts } from '../state/queries'
 import { blobUrl, clipStart, fmtAgo, fmtBytes, fmtDate, fmtDateTime, fmtDuration, fmtNumber } from '../lib/format'
 import { useFilters, useFilterSearch } from '../state/filters'
@@ -166,7 +166,7 @@ export function VideoDetail() {
           <button className="btn" onClick={() => refresh.mutate()} disabled={refresh.isPending}><RefreshCw />Download details</button>
           <button className="btn" onClick={() => archive.mutate()} disabled={archive.isPending}>Archive images</button>
         </>} />
-      {(refresh.isSuccess || archive.isSuccess) && <div className="notice">Download started for this video. This page updates when it finishes; progress is on the <Link to={`/downloads${archive.isSuccess ? '?kind=images' : ''}`}>Downloads</Link> page.</div>}
+      {(refresh.isSuccess || archive.isSuccess) && <Notice>Download started for this video. This page updates when it finishes; progress is on the <Link to={`/downloads${archive.isSuccess ? '?kind=images' : ''}`}>Downloads</Link> page.</Notice>}
       {(refresh.error || archive.error) && <ErrorBox error={refresh.error || archive.error} />}
       <FilterBar showPlatform={false} />
       <section className="card">
@@ -218,8 +218,8 @@ export function VideoDetail() {
           <div className="timeline-list">
             {titles.map((t, i) => (
               <div className="item" key={i} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
-                <span>{t.title}<br /><span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{t.source}</span></span>
-                <span className="muted num" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDate(t.first)}{t.last !== t.first ? ` to ${fmtDate(t.last)}` : ''}</span>
+                <span>{t.title}<br /><span className="hint">{t.source}</span></span>
+                <span className="hint num">{fmtDate(t.first)}{t.last !== t.first ? ` to ${fmtDate(t.last)}` : ''}</span>
               </div>
             ))}
           </div>
@@ -230,13 +230,13 @@ export function VideoDetail() {
                 {availability.map((v, i) => (
                   <div className="item" key={`a${i}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
                     <span>{STATUS_LABEL[String((v.payload as { status?: string }).status)] ?? String((v.payload as { status?: string }).status)}</span>
-                    <span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDate(v.first_seen)} to {fmtDate(v.last_confirmed)}</span>
+                    <span className="hint">{fmtDate(v.first_seen)} to {fmtDate(v.last_confirmed)}</span>
                   </div>
                 ))}
                 {stats.slice(-5).map((v, i) => (
                   <div className="item" key={`s${i}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
                     <span>{fmtNumber(Number((v.payload as { viewCount?: string }).viewCount ?? 0))} views</span>
-                    <span className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{fmtDate(v.first_seen)}</span>
+                    <span className="hint">{fmtDate(v.first_seen)}</span>
                   </div>
                 ))}
               </div>

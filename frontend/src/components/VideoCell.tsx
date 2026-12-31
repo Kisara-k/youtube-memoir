@@ -14,9 +14,9 @@ export function VideoCell({ videoId, title, channel, durationS, availability, ti
     <Link to={`/videos/${videoId}${search}`} className="cell-video">
       <Thumb videoId={videoId} archived={archived} />
       <span className="text">
-        <span className={title ? 't' : 't muted'} title={title ?? undefined}>{title ?? 'Title not downloaded yet'}</span>
+        <span className={`t truncate${title ? '' : ' muted'}`} title={title ?? undefined}>{title ?? 'Title not downloaded yet'}</span>
         <span className="c">
-          <span className="c-text">{second}{durationS ? `, ${fmtDuration(durationS)}` : ''}</span>
+          <span className="c-text truncate">{second}{durationS ? `, ${fmtDuration(durationS)}` : ''}</span>
           {music && <span className="badge mini" title="Music video: played on YouTube Music at least once"><Music2 aria-hidden="true" />Music</span>}
           {availability && <Availability value={availability} />}
           {titleChanged && <Changed label="Title changed" />}

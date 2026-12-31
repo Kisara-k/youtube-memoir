@@ -1,8 +1,8 @@
-import { Search } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useColumnLayout } from '../lib/columns'
 import { useParam } from '../state/filters'
 import type { Paging } from '../state/paging'
+import { SearchField } from '../theme-kit/ui/SearchField'
 import { ScrollMore } from './ScrollMore'
 import { Empty, ErrorBox, LoadingRows, SortHeader } from './ui'
 
@@ -29,11 +29,8 @@ export function LibrarySearch({ label, placeholder }: { label: string; placehold
     const timer = setTimeout(() => setQ(text), 300)
     return () => clearTimeout(timer)
   }, [q, setQ, text])
-  return <label className="library-search">
-    <Search aria-hidden="true" size={15} />
-    <input className="input search" type="search" placeholder={placeholder} value={text}
-      onChange={(event) => setDraft({ q, text: event.target.value })} aria-label={label} />
-  </label>
+  return <SearchField className="library-search" label={label} placeholder={placeholder} value={text}
+    onChange={(next) => setDraft({ q, text: next })} />
 }
 
 export function LibraryTable<T>({ name, label, columns, paging, rowKey, rowSelected, sorting, toolbar, emptyTitle, emptyText }: {

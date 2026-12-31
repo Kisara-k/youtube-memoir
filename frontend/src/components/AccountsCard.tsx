@@ -65,12 +65,12 @@ function AccountRow({ account, setting, color, editable, index, count, onMove, o
         onClick={(event) => { if (!editable) event.preventDefault() }}>
         <span className="account-sample" style={{ background: color }} />
       </button>
-      <span className="label account-name" title={account.label}>{account.label}</span>
+      <span className="label truncate account-name" title={account.label}>{account.label}</span>
       {showStats && <>
         <span className={`rank-meta muted num account-meta${stale ? ' stale' : ''}`}>
           {loadingStats ? <Ph width="6em" /> : activity ? plural(activity.searches, 'search', 'searches') : date}
         </span>
-        {activity && <span className={`rank-meta muted account-date${stale ? ' stale' : ''}`} title={date}>{date}</span>}
+        {activity && <span className={`rank-meta muted truncate account-date${stale ? ' stale' : ''}`} title={date}>{date}</span>}
         <span className={`value${stale ? ' stale' : ''}`}>
           <span className="sr-only">Watches </span>{loadingStats ? <Ph width="3em" /> : fmtNumber(activity?.watches ?? 0)}
         </span>

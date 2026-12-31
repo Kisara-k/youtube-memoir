@@ -5,7 +5,7 @@ import { api } from '../api/client'
 import type { Account, ImportInfo, Staged } from '../api/types'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
-import { AccountDot, ErrorBox, LoadingRows, SortHeader, Warning } from '../components/ui'
+import { AccountDot, ErrorBox, LoadingRows, Notice, SortHeader } from '../components/ui'
 import { useSort } from '../state/filters'
 import { useAccounts, useStatus } from '../state/queries'
 import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
@@ -59,16 +59,17 @@ function ReadListsNotice() {
   const pending = status.data?.lists_pending ?? 0
   if (!pending) return null
   return (
-    <div className="notice row" style={{ gap: 'var(--ui-space-lg)' }}>
-      <span style={{ flex: 1 }}>
+    <>
+      <Notice action={
+        <button className="btn primary" onClick={() => read.mutate()} disabled={read.isPending || read.isSuccess}>
+          {read.isSuccess ? 'Reading' : 'Read lists'}
+        </button>
+      }>
         {plural(pending, 'imported archive has', 'imported archives have')} not been read for playlists, subscriptions, comments and other lists yet.
         Reading them takes a moment and does not change your history.
-      </span>
-      <button className="btn primary" onClick={() => read.mutate()} disabled={read.isPending || read.isSuccess}>
-        {read.isSuccess ? 'Reading' : 'Read lists'}
-      </button>
+      </Notice>
       {read.error && <ErrorBox error={read.error} />}
-    </div>
+    </>
   )
 }
 
@@ -82,13 +83,13 @@ function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choi
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ overflowWrap: 'anywhere' }}>{s.name}</b>
           <div className="secondary" style={{ fontSize: 'var(--ui-text-md)' }}>{s.has_history || s.has_lists ? records : 'No watch or search history in this archive'}</div>
-          {!s.has_history && s.has_lists && <div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>No watch or search history; only the lists are imported.</div>}
-          {s.channel_title && <div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>Channel in archive: {s.channel_title}</div>}
+          {!s.has_history && s.has_lists && <div className="hint">No watch or search history; only the lists are imported.</div>}
+          {s.channel_title && <div className="hint">Channel in archive: {s.channel_title}</div>}
         </div>
         <button className="btn ghost icon" onClick={onRemove} aria-label={`Remove ${s.name}`}><X /></button>
       </div>
-      {s.duplicate_of && <div className="notice" style={{ marginTop: 'var(--ui-space-sm)' }}>Already imported (import {s.duplicate_of}). Importing again changes nothing.</div>}
-      {s.lists_only && <div className="notice" style={{ marginTop: 'var(--ui-space-sm)' }}>This history is already imported, but its lists are newer. Importing adds only the lists.</div>}
+      {s.duplicate_of && <Notice style={{ marginTop: 'var(--ui-space-sm)' }}>Already imported (import {s.duplicate_of}). Importing again changes nothing.</Notice>}
+      {s.lists_only && <Notice style={{ marginTop: 'var(--ui-space-sm)' }}>This history is already imported, but its lists are newer. Importing adds only the lists.</Notice>}
       {importableStage(s) && !s.lists_only && (
         <div className="row" style={{ marginTop: 'var(--ui-space-md)', gap: 'var(--ui-space-lg)' }}>
           {s.matched_account ? (
@@ -109,12 +110,10 @@ function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choi
         </div>
       )}
       {s.overlap.length > 0 && choice.account_id === null && !s.matched_account && (
-        <div style={{ marginTop: 'var(--ui-space-sm)' }}>
-          <Warning>
-            {Math.round(s.overlap[0].share * 100)}% of these watches already exist in account <b>{s.overlap[0].label}</b>.
-            If this is the same account, choose it above so totals are not doubled.
-          </Warning>
-        </div>
+        <Notice kind="warn" style={{ marginTop: 'var(--ui-space-sm)' }}>
+          {Math.round(s.overlap[0].share * 100)}% of these watches already exist in account <b>{s.overlap[0].label}</b>.
+          If this is the same account, choose it above so totals are not doubled.
+        </Notice>
       )}
     </div>
   )
@@ -149,7 +148,7 @@ function AccountRow({ id, label, imports, watches, searches, first, last }: { id
           </form>
         ) : (
           <>
-            <b title={label}>{label}</b>
+            <b className="truncate" title={label}>{label}</b>
             <button ref={editButton} className="btn ghost icon" onClick={() => { setValue(label); rename.reset(); setEditing(true) }}
               aria-label={`Rename ${label}`}><Pencil /></button>
           </>
@@ -274,7 +273,7 @@ export function Imports() {
               <tbody>
                 {imports.data.map((i) => (
                   <tr key={i.id}>
-                    <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="muted" style={{ fontSize: 'var(--ui-text-sm)' }}>{[i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', '), describeLists(i.summary.lists)].filter(Boolean).join('; ')}</div></td>
+                    <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="hint">{[i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', '), describeLists(i.summary.lists)].filter(Boolean).join('; ')}</div></td>
                     <td>
                       <Select value={String(i.account_id)} aria-label={`Account for ${i.source_name}`}
                         onChange={(id) => move.mutate({ importId: i.id, accountId: Number(id) })}
