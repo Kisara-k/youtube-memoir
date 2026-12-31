@@ -6,6 +6,7 @@ import type { NearPair, Settings } from '../api/types'
 import { PageHead } from '../components/layout'
 import { AccountDot, Empty, ErrorBox, LoadingRows } from '../components/ui'
 import { fmtDateTime, fmtSpan } from '../lib/format'
+import { toast } from '../theme-kit/ui/toast'
 
 const STATUS: Record<NearPair['status'], { label: string; cls: string }> = {
   pending: { label: 'Needs review', cls: 'accent' },
@@ -24,11 +25,19 @@ export function Review() {
   const qc = useQueryClient()
   const pairs = useQuery({ queryKey: ['near-pairs'], queryFn: () => api.get<NearPair[]>('/api/near-pairs') })
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/api/settings') })
+  const send = (p: NearPair, decision: 'merge' | 'keep' | null) => api.post<NearPair[]>('/api/near-pairs/decide', {
+    account_id: p.account_id, kind: p.kind, item_key: p.item_key, time_a: p.time_a, time_b: p.time_b, decision,
+  })
   const decide = useMutation({
-    mutationFn: ({ p, decision }: { p: NearPair; decision: 'merge' | 'keep' | null }) => api.post<NearPair[]>('/api/near-pairs/decide', {
-      account_id: p.account_id, kind: p.kind, item_key: p.item_key, time_a: p.time_a, time_b: p.time_b, decision,
-    }),
-    onSuccess: () => qc.invalidateQueries(),
+    mutationFn: ({ p, decision }: { p: NearPair; decision: 'merge' | 'keep' | null }) => send(p, decision),
+    onSuccess: (_, { p, decision }) => {
+      void qc.invalidateQueries()
+      if (decision) {
+        toast(decision === 'merge' ? 'Merged into one' : 'Kept separate', 'success', {
+          undo: async () => { await send(p, null); void qc.invalidateQueries() },
+        })
+      }
+    },
   })
   const auto = settings.data?.near_auto_seconds ?? 600
   const review = settings.data?.near_review_seconds ?? 7200

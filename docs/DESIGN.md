@@ -113,32 +113,33 @@ and forced colors are always solid.
 
 Customization (Settings, Appearance):
 - Preset: a list with "No preset" first. Choosing a preset applies it: its settings are copied into
-  this app's settings once. "Changed" appears beside it when the app's settings have since moved
+  this app's settings once. "Modified" appears beside it when the app's settings have since moved
   away. The options button beside it holds Rename and Delete (not for built-in presets) and Open
   presets folder.
 - Sync with preset: a switch. On, a change here is saved to the preset and a change to the preset
   appears here; the line beside it says which state it is in. Off, or with no preset, the app's
   settings are only its own. It is disabled, with the reason, until a preset is chosen.
 - Mode: match system, light or dark.
-- Font, Text size (85 to 130%, text only) and Density (comfortable or compact). No Zoom: the browser's own
+- Font, Text size (85 to 130%, text only) and Density (levels from spacious to densest). No Zoom: the browser's own
   zoom does it.
-- Animations and, below it, Transparency effects: system, on or off. System follows the Windows setting
+- Animation effects and, below it, Transparency effects: system, on or off. System follows the Windows setting
   of the same kind, and a line beside it says so when Windows has it off.
 - Increase contrast, as a switch.
 - Every control starts on the same left edge. The ring of a chosen color is drawn inside its circle, so it
   does not stick out past that edge, and a toggle bar's highlight reaches the bar's edge.
-- Colors: accent color and background color, each a row of swatches (five and four presets) plus the
+- Colors: accent color and background color, each a row of swatches (five presets each) plus the
   saved-palette control for a custom color.
-- Corner rounding and Border strength have the same three rows: Panels, Fields, Buttons, each a
+- Corner rounding and Border opacity have the same three rows: Panels, Input fields, Buttons, each a
   slider with an editable value (0 to 20 px, and 0 to 100%).
-- Fields and Buttons end with a link icon after the value box, with no button chrome: muted when
-  off, the accent color when linked. Linked, Fields follow Panels and Buttons follow
-  Fields, and the slider only shows the value. Unlinking keeps the value and frees the slider. Every
+- Input fields and Buttons end with a link icon after the value box, with no button chrome: muted when
+  off, the accent color when linked. Linked, Input fields follow Panels and Buttons follow
+  Input fields, and the slider only shows the value. Unlinking keeps the value and frees the slider. Every
   link starts on. The tooltip on each toggle says what it links.
 - Sliders restyle the page live while dragged and save once on release. Linked sliders move along with
   the one being dragged.
 - Each change is saved at once and the page restyles. "Save as new preset" writes the current look
-  as a preset and selects it. "Reset to <preset>" applies the preset again.
+  as a preset and selects it; it is the last entry of the preset list. "Discard changes" applies the preset again.
+  Changes to presets, and discarding, can be undone from their notification.
 - The word "theme" is not used on screen: the sidebar button says Light mode or Dark mode.
 - A note appears when the accent had to move noticeably to stay readable. Problems in the settings
   or preset files are listed under the card.
@@ -150,7 +151,7 @@ Customization (Settings, Appearance):
   everything applies at once (Preferences has no Save button), units inside number fields.
 - The time zone is a searchable dropdown (`Combobox`). The API key card says only that the key stays
   on this computer; when the key comes from an environment variable the field is replaced by that
-  reason. The Fields border slider shows "Set by Increase contrast" while that switch is on.
+  reason. The Input fields border slider shows "Set by Increase contrast" while that switch is on.
 
 ## Controls
 Consistency comes first: a change to how one control looks or behaves is made to every control with the
@@ -161,7 +162,9 @@ Every control comes from `frontend/src/theme-kit/ui/` (its README has the conven
 the sources). No control is drawn by the browser: dropdowns are `Select`, or `Combobox`
 when the list is long enough to search, never a `<select>`; number fields are `NumberField`, dates are `DateField`,
 checkboxes and radios are restyled, hover text goes through `Tooltips`, and confirmations of a save
-are toasts. Component tokens are `--ui-<part>-<property>[-<state>]`, defined from the kit's `--t-*`
+are toasts. A toast has Undo when the app can take the action back: a review decision, an archive moved to
+another account, reset account order and colors. A message that stays in the page is `Notice`
+(`components/ui.tsx`), a search is `SearchField`. Component tokens are `--ui-<part>-<property>[-<state>]`, defined from the kit's `--t-*`
 roles. Styles are in cascade layers `ui-kit, app, theme, user`; the last two are reserved for theme
 files and snippets.
 

@@ -12,6 +12,7 @@ import type { Account, AccountColor, Overview, Settings } from '../api/types'
 import { fmtDay, fmtNumber, plural, seriesColor } from '../lib/format'
 import { useAccounts, useSettings } from '../state/queries'
 import { ColorPalette, ColorSwatch } from '../theme-kit/ui/ColorPicker'
+import { toast } from '../theme-kit/ui/toast'
 import { ErrorBox, Ph } from './ui'
 
 const PALETTE = ['Sky', 'Tangerine', 'Peacock', 'Gold', 'Flamingo', 'Basil', 'Lavender', 'Tomato']
@@ -143,11 +144,18 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
-  const edit = (patch: AccountPatch) => {
+  const edit = (patch: AccountPatch, onSuccess?: () => void) => {
     if (!settings.data || qc.isMutating({ mutationKey: SAVE_KEY })) return
     // The drag preview is removed in this render, before the query cache notifies its subscribers.
     if (patch.account_order) setPendingOrder(patch.account_order)
-    save.mutate(patch)
+    save.mutate(patch, { onSuccess })
+  }
+  const reset = () => {
+    if (!settings.data) return
+    const { account_order, account_colors } = settings.data
+    edit({ account_order: [], account_colors: {} }, () => toast('Account order and colors reset', 'success', {
+      undo: async () => { await save.mutateAsync({ account_order, account_colors }) },
+    }))
   }
   const ids = accounts.map((account) => account.id)
   const move = (from: number, to: number) => {
@@ -174,7 +182,7 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
         <h2>Accounts</h2>
         {stats ? <span className="hint">Drag to reorder. Select a swatch to change color.</span> : (
           <button type="button" className="btn ghost small" disabled={!custom} aria-disabled={isSaving || undefined}
-            onClick={() => edit({ account_order: [], account_colors: {} })}><RotateCcw />Reset order and colors</button>
+            onClick={reset}><RotateCcw />Reset order and colors</button>
         )}
       </div>
       <DndContext sensors={sensors} collisionDetection={sortableHits} onDragEnd={drop} accessibility={{

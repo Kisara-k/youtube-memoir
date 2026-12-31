@@ -10,6 +10,7 @@ import { useSort } from '../state/filters'
 import { useAccounts, useStatus } from '../state/queries'
 import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
 import { Select } from '../theme-kit/ui/Combobox'
+import { toast } from '../theme-kit/ui/toast'
 
 interface Choice { label: string; account_id: number | null }
 
@@ -190,9 +191,15 @@ export function Imports() {
     }),
     onSuccess: () => { setStaged([]); qc.invalidateQueries({ queryKey: ['jobs'] }) },
   })
+  const moveTo = (importId: number, accountId: number) => api.post(`/api/imports/${importId}/move`, { account_id: accountId })
   const move = useMutation({
-    mutationFn: ({ importId, accountId }: { importId: number; accountId: number }) => api.post(`/api/imports/${importId}/move`, { account_id: accountId }),
-    onSuccess: () => qc.invalidateQueries(),
+    mutationFn: ({ importId, to }: { importId: number; from: number; to: number }) => moveTo(importId, to),
+    onSuccess: (_, { importId, from, to }) => {
+      void qc.invalidateQueries()
+      toast(`Archive moved to ${accounts.find((a) => a.id === to)?.label ?? 'the other account'}`, 'success', {
+        undo: async () => { await moveTo(importId, from); void qc.invalidateQueries() },
+      })
+    },
   })
   const importable = staged.filter(importableStage)
 
@@ -276,7 +283,7 @@ export function Imports() {
                     <td style={{ maxWidth: 320, overflowWrap: 'anywhere' }}>{i.source_name}<div className="hint">{[i.summary.files.map((f) => `${f.kind} ${f.format.toUpperCase()}`).join(', '), describeLists(i.summary.lists)].filter(Boolean).join('; ')}</div></td>
                     <td>
                       <Select value={String(i.account_id)} aria-label={`Account for ${i.source_name}`}
-                        onChange={(id) => move.mutate({ importId: i.id, accountId: Number(id) })}
+                        onChange={(id) => { if (Number(id) !== i.account_id) move.mutate({ importId: i.id, from: i.account_id, to: Number(id) }) }}
                         options={accounts.map((a) => ({ value: String(a.id), label: a.label }))} />
                     </td>
                     <td className="num">{fmtDate(i.export_time)}</td>
