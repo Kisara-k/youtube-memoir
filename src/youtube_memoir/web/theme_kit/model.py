@@ -49,6 +49,8 @@ NUMBERS: dict[str, tuple[int, int, bool, str]] = {
     "panel_border": (0, 100, False, "percent"),
     "field_border": (0, 100, True, "percent"),
     "button_border": (0, 100, True, "percent"),
+    "scrollbar_opacity": (0, 100, False, "percent"),
+    "scrollbar_highlight": (0, 100, False, "percent"),
 }
 SETTING_KEYS = (*CHOICES, "font", *SEED_KEYS, *NUMBERS)
 DEFAULTS: dict[str, Any] = {
@@ -68,6 +70,8 @@ DEFAULTS: dict[str, Any] = {
     "panel_border": 22,
     "field_border": LINKED,
     "button_border": LINKED,
+    "scrollbar_opacity": 55,
+    "scrollbar_highlight": 100,
 }
 OUTLINE_SHARE = {"none": 0, "subtle": 22, "strong": 40}  # schema 2 outline, as a panel border
 PRESET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}\Z")
@@ -75,7 +79,7 @@ FONT_MARKS = " ._&+-"  # what a font name may hold besides letters and digits
 HEX = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 
 Mode = Literal["light", "dark"]
-Values = dict[str, Any]  # a partial set of settings: an absent key means "none"
+Values = dict[str, Any]  # settings by name; an app's own may be partial
 
 
 class SchemaTooNew(Exception):
@@ -112,7 +116,7 @@ class Look:
 class Preset:
     id: str
     name: str
-    values: Values = field(default_factory=dict)
+    values: Values = field(default_factory=dict)  # every setting: one the file leaves out has its default
     modes: dict[str, ModeBlock] = field(default_factory=dict)
     description: str = ""
     source: str = "bundled"  # bundled | user
@@ -136,14 +140,14 @@ Warnings = list[str]
 def _hex(value: Any, where: str, warnings: Warnings) -> str | None:
     if isinstance(value, str) and HEX.match(value):
         return value.lower()
-    warnings.append(f'{where}: expected a color like "#336699", got {value!r}')
+    warnings.append(f'{where} is {value!r}. Use a color like "#336699".')
     return None
 
 
 def _choice(value: Any, allowed: tuple[str, ...], where: str, warnings: Warnings) -> str | None:
     if isinstance(value, str) and value in allowed:
         return value
-    warnings.append(f"{where}: expected one of {', '.join(allowed)}, got {value!r}")
+    warnings.append(f"{where} is {value!r}. Use one of these: {', '.join(allowed)}.")
     return None
 
 
@@ -157,7 +161,7 @@ def _font(value: Any, where: str, warnings: Warnings) -> str | None:
         and all(c.isalnum() or c in FONT_MARKS for c in value)
     ):
         return value
-    warnings.append(f'{where}: expected a font name such as "Verdana", or "system", got {value!r}')
+    warnings.append(f'{where} is {value!r}. Use a font name such as "Verdana", or "system".')
     return None
 
 
@@ -168,24 +172,26 @@ def _number(key: str, value: Any, where: str, warnings: Warnings) -> int | str |
     if linkable and value == LINKED:
         return LINKED
     also = ', or "linked"' if linkable else ""
-    warnings.append(f"{where}: expected a whole number of {unit} from {lowest} to {highest}{also}, got {value!r}")
+    warnings.append(f"{where} is {value!r}. Use a whole number from {lowest} to {highest} {unit}{also}.")
     return None
 
 
 def check_schema(data: dict[str, Any], where: str, warnings: Warnings) -> None:
     version = data.get("schema")
     if version is None:
-        warnings.append(f"{where}: no schema version, assuming {SCHEMA_VERSION}")
+        warnings.append(f"{where} has no version number, so it was read as version {SCHEMA_VERSION}.")
     elif not isinstance(version, int) or isinstance(version, bool):
-        warnings.append(f"{where}: schema must be a whole number, assuming {SCHEMA_VERSION}")
+        warnings.append(
+            f"The version number in {where} isn't a whole number, so it was read as version {SCHEMA_VERSION}."
+        )
     elif version > SCHEMA_VERSION:
-        raise SchemaTooNew(f"{where}: schema {version} is newer than this app understands ({SCHEMA_VERSION})")
+        raise SchemaTooNew(f"{where} was saved by a newer version of the app")
 
 
 def _unknown(data: dict[str, Any], known: set[str], where: str, warnings: Warnings) -> None:
     for key in data:
         if key not in known:
-            warnings.append(f"{where}: unknown key {key!r} ignored")
+            warnings.append(f"{where}: unknown setting {key!r} was ignored.")
 
 
 def setting_value(key: str, value: Any, where: str, warnings: Warnings) -> Any:
@@ -200,7 +206,7 @@ def setting_value(key: str, value: Any, where: str, warnings: Warnings) -> Any:
         return _hex(value, where, warnings)
     if key == "font":
         return _font(value, where, warnings)
-    warnings.append(f"{where}: unknown setting ignored")
+    warnings.append(f"{where} is an unknown setting and was ignored.")
     return None
 
 
@@ -237,7 +243,7 @@ def parse_settings(
     if data is None:
         return values, modes
     if not isinstance(data, dict):
-        warnings.append(f"{where}: expected a table")
+        warnings.append(f"{where} must be a section, not a single value.")
         return values, modes
     _unknown(data, set(SETTING_KEYS) | set(MODES), where, warnings)
     for key in SETTING_KEYS:
@@ -248,7 +254,7 @@ def parse_settings(
         if block is None:
             continue
         if not isinstance(block, dict):
-            warnings.append(f"{where}.{mode}: expected a table")
+            warnings.append(f"{where}.{mode} must be a section, not a single value.")
             continue
         _unknown(block, {"seeds", "roles"}, f"{where}.{mode}", warnings)
         seeds: dict[str, str] = {}
@@ -263,7 +269,7 @@ def parse_settings(
         if isinstance(raw_roles, dict):
             for role, value in raw_roles.items():
                 if role not in role_names:
-                    warnings.append(f"{where}.{mode}.roles: unknown role {role!r} ignored")
+                    warnings.append(f"{where}.{mode}.roles: unknown color name {role!r} was ignored.")
                 elif v := _hex(value, f"{where}.{mode}.roles.{role}", warnings):
                     roles[role] = v
         if seeds or roles:
@@ -275,14 +281,14 @@ def parse_preset(
     data: dict[str, Any], preset_id: str, *, source: str, path: str, role_names: set[str]
 ) -> tuple[Preset, Warnings]:
     warnings: Warnings = []
-    where = f"preset {preset_id}"
+    where = f"{preset_id}.toml"
     data = _current(data)
     check_schema(data, where, warnings)
     _unknown(data, {"schema", "name", "description", "settings"}, where, warnings)
-    values, modes = parse_settings(data.get("settings"), f"{where} [settings]", warnings, role_names)
+    values, modes = parse_settings(data.get("settings"), f"{where}: settings", warnings, role_names)
     name = data.get("name") if isinstance(data.get("name"), str) and data["name"].strip() else preset_id
     desc = data.get("description") if isinstance(data.get("description"), str) else ""
-    return Preset(preset_id, name.strip(), values, modes, desc, source, path), warnings
+    return Preset(preset_id, name.strip(), {**DEFAULTS, **values}, modes, desc, source, path), warnings
 
 
 def parse_appearance(data: dict[str, Any], where: str, role_names: set[str]) -> tuple[Appearance, Warnings]:
@@ -290,29 +296,31 @@ def parse_appearance(data: dict[str, Any], where: str, role_names: set[str]) -> 
     data = _current(data)
     check_schema(data, where, warnings)
     _unknown(data, {"schema", "preset", "sync", "palette", "settings"}, where, warnings)
-    values, modes = parse_settings(data.get("settings"), f"{where} [settings]", warnings, role_names)
+    values, modes = parse_settings(data.get("settings"), f"{where}: settings", warnings, role_names)
     preset: str | None = None
     if "preset" in data:
         if isinstance(data["preset"], str) and PRESET_ID.match(data["preset"]):
             preset = data["preset"]
         else:
-            warnings.append(f'{where}: preset must be a preset id such as "glass-green", got {data["preset"]!r}')
+            warnings.append(
+                f'{where}: preset is {data["preset"]!r}. Use the preset\'s file name without ".toml", such as "glass-green".'
+            )
     sync = False
     if "sync" in data:
         if isinstance(data["sync"], bool):
             sync = data["sync"] and preset is not None
         else:
-            warnings.append(f"{where}.sync: expected true or false, got {data['sync']!r}")
+            warnings.append(f"{where}: sync is {data['sync']!r}. Use true or false.")
     palette: tuple[str, ...] = ()
     if "palette" in data:
         if isinstance(data["palette"], list):
             seen: list[str] = []
             for i, item in enumerate(data["palette"]):
-                if (v := _hex(item, f"{where}.palette[{i}]", warnings)) and v not in seen:
+                if (v := _hex(item, f"{where}: palette[{i}]", warnings)) and v not in seen:
                     seen.append(v)
             palette = tuple(seen)
         else:
-            warnings.append(f"{where}.palette: expected a list of colors")
+            warnings.append(f"{where}: palette must be a list of colors.")
     return Appearance(values, modes, preset, sync, palette), warnings
 
 

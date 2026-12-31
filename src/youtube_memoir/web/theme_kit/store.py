@@ -24,6 +24,8 @@ import tempfile
 import threading
 import time
 import tomllib
+from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -62,6 +64,8 @@ BUNDLED_SCHEMAS = PACKAGE / "schema"
 APPEARANCE = "appearance.toml"
 DEFAULT_PRESET_ID = "glass-green"
 Settings = tuple[Values, dict[str, ModeBlock]]
+Files = dict[Path, bytes]
+UNDO_STEPS = 50  # changes that can still be undone; a notification offers it for seconds only
 
 
 class WriteRefused(Exception):
@@ -93,14 +97,14 @@ def slugify(name: str) -> str:
 
 
 # Atomic write ------------------------------------------------------------------------------------
-def write_atomic(path: Path, text: str) -> None:
+def write_atomic(path: Path, text: str | bytes) -> None:
     """Temp file in the same folder, fsync, then replace. Retries the replace for about a second when
     another process (antivirus, indexer, an editor) holds the target (03 point 2)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
+        with os.fdopen(fd, "wb") as f:
+            f.write(text.encode() if isinstance(text, str) else text)
             f.flush()
             os.fsync(f.fileno())
         delay = 0.01
@@ -222,6 +226,8 @@ class Store:
         self.default_preset = None if defaults else default_preset
         self._last_good: dict[Path, _Cached] = {}
         self._lock = threading.RLock()
+        self._changes: OrderedDict[int, tuple[Files, Files]] = OrderedDict()  # each file before and after
+        self._last_change = 0
 
     # Locations -----------------------------------------------------------------------------------
     @property
@@ -258,7 +264,7 @@ class Store:
                 if attempt == 0:
                     time.sleep(0.1)
                     continue
-                warnings.append(f"{path.name}: could not read ({e.strerror}); using the last good copy")
+                warnings.append(f"{path} can't be read ({e.strerror}). Changes in it are ignored until this is fixed.")
                 return self._fallback(path)
             try:
                 data = tomllib.loads(raw.decode("utf-8-sig"))
@@ -266,7 +272,7 @@ class Store:
                 if attempt == 0:
                     time.sleep(0.1)
                     continue
-                warnings.append(f"{path}: not valid TOML ({e}); using the last good copy")
+                warnings.append(f"{path} can't be read ({e}). Changes in it are ignored until this is fixed.")
                 return self._fallback(path)
             self._last_good[path] = _Cached(_digest(raw), data)
             return data
@@ -285,7 +291,9 @@ class Store:
             for path in sorted(folder.glob("*.toml")):
                 preset_id = path.stem.lower()
                 if not PRESET_ID.match(preset_id):
-                    warnings.append(f"{path.name}: file name must be lowercase letters, digits and dashes; skipped")
+                    warnings.append(
+                        f"{path.name} wasn't loaded. Preset file names can only have lowercase letters, digits and dashes."
+                    )
                     continue
                 data = self._read(path, warnings)
                 if data is None:
@@ -293,7 +301,7 @@ class Store:
                 try:
                     preset, w = parse_preset(data, preset_id, source=source, path=str(path), role_names=set(ROLES))
                 except SchemaTooNew as e:
-                    warnings.append(f"{e}; skipped")
+                    warnings.append(f"{e}, so it wasn't loaded.")
                     continue
                 warnings.extend(w)
                 found[preset_id] = preset  # a user file replaces a built-in one with the same id
@@ -305,9 +313,9 @@ class Store:
         if data is None:
             return None
         try:
-            appearance, w = parse_appearance(data, f"app {APPEARANCE}", set(ROLES))
+            appearance, w = parse_appearance(data, APPEARANCE, set(ROLES))
         except SchemaTooNew as e:
-            warnings.append(f"{e}; using defaults (this app will not change that file)")
+            warnings.append(f"{e}, so the default settings are used.")
             return Appearance()
         warnings.extend(w)
         return appearance
@@ -365,19 +373,21 @@ class Store:
             try:
                 text = raw.decode("utf-8-sig")
             except UnicodeDecodeError as e:
-                raise WriteRefused(f"{path} is not UTF-8 text; fix or delete it first") from e
+                raise WriteRefused(
+                    f"{path} can't be read (it isn't UTF-8 text). Fix or delete the file, then try again."
+                ) from e
             if raw:
                 try:
                     doc = tomlkit.parse(re.sub(r"^(#:schema .*)\.v[12]\.schema", rf"\1.v{SCHEMA_VERSION}.schema", text))
                     check_schema(doc.unwrap(), path.name, [])
                 except SchemaTooNew as e:
-                    raise WriteRefused(str(e)) from e
+                    raise WriteRefused(f"{e}, so it can't be changed.") from e
                 except Exception as e:  # tomlkit raises several parse error types
-                    raise WriteRefused(f"{path} is not valid TOML ({e}); fix or delete it first") from e
+                    raise WriteRefused(f"{path} can't be read ({e}). Fix or delete the file, then try again.") from e
             else:
                 doc = tomlkit.parse(self._head(kind))
             if not isinstance(doc.get("settings", {}), dict):
-                raise WriteRefused(f"{path}: settings must be a table; fix or delete it first")
+                raise WriteRefused(f"The settings in {path} can't be read. Fix or delete the file, then try again.")
             if outdated(doc):
                 if "settings" in doc:
                     upgrade_settings(doc["settings"])
@@ -395,7 +405,7 @@ class Store:
             if new_text.encode() != raw:
                 write_atomic(path, new_text)
             return
-        raise WriteRefused(f"{path} kept changing; try again")
+        raise WriteRefused(f"{path} is being changed by another program. Try again.")
 
     def _first_write(self) -> None:
         """Before the first change, give the app its own file: the default preset, applied."""
@@ -423,7 +433,7 @@ class Store:
     def patch(self, body: dict[str, Any]) -> None:
         """Apply {settings?: {name: value | None}, palette_add?, palette_remove?} to the app.
         None removes the app's own value of a setting, so its default applies. While the app keeps a
-        preset in sync, a setting the preset has a value for is written to the preset as well."""
+        preset in sync, a change is written to the preset as well."""
         unknown = set(body) - {"settings", "palette_add", "palette_remove"}
         if unknown:
             raise ValueError(f"unknown keys {sorted(unknown)}")
@@ -433,7 +443,7 @@ class Store:
             self._first_write()
             st = self.state()
             if settings and st.synced and st.preset:
-                shared = {k: v for k, v in settings.items() if v is not None and k in st.preset.values}
+                shared = {k: v for k, v in settings.items() if v is not None}
                 if shared:
                     self._patch_preset(st.preset, lambda doc: _set_values(doc, shared))
 
@@ -453,8 +463,7 @@ class Store:
             self._patch_file(self.app_file, kind="appearance", edit=edit)
 
     def apply(self, preset_id: str | None, *, sync: bool = False) -> None:
-        """Copy a preset's settings into the app's own, once. Settings the preset leaves out keep
-        the app's value. With `sync`, also keep the two in step from now on. None unlinks the app
+        """Copy a preset's settings into the app's own, once. With `sync`, also keep the two in step from now on. None unlinks the app
         from its preset and changes no setting."""
         with self._lock:
             self.ensure_dirs()
@@ -474,7 +483,7 @@ class Store:
         presets = self.presets()
         preset = presets.get(preset_id)
         if preset is None:
-            raise ValueError(f"no preset {preset_id!r}")
+            raise ValueError(f"Can't find the preset {preset_id!r}.")
         own = self._appearance([]) or Appearance()
         _values, modes = overlay((own.values, own.modes), (preset.values, preset.modes))
 
@@ -500,7 +509,7 @@ class Store:
             st = self.state()
             if on:
                 if st.preset is None:
-                    raise ValueError("choose a preset before syncing with it")
+                    raise ValueError("Select a preset first.")
                 self._apply(st.preset.id, sync=True)
             else:
                 self.absorb()
@@ -537,10 +546,57 @@ class Store:
             self._patch_file(self.app_file, kind="appearance", edit=edit)
             return True
 
+    # Undo ----------------------------------------------------------------------------------------
+    def _files(self) -> Files:
+        """Every file a change can write: the app's own and the presets."""
+        found: Files = {}
+        for path in (self.app_file, *self.presets_dir.glob("*.toml")):
+            try:
+                found[path] = path.read_bytes()
+            except OSError:
+                continue  # not there, or not readable and so not changed here either
+        return found
+
+    def recorded(self, change: Callable[[], object]) -> int | None:
+        """Make a change and return its number for `undo`; None if no file changed."""
+        with self._lock:
+            before = self._files()
+            change()
+            after = self._files()
+            touched = [p for p in before.keys() | after.keys() if before.get(p) != after.get(p)]
+            if not touched:
+                return None
+            self._last_change += 1
+            self._changes[self._last_change] = (
+                {p: before[p] for p in touched if p in before},
+                {p: after[p] for p in touched if p in after},
+            )
+            while len(self._changes) > UNDO_STEPS:
+                self._changes.popitem(last=False)
+            return self._last_change
+
+    def undo(self, change: int) -> None:
+        """Put the files of one recorded change back as they were, unless one has changed again since."""
+        with self._lock:
+            if change not in self._changes:
+                raise WriteRefused("This can't be undone anymore.")
+            before, after = self._changes[change]
+            now = self._files()
+            touched = before.keys() | after.keys()
+            if any(now.get(p) != after.get(p) for p in touched):
+                raise WriteRefused("The settings have changed since then, so this can't be undone.")
+            for path in sorted(touched):
+                if path in before:
+                    write_atomic(path, before[path])
+                else:
+                    path.unlink(missing_ok=True)
+                    self._last_good.pop(path, None)
+            del self._changes[change]
+
     # Presets -------------------------------------------------------------------------------------
     def create_preset(self, name: str, values: Values | None = None, *, select: bool = True) -> str:
-        """Write a new preset and return its id. Without `values` it takes every setting the app has
-        now. With `select` the app is linked to it, not synced."""
+        """Write a new preset and return its id. Without `values` it takes the settings the app has
+        now; one that `values` leaves out has its default. With `select` the app is linked to it, not synced."""
         with self._lock:
             self.ensure_dirs()
             st = self.state()
@@ -548,7 +604,7 @@ class Store:
                 chosen: Values = dict(st.values)
                 modes = st.look.modes
             else:
-                chosen, modes = _checked(values, allow_none=False), {}
+                chosen, modes = {**DEFAULTS, **_checked(values, allow_none=False)}, {}
             base_id = slugify(name)
             preset_id, n = base_id, 2
             while preset_id in st.presets or self.preset_file(preset_id).exists():
@@ -567,30 +623,30 @@ class Store:
     def _existing(self, preset_id: str) -> Preset:
         preset = self.presets().get(preset_id)
         if preset is None:
-            raise ValueError(f"no preset {preset_id!r}")
+            raise ValueError(f"Can't find the preset {preset_id!r}.")
         return preset
 
     def rename_preset(self, preset_id: str, name: str) -> None:
         """Change a preset's name. Its id, and so every app's link to it, stays the same."""
         if not name.strip():
-            raise ValueError("a preset needs a name")
+            raise ValueError("Enter a name for the preset.")
         with self._lock:
             self.ensure_dirs()
             self._patch_preset(self._existing(preset_id), lambda doc: doc.__setitem__("name", name.strip()))
 
     def save_preset(self) -> None:
-        """Write the app's look to the preset it has, for every setting the preset has a value for."""
+        """Write the app's settings to the preset it has."""
         with self._lock:
             self.ensure_dirs()
             st = self.state()
             preset = st.preset
             if preset is None:
-                raise ValueError("choose a preset before saving to it")
+                raise ValueError("Select a preset first.")
             if not st.modified:
                 return
 
             def edit(doc):
-                _set_values(doc, {k: st.values[k] for k in preset.values})
+                _set_values(doc, st.values)
                 _set_modes(doc, st.look.modes)
 
             self._patch_preset(preset, edit)
@@ -600,7 +656,7 @@ class Store:
         with self._lock:
             preset = self._existing(preset_id)
             if not self.is_built_in(preset_id):
-                raise WriteRefused(f"{preset.name} is not built in, so it has no original")
+                raise WriteRefused(f"{preset.name} isn't a built-in preset, so it has no default settings.")
             self._remove_preset_file(preset_id)
             self.absorb()
 
@@ -609,7 +665,7 @@ class Store:
         with self._lock:
             preset = self._existing(preset_id)
             if self.is_built_in(preset_id):
-                raise WriteRefused(f"{preset.name} is built in and cannot be deleted")
+                raise WriteRefused(f"{preset.name} is a built-in preset and can't be deleted.")
             st = self.state()
             if st.preset and st.preset.id == preset_id:
                 self.absorb()
@@ -620,7 +676,7 @@ class Store:
         self._last_good.pop(self.preset_file(preset_id), None)
 
     def update_preset(self, preset_id: str, values: Values) -> None:
-        """Set a preset's settings; None makes a setting "none" (apps keep their own value).
+        """Set a preset's settings; None puts one back to its default.
         Apps that sync with the preset pick the change up when they next read it."""
         changes = _checked(values)
         with self._lock:

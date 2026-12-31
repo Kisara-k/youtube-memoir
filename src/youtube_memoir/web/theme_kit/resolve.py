@@ -47,6 +47,13 @@ ROLES = (
 )
 
 
+# Shown to the user.
+HARD_TO_READ = (
+    "Some text or controls may be hard to read with these colors. Try a different accent or background color."
+)
+NOT_TRANSPARENT = "Panels aren't transparent with these colors, because text on them would be hard to read."
+
+
 @dataclass
 class Variant:
     mode: str
@@ -137,7 +144,7 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
             lambda L, cap=cap: surface(L, cap), L0, away, lambda c, bgs=bgs: _min_ratio(c, bgs) >= t_text
         )
         if not met:
-            warnings.append(f"{role}: could not reach {t_text}:1")
+            warnings.append(HARD_TO_READ)
         roles[role] = color
 
     # 4. Accent.
@@ -148,7 +155,7 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
         lambda L: _lch(L, ac_fill, ah), min(hi, max(lo, aL)), away, lambda c: _min_ratio(c, fill_bgs) >= t_ui
     )
     if not met:
-        warnings.append(f"accent: could not reach {t_ui}:1 against the panel")
+        warnings.append(HARD_TO_READ)
     hover_step = 0.05 * away
 
     def pick_on(fill: Rgba, hover: Rgba) -> tuple[Rgba, float]:
@@ -169,11 +176,9 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
             hover = _lch(L + hover_step, ac_fill, ah)
             on_accent, ratio = pick_on(accent, hover)
         if ratio < t_text:
-            warnings.append(f"on-accent: could not reach {t_text}:1")
+            warnings.append(HARD_TO_READ)
         if _min_ratio(accent, fill_bgs) < t_ui:
-            warnings.append(
-                f"accent: {t_ui}:1 against the panel and {t_text}:1 for its text cannot both hold for this seed"
-            )
+            warnings.append(HARD_TO_READ)
     roles.update({"accent": accent, "accent-hover": hover, "on-accent": on_accent})
     accent_subtle = Rgba(accent.r, accent.g, accent.b, _q(0.14 if dark else 0.12))
     text_accent_bgs = on_panel + [over(accent_subtle, p) for p in panels] + [overlay_solid]
@@ -182,7 +187,7 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
         lambda L: _lch(L, min(ac, 0.14), ah), L0, away, lambda c: _min_ratio(c, text_accent_bgs) >= t_text
     )
     if not met:
-        warnings.append(f"accent-text: could not reach {t_text}:1")
+        warnings.append(HARD_TO_READ)
     roles.update({"accent-text": accent_text, "accent-subtle": accent_subtle})
 
     # 5. Lines.
@@ -199,13 +204,13 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
             lambda L: surface(L, line_c), line_L, away, lambda c: _min_ratio(c, border_bgs) >= t_ui
         )
         if not met:
-            warnings.append(f"control-border: could not reach {t_ui}:1")
+            warnings.append(HARD_TO_READ)
     focus_bgs = backdrop + [panel_solid, over(raised, panel_solid), overlay_solid]
     focus, met = _solve(
         lambda L: _lch(L, min(ac, 0.14), ah), oklch_of(accent_text)[0], away, lambda c: _min_ratio(c, focus_bgs) >= t_ui
     )
     if not met:
-        warnings.append(f"focus: could not reach {t_ui}:1")
+        warnings.append(HARD_TO_READ)
     roles.update({"line": line, "control-border": control_border, "focus": focus})
 
     roles.update(
@@ -244,7 +249,7 @@ def resolve(look: Look, mode: str, level: str, material: str) -> Variant:
 
         found = most_translucent("panel", panel_solid, round(GLASS_MAX * 255))
         if found is None:
-            warnings.append("glass: panels would need to be nearly opaque for these colors; using solid panels")
+            warnings.append(NOT_TRANSPARENT)
         panel = found or panel_solid
         overlay = most_translucent("overlay", overlay_solid, 255) or overlay_solid
     result = _variant(roles, mode, level, material, panel, overlay)
@@ -264,8 +269,8 @@ def _apply_role_overrides(variant: Variant, look: Look) -> None:
     if not block or not block.roles:
         return
     variant.roles.update(block.roles)
-    for fg, bg, ratio, target in _failures(variant):
-        variant.warnings.append(f"{fg} on {bg}: {ratio:.2f}:1 is below {target}:1 (set by hand in the file)")
+    for fg, bg, _ratio, _target in _failures(variant):
+        variant.warnings.append(f'The color "{fg}" set in the settings file is hard to read on "{bg}".')
 
 
 # Audit -------------------------------------------------------------------------------------------

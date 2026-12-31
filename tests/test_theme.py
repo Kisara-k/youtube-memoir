@@ -44,7 +44,7 @@ def test_problems_have_a_status_and_a_message(client):
     assert call(client, "patch", settings={"radius": 99}).status_code == 400
     assert call(client, "dance").status_code == 400
     refused = call(client, "delete_preset", preset="tempo")
-    assert refused.status_code == 409 and "built in" in refused.json()["detail"]
+    assert refused.status_code == 409 and "built-in" in refused.json()["detail"]
 
 
 def test_the_old_controls_file_is_taken_over_once(library, isolated_theme):

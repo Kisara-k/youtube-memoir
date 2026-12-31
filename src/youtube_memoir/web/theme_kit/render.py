@@ -41,7 +41,7 @@ def edge(share: int) -> str:
 
 
 def shape(values: Values) -> str:
-    """Corners, borders, density, text and motion. A linked value is written as a reference to the one it follows.
+    """Corners, borders, scroll bars, density, text and motion. A linked value is written as a reference to the one it follows.
     More contrast (setting or system) always restores the full field border, since that border
     carries the 3:1 control boundary."""
 
@@ -62,6 +62,7 @@ def shape(values: Values) -> str:
         f"  --t-outline: {edge(values['panel_border'])};",
         f"  --t-field-border-color: {field_border};",
         f"  --t-button-border-color: {border('button_border', '--t-field-border-color')};",
+        f"  --t-scrollbar-opacity: {values['scrollbar_opacity']}%; --t-scrollbar-highlight: {values['scrollbar_highlight']}%;",
         f"  --t-compact: {DENSITY[values['density']]:g}; --t-text-scale: {values['text_size'] / 100:g};",
     ]
     if values["font"] != SYSTEM_FONT:
@@ -117,7 +118,7 @@ def render(values: Values, modes_extra: dict[str, ModeBlock], *, transparency: b
         "  :root { --t-glow-1: transparent; --t-glow-2: transparent; --t-blur: none; }\n}"
     )
     css = "\n".join(head + fallback + blocks + [tail]) + "\n"
-    warnings = sorted({f"{v.mode}/{v.contrast}/{v.material}: {w}" for v in variants for w in v.warnings})
+    warnings = sorted({w for v in variants for w in v.warnings})
     return Rendered(css, variants, warnings, max((v.accent_moved for v in variants), default=0.0))
 
 

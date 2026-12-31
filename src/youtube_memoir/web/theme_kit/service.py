@@ -65,12 +65,31 @@ def _text(args: dict[str, Any], key: str) -> str:
 
 
 def handle(store: Store, op: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Raises ValueError for a bad request and store.WriteRefused when a file cannot be changed."""
+    """Raises ValueError for a bad request and store.WriteRefused when a file cannot be changed. After a
+    change, `undo` in the answer is its number for the `undo` operation, or None if nothing changed."""
     args = {} if args is None else args
     if not isinstance(args, dict):
         raise ValueError("args must be an object")  # noqa: TRY004 - every bad request is a ValueError
     if op == "css":
         return css(store)
+    if op == "undo":  # the number a change was answered with
+        change = args.get("change")
+        if not isinstance(change, int) or isinstance(change, bool):
+            raise ValueError("change must be a number")
+        store.undo(change)
+    elif op == "reveal":
+        store.ensure_dirs()
+        if sys.platform == "win32":
+            os.startfile(store.presets_dir)
+        else:
+            subprocess.Popen(["xdg-open", str(store.presets_dir)])
+    elif op != "state":
+        undo = store.recorded(lambda: _change(store, op, args))
+        return {**state(store), "undo": undo}
+    return state(store)
+
+
+def _change(store: Store, op: str, args: dict[str, Any]) -> None:
     if op == "patch":
         body: dict[str, Any] = {}
         if args.get("settings"):
@@ -99,12 +118,5 @@ def handle(store: Store, op: str, args: dict[str, Any] | None = None) -> dict[st
         store.reset_preset(_text(args, "preset"))
     elif op == "delete_preset":
         store.delete_preset(_text(args, "preset"))
-    elif op == "reveal":
-        store.ensure_dirs()
-        if sys.platform == "win32":
-            os.startfile(store.presets_dir)
-        else:
-            subprocess.Popen(["xdg-open", str(store.presets_dir)])
-    elif op != "state":
+    else:
         raise ValueError(f"unknown operation {op!r}")
-    return state(store)
