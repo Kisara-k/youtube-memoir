@@ -1,12 +1,13 @@
-import { AlertTriangle, ArrowDown, ArrowUp, CircleAlert, CircleCheck, Film, History, Inbox, Info } from 'lucide-react'
-import { useState, type CSSProperties, type ReactNode, type ThHTMLAttributes } from 'react'
+import { ArrowDown, ArrowUp, Film, History, Inbox } from 'lucide-react'
+import { useState, type ReactNode, type ThHTMLAttributes } from 'react'
 import type { Archived } from '../api/types'
 import { blobUrl, fmtNumber, ytThumb } from '../lib/format'
 import { useAccounts } from '../state/queries'
+import { Notice } from '../theme-kit/ui/Notice'
 
 export function AccountDot({ id }: { id: number }) {
   const { colorFor } = useAccounts()
-  return <span className="dot" data-mark style={{ background: colorFor(id) }} aria-hidden="true" />
+  return <span className="dot" style={{ background: colorFor(id) }} aria-hidden="true" />
 }
 
 const FRAME_VARIANT = { frame1: '1', frame2: '2', frame3: '3' } as const
@@ -43,16 +44,6 @@ export function Empty({ title, children, icon }: { title: string; children?: Rea
       {children}
     </div>
   )
-}
-
-const NOTICE_ICON = { info: Info, good: CircleCheck, warn: AlertTriangle, danger: CircleAlert } as const
-
-/** A message that stays in the page, with an optional button after it. */
-export function Notice({ kind = 'info', role = 'status', style, action, children }: {
-  kind?: keyof typeof NOTICE_ICON; role?: 'status' | 'alert'; style?: CSSProperties; action?: ReactNode; children: ReactNode
-}) {
-  const Icon = NOTICE_ICON[kind]
-  return <div className={`notice ${kind}`} role={role} style={style}><Icon aria-hidden="true" /><p>{children}</p>{action}</div>
 }
 
 export function ErrorBox({ error }: { error: unknown }) {

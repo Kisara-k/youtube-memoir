@@ -5,7 +5,8 @@ import { api } from '../api/client'
 import type { Account, ImportInfo, Staged } from '../api/types'
 import { JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
-import { AccountDot, ErrorBox, LoadingRows, Notice, SortHeader } from '../components/ui'
+import { AccountDot, ErrorBox, LoadingRows, SortHeader } from '../components/ui'
+import { Notice } from '../theme-kit/ui/Notice'
 import { useSort } from '../state/filters'
 import { useAccounts, useStatus } from '../state/queries'
 import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
@@ -89,8 +90,8 @@ function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choi
         </div>
         <button className="btn ghost icon" onClick={onRemove} aria-label={`Remove ${s.name}`}><X /></button>
       </div>
-      {s.duplicate_of && <Notice style={{ marginTop: 'var(--ui-space-sm)' }}>Already imported (import {s.duplicate_of}). Importing again changes nothing.</Notice>}
-      {s.lists_only && <Notice style={{ marginTop: 'var(--ui-space-sm)' }}>This history is already imported, but its lists are newer. Importing adds only the lists.</Notice>}
+      {s.duplicate_of && <Notice className="below">Already imported (import {s.duplicate_of}). Importing again changes nothing.</Notice>}
+      {s.lists_only && <Notice className="below">This history is already imported, but its lists are newer. Importing adds only the lists.</Notice>}
       {importableStage(s) && !s.lists_only && (
         <div className="row" style={{ marginTop: 'var(--ui-space-md)', gap: 'var(--ui-space-lg)' }}>
           {s.matched_account ? (
@@ -111,7 +112,7 @@ function StagedItem({ s, choice, onChange, onRemove }: { s: Staged; choice: Choi
         </div>
       )}
       {s.overlap.length > 0 && choice.account_id === null && !s.matched_account && (
-        <Notice kind="warn" style={{ marginTop: 'var(--ui-space-sm)' }}>
+        <Notice kind="warn" className="below">
           {Math.round(s.overlap[0].share * 100)}% of these watches already exist in account <b>{s.overlap[0].label}</b>.
           If this is the same account, choose it above so totals are not doubled.
         </Notice>

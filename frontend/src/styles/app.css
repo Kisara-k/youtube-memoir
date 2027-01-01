@@ -43,7 +43,7 @@
 /* Controls: the classes themselves are the ui-kit's (src/theme-kit/ui/ui-kit.css); these are this app's sizes. */
 .num-5 { width: 84px; }
 
-.with-mark > .dot { --mark-size: var(--ui-dot-size); }
+.notice.below { margin-top: var(--ui-space-sm); }
 
 /* Filter bar ------------------------------------------------------------------------------- */
 .filterbar {
@@ -156,7 +156,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 @media (max-width: 1100px) {
   table.library-table th { height: var(--app-table-head-height); white-space: normal; line-height: var(--ui-line-height-tight); }
 }
-.library-search { width: 260px; max-width: 100%; }
+.library-search { width: calc(280px * var(--ui-text-room)); max-width: 100%; }
 .account-marks { display: inline-flex; gap: var(--ui-space-2xs); align-items: center; max-width: 100%; }
 .reset-columns { margin-inline-start: auto; }
 .table-message { padding: var(--ui-space-sm) var(--ui-space-xl); }
@@ -184,7 +184,7 @@ table.library-table td.title-cell { width: auto; max-width: none; }
 .acct-stack { display: inline-flex; flex: none; height: var(--app-bar-height); width: 52px; border-radius: var(--app-bar-radius); overflow: hidden; gap: 1px; background: var(--ui-line-color); }
 
 /* Charts ----------------------------------------------------------------------------------- */
-.chart { position: relative; }
+.chart { position: relative; margin-top: calc(9px * var(--ui-text-scale)); } /* room for the top number when the heading above has little */
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart .grid line { stroke: var(--ui-line-color); stroke-width: 1; }
 .chart .axis text { fill: var(--t-text-3); font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; }

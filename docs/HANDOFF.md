@@ -24,7 +24,7 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
-- [verified] theme-kit 5.13.0: the kit's search field, notices, empty states, bars and dots, and Undo in notifications (record
+- [verified] theme-kit 5.14.0 (layout check done on 5.13.0): the kit's search field, notices, empty states, bars and dots, and Undo in notifications (record
   2027-01-01-shared-parts-and-undo-from-theme-kit-5-13-0). Headless Edge on a synthetic library. [not tested] screen readers.
 - [verified] theme-kit 5.2.2: Density, Font and Text size in Appearance, no Zoom (record 2026-12-27-density-font-text-size, with
   what stays cut at large text).

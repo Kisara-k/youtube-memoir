@@ -463,8 +463,8 @@ class Store:
             self._patch_file(self.app_file, kind="appearance", edit=edit)
 
     def apply(self, preset_id: str | None, *, sync: bool = False) -> None:
-        """Copy a preset's settings into the app's own, once. With `sync`, also keep the two in step from now on. None unlinks the app
-        from its preset and changes no setting."""
+        """Copy a preset's settings into the app's own, once. With `sync`, also keep the two in step from now on.
+        None unlinks the app from its preset and changes no setting."""
         with self._lock:
             self.ensure_dirs()
             if preset_id is None:
