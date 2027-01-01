@@ -1,13 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { DownloadKind, DownloadPlan, DownloadState, RuleNode, Scope, Selection } from '../api/types'
 import { DownloadProgress, JobsPanel } from '../components/jobs'
 import { PageHead } from '../components/layout'
 import { RuleEditor, type Target } from '../components/rules'
-import { isActive, wrapRule } from '../lib/jobs'
+import { conditions, isActive, wrapRule } from '../lib/jobs'
+import { usePageUndo } from '../lib/undo'
 import { ErrorBox, LoadingRows } from '../components/ui'
 import { Notice } from '../theme-kit/ui/Notice'
 import { fmtBytes, fmtNumber, fmtSpan, plural } from '../lib/format'
@@ -91,7 +92,23 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
   const kindJobs = (jobs.data ?? []).filter((j) => j.kind === kind || (kind === 'details' ? j.kind === 'refresh' : j.kind === 'archive_images'))
   const running = kindJobs.find(isActive)
   const shown = running ?? (start.data ? kindJobs.find((j) => j.id === start.data!.job_id) : undefined)
-  const setRule = (t: Target, n: RuleNode) => setDraft({ ...draft, [t]: wrapRule(n) })
+  const latest = useRef(draft)
+  useEffect(() => { latest.current = draft }, [draft])
+  const offerUndo = usePageUndo()
+  const setRule = (t: Target, n: RuleNode, reset = false) => {
+    const before = draft[t]
+    const after = wrapRule(n)
+    setDraft({ ...draft, [t]: after })
+    const removed = conditions(before) - conditions(after)
+    const text = reset ? (JSON.stringify(before) !== JSON.stringify(after) && `${t === 'videos' ? 'Video' : 'Channel'} filter replaced`)
+      : removed > 0 && (removed === 1 ? 'Condition removed' : `${removed} conditions removed`)
+    if (text) {
+      offerUndo(text, () => {
+        if (latest.current[t] !== after) throw new Error('The filter has changed since, so this was not undone.')
+        setDraft((now) => ({ ...now, [t]: before }))
+      })
+    }
+  }
   const dirty = JSON.stringify(draft) !== JSON.stringify({ ...state.selection, videos: wrapRule(state.selection.videos), channels: wrapRule(state.selection.channels) })
 
   return (
@@ -135,9 +152,9 @@ function Configure({ kind, state }: { kind: DownloadKind; state: DownloadState }
               <div className="card-head">
                 <h2>{t === 'videos' ? (kind === 'details' ? 'Videos' : 'Video thumbnails') : (kind === 'details' ? 'Channels' : 'Channel pictures and banners')}</h2>
                 <span className="row" style={{ gap: 'var(--ui-space-2xs)' }}>
-                  <button className="btn small ghost" onClick={() => setRule(t, { type: 'everything' })}>All</button>
-                  <button className="btn small ghost" onClick={() => setRule(t, { type: 'nothing' })}>None</button>
-                  <button className="btn small ghost" onClick={() => setRule(t, state.defaults[t])}>Defaults</button>
+                  <button className="btn small ghost" onClick={() => setRule(t, { type: 'everything' }, true)}>All</button>
+                  <button className="btn small ghost" onClick={() => setRule(t, { type: 'nothing' }, true)}>None</button>
+                  <button className="btn small ghost" onClick={() => setRule(t, state.defaults[t], true)}>Defaults</button>
                 </span>
               </div>
               <RuleEditor node={draft[t]} target={t} onChange={(n) => setRule(t, n)} />

@@ -154,7 +154,11 @@ export function AccountsCard({ stats }: { stats?: { data?: Activity[]; stale: bo
     if (!settings.data) return
     const { account_order, account_colors } = settings.data
     edit({ account_order: [], account_colors: {} }, () => toast('Account order and colors reset', 'success', {
-      undo: async () => { await save.mutateAsync({ account_order, account_colors }) },
+      undo: async () => {
+        const now = await api.get<Settings>('/api/settings')
+        if (now.account_order.length || Object.keys(now.account_colors).length) throw new Error('The order or colors have changed since, so the reset was not undone.')
+        await save.mutateAsync({ account_order, account_colors })
+      },
     }))
   }
   const ids = accounts.map((account) => account.id)

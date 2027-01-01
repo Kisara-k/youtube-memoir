@@ -10,6 +10,7 @@ import { Notice } from '../theme-kit/ui/Notice'
 import { useSort } from '../state/filters'
 import { useAccounts, useStatus } from '../state/queries'
 import { fmtDate, fmtDay, fmtNumber, plural } from '../lib/format'
+import { usePageUndo } from '../lib/undo'
 import { Select } from '../theme-kit/ui/Combobox'
 import { toast } from '../theme-kit/ui/toast'
 
@@ -131,8 +132,17 @@ function AccountRow({ id, label, imports, watches, searches, first, last }: { id
     requestAnimationFrame(() => editButton.current?.focus({ preventScroll: true }))
   }
   const rename = useMutation({
-    mutationFn: () => api.patch(`/api/accounts/${id}`, { label: value.trim() }),
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ['accounts'] }); close() },
+    mutationFn: (name: string) => api.patch(`/api/accounts/${id}`, { label: name }),
+    onSuccess: async (_, name) => {
+      toast('Account renamed', 'success', {
+        undo: async () => {
+          await api.patch(`/api/accounts/${id}`, { label, was: name })
+          void qc.invalidateQueries({ queryKey: ['accounts'] })
+        },
+      })
+      await qc.invalidateQueries({ queryKey: ['accounts'] })
+      close()
+    },
   })
   const canSave = value.trim() !== '' && value.trim() !== label && !rename.isPending
   return (
@@ -140,7 +150,7 @@ function AccountRow({ id, label, imports, watches, searches, first, last }: { id
       <td><div className="account-rename">
         <AccountDot id={id} />
         {editing ? (
-          <form className="rename-form" onSubmit={(e) => { e.preventDefault(); if (canSave) rename.mutate() }}
+          <form className="rename-form" onSubmit={(e) => { e.preventDefault(); if (canSave) rename.mutate(value.trim()) }}
             onKeyDown={(e) => { if (e.key === 'Escape' && !rename.isPending) close() }}>
             <input className="input" value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label="Account name"
               maxLength={80} disabled={rename.isPending} aria-invalid={!!rename.error} />
@@ -182,6 +192,16 @@ export function Imports() {
     setStaged((prev) => [...prev, ...items])
     setChoices((prev) => ({ ...prev, ...Object.fromEntries(items.map((s) => [s.id, { label: s.suggested_label, account_id: null }])) }))
   }
+  const offerUndo = usePageUndo()
+  const takeOff = (removed: Staged[]) => {
+    const before = staged
+    const ids = new Set(removed.map((s) => s.id))
+    setStaged(before.filter((s) => !ids.has(s.id)))
+    offerUndo(`${removed.length === 1 ? 'Archive' : plural(removed.length, 'archive')} removed from the list`, () => {
+      // Back in their places; what was added or removed since stays so.
+      setStaged((now) => [...before.filter((s) => ids.has(s.id) || now.includes(s)), ...now.filter((s) => !before.includes(s))])
+    })
+  }
   const upload = useMutation({ mutationFn: (files: File[]) => api.upload<Staged[]>('/api/import/upload', files), onSuccess: addStaged })
   const stagePath = useMutation({ mutationFn: (p: string) => api.post<Staged[]>('/api/import/path', { path: p }), onSuccess: (s) => { addStaged(s); setPath('') } })
   const start = useMutation({
@@ -192,13 +212,13 @@ export function Imports() {
     }),
     onSuccess: () => { setStaged([]); qc.invalidateQueries({ queryKey: ['jobs'] }) },
   })
-  const moveTo = (importId: number, accountId: number) => api.post(`/api/imports/${importId}/move`, { account_id: accountId })
+  const moveTo = (importId: number, accountId: number, was?: number) => api.post(`/api/imports/${importId}/move`, { account_id: accountId, was })
   const move = useMutation({
     mutationFn: ({ importId, to }: { importId: number; from: number; to: number }) => moveTo(importId, to),
     onSuccess: (_, { importId, from, to }) => {
       void qc.invalidateQueries()
       toast(`Archive moved to ${accounts.find((a) => a.id === to)?.label ?? 'the other account'}`, 'success', {
-        undo: async () => { await moveTo(importId, from); void qc.invalidateQueries() },
+        undo: async () => { await moveTo(importId, from, to); void qc.invalidateQueries() },
       })
     },
   })
@@ -232,11 +252,11 @@ export function Imports() {
             <div className="stack" style={{ marginTop: 'var(--ui-space-xl)' }}>
               {staged.map((s) => (
                 <StagedItem key={s.id} s={s} choice={choices[s.id] ?? { label: s.suggested_label, account_id: null }}
-                  onChange={(c) => setChoices((p) => ({ ...p, [s.id]: c }))} onRemove={() => setStaged((p) => p.filter((x) => x.id !== s.id))} />
+                  onChange={(c) => setChoices((p) => ({ ...p, [s.id]: c }))} onRemove={() => takeOff([s])} />
               ))}
               <div className="row">
                 <span className="spacer" />
-                <button className="btn ghost" onClick={() => setStaged([])}>Clear</button>
+                <button className="btn ghost" onClick={() => takeOff(staged)}>Clear</button>
                 <button className="btn primary" disabled={!importable.length || start.isPending} onClick={() => start.mutate()}>
                   Import {importable.length ? plural(importable.length, 'archive') : ''}
                 </button>

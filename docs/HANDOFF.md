@@ -1,7 +1,7 @@
 ---
-updated: 2027-01-01
+updated: 2027-01-02
 branch: main
-history: [2027-01-01-shared-parts-and-undo-from-theme-kit-5-13-0, 2026-12-27-density-font-text-size, 2026-12-24-appearance-from-theme-kit-4, 2026-12-24-general-rules-not-screens, 2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
+history: [2027-01-02-undo-for-what-is-easily-regretted, 2027-01-01-shared-parts-and-undo-from-theme-kit-5-13-0, 2026-12-27-density-font-text-size, 2026-12-24-appearance-from-theme-kit-4, 2026-12-24-general-rules-not-screens, 2026-12-24-transparency-setting, 2026-12-24-animations-setting, 2026-12-24-styling-tokens-motion-dropdown, 2026-12-15-presets, 2026-12-15-ui-kit-controls, 2026-12-12-theme-direct-save, 2026-12-12-theme-kit-2, 2026-12-12-theme-kit-glass, 2026-12-01-takeout-lists, 2026-11-27-insight-navigation-and-feedback, 2026-11-27-same-zip-duplicate-review, 2026-11-26-full-dataset-performance]
 plan: docs/PLAN.md
 ---
 
@@ -24,6 +24,8 @@ investigation I1 (do channel picture URLs change when the picture changes) and w
   Agents never read `.env` themselves; running the app that uses it is fine. Use quota lightly.
 
 ## State
+- [verified] theme-kit 5.15.0 and Undo (record 2027-01-02-undo-for-what-is-easily-regretted), each tried in headless Edge on a made-up library; main screens
+  looked at in light mode. [not tested] screen readers.
 - [verified] theme-kit 5.14.0 (layout check done on 5.13.0): the kit's search field, notices, empty states, bars and dots, and Undo in notifications (record
   2027-01-01-shared-parts-and-undo-from-theme-kit-5-13-0). Headless Edge on a synthetic library. [not tested] screen readers.
 - [verified] theme-kit 5.2.2: Density, Font and Text size in Appearance, no Zoom (record 2026-12-27-density-font-text-size, with

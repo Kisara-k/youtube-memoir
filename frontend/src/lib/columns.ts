@@ -49,6 +49,10 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
   useEffect(() => save(orderKey, order, reordered), [orderKey, order, reordered])
   useEffect(() => save(widthKey, widths, widths !== null), [widthKey, widths])
 
+  const customized = reordered || widths !== null
+  const latest = useRef(customized)
+  useEffect(() => { latest.current = customized }, [customized])
+
   const [tableNode, setTableNode] = useState<HTMLTableElement | null>(null)
   const [available, setAvailable] = useState(0)
   useLayoutEffect(() => {
@@ -178,7 +182,16 @@ export function useColumnLayout<T extends string>(table: string, defaults: reado
     headerProps,
     resizer,
     tableProps,
-    customized: reordered || widths !== null,
-    reset: () => { setOrder([...defaults]); setWidths(null) },
+    customized,
+    /** Returns what takes the reset back. */
+    reset: () => {
+      setOrder([...defaults])
+      setWidths(null)
+      return () => {
+        if (latest.current) throw new Error('The columns have changed since, so the reset was not undone.')
+        setOrder(order)
+        setWidths(widths)
+      }
+    },
   }
 }

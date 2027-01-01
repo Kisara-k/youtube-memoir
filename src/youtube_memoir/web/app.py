@@ -35,10 +35,12 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 class LabelBody(BaseModel):
     label: str = Field(min_length=1, max_length=80)
+    was: str | None = None  # an undo: only if the account still has this name
 
 
 class MoveBody(BaseModel):
     account_id: int
+    was: int | None = None  # an undo: only if the import is still in this account
 
 
 class StageItem(BaseModel):
@@ -62,6 +64,7 @@ class DecisionBody(BaseModel):
     time_a: int
     time_b: int
     decision: Literal["merge", "keep"] | None
+    was: Literal["merge", "keep"] | None = None  # an undo: only if this is still the decision
 
 
 class PinBody(BaseModel):
@@ -226,7 +229,7 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
 
     @app.patch("/api/accounts/{account_id}")
     def patch_account(account_id: int, body: LabelBody):
-        rename_account(library, account_id, body.label)
+        rename_account(library, account_id, body.label, body.was)
         return insights.accounts(hconn())
 
     @app.get("/api/imports")
@@ -235,7 +238,7 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
 
     @app.post("/api/imports/{import_id}/move")
     def post_move(import_id: int, body: MoveBody):
-        move_import(library, import_id, body.account_id)
+        move_import(library, import_id, body.account_id, body.was)
         return insights.imports(hconn())
 
     @app.post("/api/imports/{import_id}/reparse")
@@ -469,7 +472,7 @@ def create_app(library: Library, *, allowed_hosts: list[str] | None = None) -> F
 
     @app.post("/api/near-pairs/decide")
     def post_decision(body: DecisionBody):
-        decide_pair(library, body.account_id, body.kind, body.item_key, body.time_a, body.time_b, body.decision)
+        decide_pair(library, body.account_id, body.kind, body.item_key, body.time_a, body.time_b, body.decision, body.was)
         return insights.near_pairs(hconn())
 
     @app.post("/api/pins")

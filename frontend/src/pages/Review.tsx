@@ -7,6 +7,7 @@ import { PageHead } from '../components/layout'
 import { AccountDot, Empty, ErrorBox, LoadingRows } from '../components/ui'
 import { fmtDateTime, fmtSpan } from '../lib/format'
 import { toast } from '../theme-kit/ui/toast'
+import { UndoButton } from '../theme-kit/ui/UndoButton'
 
 const STATUS: Record<NearPair['status'], { label: string; cls: string }> = {
   pending: { label: 'Needs review', cls: 'accent' },
@@ -25,8 +26,8 @@ export function Review() {
   const qc = useQueryClient()
   const pairs = useQuery({ queryKey: ['near-pairs'], queryFn: () => api.get<NearPair[]>('/api/near-pairs') })
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/api/settings') })
-  const send = (p: NearPair, decision: 'merge' | 'keep' | null) => api.post<NearPair[]>('/api/near-pairs/decide', {
-    account_id: p.account_id, kind: p.kind, item_key: p.item_key, time_a: p.time_a, time_b: p.time_b, decision,
+  const send = (p: NearPair, decision: 'merge' | 'keep' | null, was?: 'merge' | 'keep') => api.post<NearPair[]>('/api/near-pairs/decide', {
+    account_id: p.account_id, kind: p.kind, item_key: p.item_key, time_a: p.time_a, time_b: p.time_b, decision, was,
   })
   const decide = useMutation({
     mutationFn: ({ p, decision }: { p: NearPair; decision: 'merge' | 'keep' | null }) => send(p, decision),
@@ -34,7 +35,7 @@ export function Review() {
       void qc.invalidateQueries()
       if (decision) {
         toast(decision === 'merge' ? 'Merged into one' : 'Kept separate', 'success', {
-          undo: async () => { await send(p, null); void qc.invalidateQueries() },
+          undo: async () => { await send(p, null, decision); void qc.invalidateQueries() },
         })
       }
     },
@@ -87,7 +88,7 @@ function PairTable({ pairs, onDecide, busy }: { pairs: NearPair[]; onDecide: (p:
                     <button className="btn small" disabled={busy} onClick={() => onDecide(p, 'keep')}>Two watches</button>
                   </>}
                   {p.status === 'auto' && <button className="btn small" disabled={busy} onClick={() => onDecide(p, 'keep')}>Keep separate</button>}
-                  {(p.status === 'merged' || p.status === 'kept' || p.status === 'stale') && <button className="btn small ghost" disabled={busy} onClick={() => onDecide(p, null)}>Undo</button>}
+                  {(p.status === 'merged' || p.status === 'kept' || p.status === 'stale') && <UndoButton disabled={busy} onClick={() => onDecide(p, null)} />}
                 </span>
               </td>
             </tr>

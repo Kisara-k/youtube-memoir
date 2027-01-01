@@ -162,8 +162,8 @@ Every control comes from `frontend/src/theme-kit/ui/` (its README has the conven
 the sources). No control is drawn by the browser: dropdowns are `Select`, or `Combobox`
 when the list is long enough to search, never a `<select>`; number fields are `NumberField`, dates are `DateField`,
 checkboxes and radios are restyled, hover text goes through `Tooltips`, and confirmations of a save
-are toasts. A toast has Undo when the app can take the action back: a review decision, an archive moved to
-another account, reset account order and colors. A message that stays in the page is `Notice`
+are toasts. A toast has Undo when the app can take the action back completely (list and reasons:
+[record](history/records/2027-01-02-undo-for-what-is-easily-regretted.md)). An undo refuses, in a sentence, when the thing has changed since. A message that stays in the page is `Notice`
 (`components/ui.tsx`), a search is `SearchField`. Component tokens are `--ui-<part>-<property>[-<state>]`, defined from the kit's `--t-*`
 roles. Styles are in cascade layers `ui-kit, app, theme, user`; the last two are reserved for theme
 files and snippets.

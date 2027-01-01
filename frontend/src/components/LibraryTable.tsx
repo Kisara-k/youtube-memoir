@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useColumnLayout } from '../lib/columns'
+import { usePageUndo } from '../lib/undo'
 import { useParam } from '../state/filters'
 import type { Paging } from '../state/paging'
 import { SearchField } from '../theme-kit/ui/SearchField'
@@ -38,6 +39,7 @@ export function LibraryTable<T>({ name, label, columns, paging, rowKey, rowSelec
   rowSelected?: (row: T) => boolean
   sorting?: [string, boolean, (field: string, desc: boolean) => void]; toolbar: ReactNode; emptyTitle: string; emptyText?: string
 }) {
+  const offerUndo = usePageUndo()
   const layout = useColumnLayout(name, columns.map((column) => column.id))
   const section = useRef<HTMLElement>(null)
   const resultKey = useRef(paging.resetKey)
@@ -56,7 +58,7 @@ export function LibraryTable<T>({ name, label, columns, paging, rowKey, rowSelec
   return <section className="card flush library-card" ref={section} aria-label={label}>
     <div className="toolbar">
       {toolbar}
-      {layout.customized && <button className="btn ghost small reset-columns" type="button" onClick={layout.reset}>Reset columns</button>}
+      {layout.customized && <button className="btn ghost small reset-columns" type="button" onClick={() => offerUndo('Columns reset', layout.reset())}>Reset columns</button>}
     </div>
     {paging.error && !paging.isFetchNextPageError && <div className="table-message"><ErrorBox error={paging.error} /></div>}
     {!paging.rows && !paging.error && <div className="library-loading"><LoadingRows /></div>}
