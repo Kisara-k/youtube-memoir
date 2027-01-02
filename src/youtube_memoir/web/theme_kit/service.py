@@ -25,6 +25,7 @@ def state(store: Store) -> dict[str, Any]:
         "effective": effective(st.values),  # corners and borders with their links followed
         "preset": st.preset.id if st.preset else None,
         "synced": st.synced,
+        "own_colors": list(st.appearance.own_colors),
         "modified": st.modified,
         "presets": [
             {
@@ -106,6 +107,8 @@ def _change(store: Store, op: str, args: dict[str, Any]) -> None:
         store.apply(preset, sync=args.get("sync") is True and preset is not None)
     elif op == "sync":
         store.set_sync(args.get("on") is True)
+    elif op == "own_color":
+        store.set_own_color(_text(args, "setting"), args.get("on") is True)
     elif op == "reset":
         store.reset()
     elif op == "create_preset":

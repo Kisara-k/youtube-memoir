@@ -9,6 +9,7 @@ Layout:
 An app's look always comes from its own file, with one exception: while it keeps a preset in sync,
 the preset's settings win, and a change made in the app is written to the preset too. No process has
 to keep running for that: every app reads the preset file when it starts and watches it while open.
+Colors in `own_colors` take no part in any of this: they are only ever the app's own.
 
 Readers never raise. Writers patch only the keys they change (tomlkit keeps comments, unknown keys
 and formatting) and refuse files they cannot safely patch.
@@ -54,6 +55,7 @@ from .model import (
     parse_settings,
     setting_value,
     upgrade_settings,
+    without,
 )
 from .render import Rendered, render
 from .resolve import ROLES
@@ -329,7 +331,7 @@ class Store:
             own = Appearance(dict(first.values), dict(first.modes), first.id) if first else Appearance()
         preset = presets.get(own.preset) if own.preset else None
         mine: Settings = (own.values, own.modes)
-        merged = overlay(mine, (preset.values, preset.modes)) if preset else mine
+        merged = overlay(mine, without((preset.values, preset.modes), own.own_colors)) if preset else mine
         synced = bool(preset and own.sync)
         values, modes = merged if synced else mine
         full = self._full((values, modes))
@@ -348,6 +350,7 @@ class Store:
             st.values,
             st.preset,
             st.synced,
+            st.appearance.own_colors,
             st.appearance.palette,
             [(p.id, p.name, p.source) for p in st.presets.values()],
         )
@@ -443,7 +446,7 @@ class Store:
             self._first_write()
             st = self.state()
             if settings and st.synced and st.preset:
-                shared = {k: v for k, v in settings.items() if v is not None}
+                shared = {k: v for k, v in settings.items() if v is not None and k not in st.appearance.own_colors}
                 if shared:
                     self._patch_preset(st.preset, lambda doc: _set_values(doc, shared))
 
@@ -485,7 +488,8 @@ class Store:
         if preset is None:
             raise ValueError(f"Can't find the preset {preset_id!r}.")
         own = self._appearance([]) or Appearance()
-        _values, modes = overlay((own.values, own.modes), (preset.values, preset.modes))
+        shared = without((preset.values, preset.modes), own.own_colors)
+        _values, modes = overlay((own.values, own.modes), shared)
 
         def edit(doc):
             doc["preset"] = preset.id
@@ -493,8 +497,8 @@ class Store:
                 doc["sync"] = True
             else:
                 doc.pop("sync", None)
-            if preset.values:
-                _set_values(doc, preset.values)  # setting a color clears its per-mode values
+            if shared[0]:
+                _set_values(doc, shared[0])  # setting a color clears its per-mode values
             if modes or own.modes:
                 _set_modes(doc, modes)
 
@@ -515,6 +519,30 @@ class Store:
                 self.absorb()
                 self._patch_file(self.app_file, kind="appearance", edit=lambda doc: doc.pop("sync", None))
 
+    def set_own_color(self, key: str, on: bool) -> None:
+        """Keep one of the app's colors out of its preset, or let it follow the preset again. The
+        color stays as it is, unless the app syncs: then a color that follows again is the preset's at once."""
+        if key not in SEED_KEYS:
+            raise ValueError(f"{key!r} isn't a color setting")
+        with self._lock:
+            self.ensure_dirs()
+            self._first_write()
+            self.absorb()
+            st = self.state()
+            keys = [k for k in SEED_KEYS if (on if k == key else k in st.appearance.own_colors)]
+
+            def edit(doc):
+                if keys:
+                    doc["own_colors"] = keys
+                else:
+                    doc.pop("own_colors", None)
+                if on:  # written out, so that it no longer depends on the preset or the defaults
+                    _set_values(doc, {key: st.values[key]})
+                    _set_modes(doc, st.look.modes)
+
+            self._patch_file(self.app_file, kind="appearance", edit=edit)
+            self.absorb()
+
     def reset(self) -> None:
         """Back to the preset the app has, or without one to the app's defaults."""
         with self._lock:
@@ -534,13 +562,13 @@ class Store:
             if not (st.synced and st.preset):
                 return False
             mine: Settings = (st.appearance.values, st.appearance.modes)
-            merged = overlay(mine, (st.preset.values, st.preset.modes))
+            shared = without((st.preset.values, st.preset.modes), st.appearance.own_colors)
+            merged = overlay(mine, shared)
             if merged == mine:
                 return False
-            preset = st.preset
 
             def edit(doc):
-                _set_values(doc, preset.values)
+                _set_values(doc, shared[0])
                 _set_modes(doc, merged[1])
 
             self._patch_file(self.app_file, kind="appearance", edit=edit)
@@ -635,7 +663,8 @@ class Store:
             self._patch_preset(self._existing(preset_id), lambda doc: doc.__setitem__("name", name.strip()))
 
     def save_preset(self) -> None:
-        """Write the app's settings to the preset it has."""
+        """Write the app's settings to the preset it has, which keeps its own value of a color the app
+        keeps to itself."""
         with self._lock:
             self.ensure_dirs()
             st = self.state()
@@ -645,9 +674,17 @@ class Store:
             if not st.modified:
                 return
 
+            own = st.appearance.own_colors
+            values, modes = without((st.values, st.look.modes), own)
+            for mode, block in preset.modes.items():
+                theirs = {k: v for k, v in block.seeds.items() if k in own}
+                if theirs:
+                    mine = modes.get(mode, ModeBlock())
+                    modes[mode] = ModeBlock({**mine.seeds, **theirs}, mine.roles)
+
             def edit(doc):
-                _set_values(doc, st.values)
-                _set_modes(doc, st.look.modes)
+                _set_values(doc, values)
+                _set_modes(doc, modes)
 
             self._patch_preset(preset, edit)
 

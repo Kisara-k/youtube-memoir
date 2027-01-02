@@ -131,6 +131,7 @@ class Appearance:
     modes: dict[str, ModeBlock] = field(default_factory=dict)
     preset: str | None = None
     sync: bool = False
+    own_colors: tuple[str, ...] = ()  # SEED_KEYS no preset changes, and that change no preset
     palette: tuple[str, ...] = ()
 
 
@@ -295,7 +296,7 @@ def parse_appearance(data: dict[str, Any], where: str, role_names: set[str]) -> 
     warnings: Warnings = []
     data = _current(data)
     check_schema(data, where, warnings)
-    _unknown(data, {"schema", "preset", "sync", "palette", "settings"}, where, warnings)
+    _unknown(data, {"schema", "preset", "sync", "own_colors", "palette", "settings"}, where, warnings)
     values, modes = parse_settings(data.get("settings"), f"{where}: settings", warnings, role_names)
     preset: str | None = None
     if "preset" in data:
@@ -311,6 +312,13 @@ def parse_appearance(data: dict[str, Any], where: str, role_names: set[str]) -> 
             sync = data["sync"] and preset is not None
         else:
             warnings.append(f"{where}: sync is {data['sync']!r}. Use true or false.")
+    own_colors: tuple[str, ...] = ()
+    if "own_colors" in data:
+        raw = data["own_colors"]
+        if isinstance(raw, list) and all(item in SEED_KEYS for item in raw):
+            own_colors = tuple(key for key in SEED_KEYS if key in raw)
+        else:
+            warnings.append(f'{where}: own_colors is {raw!r}. Use a list of "accent" and "surface".')
     palette: tuple[str, ...] = ()
     if "palette" in data:
         if isinstance(data["palette"], list):
@@ -321,7 +329,7 @@ def parse_appearance(data: dict[str, Any], where: str, role_names: set[str]) -> 
             palette = tuple(seen)
         else:
             warnings.append(f"{where}: palette must be a list of colors.")
-    return Appearance(values, modes, preset, sync, palette), warnings
+    return Appearance(values, modes, preset, sync, own_colors, palette), warnings
 
 
 def overlay(
@@ -337,6 +345,19 @@ def overlay(
         roles = {**below.roles, **above.roles}
         if seeds or roles:
             modes[mode] = ModeBlock(seeds, roles)
+    return values, modes
+
+
+def without(
+    settings: tuple[Values, dict[str, ModeBlock]], colors: tuple[str, ...]
+) -> tuple[Values, dict[str, ModeBlock]]:
+    """These settings without some colors, also where a mode has its own."""
+    values = {k: v for k, v in settings[0].items() if k not in colors}
+    modes: dict[str, ModeBlock] = {}
+    for mode, block in settings[1].items():
+        seeds = {k: v for k, v in block.seeds.items() if k not in colors}
+        if seeds or block.roles:
+            modes[mode] = ModeBlock(seeds, block.roles)
     return values, modes
 
 
